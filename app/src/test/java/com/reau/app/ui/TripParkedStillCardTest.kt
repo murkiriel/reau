@@ -37,6 +37,8 @@ class TripParkedStillCardTest {
         val seeking = dial.substringAfter("internal fun ParkedSeekingDial(size: Dp) {").substringBefore("\n}\n")
         assertTrue(seeking, "val turn = if (rememberAnimationsOn()) {\n" in seeking && "    } else {\n        null\n    }\n" in seeking)
         assertTrue("read where it is drawn", "rotate(turn?.value ?: STILL_ARROW, centre)" in seeking.substringAfter("Canvas("))
+        assertTrue("in a layer of its own, as the bike close by", "Canvas(Modifier.size(size).testTag(\"parked_seeking\").graphicsLayer()) {" in seeking)
+        assertTrue("Canvas(Modifier.matchParentSize().graphicsLayer()) {" in dial.substringAfter("internal fun ParkedNearMark(size: Dp) {").substringBefore("\n}\n"))
         assertEquals(1, Regex("""turn\?\.value""").findAll(seeking).count())
         assertTrue("no needle", "dial(ink, null) {" in seeking)
         assertFalse(seeking, "contentDescription" in seeking || "stringResource" in seeking || "semantics" in seeking)

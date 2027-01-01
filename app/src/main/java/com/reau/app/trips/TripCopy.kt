@@ -128,26 +128,32 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         var any = false
         var places: List<TripPlaceMark>? = null
         val emptied = store.emptied
-        val whole = open().use { from ->
-            eachEntry(from, most) { zip, entry ->
-                got.next()
-                // REau's own file of the marks alone, and once: one of that name elsewhere, or a second one, is not read.
-                if (entry.name == "$OWN${TripMarksFile.NAME}") {
-                    if (places == null) {
-                        places = runCatching { marksIn(zip.all(TripMarksFile.MOST_BYTES)) { got.lack(TripsLack.LIMIT) } }
-                            .onFailure { got.lack(TripsLack.LIMIT) }.getOrDefault(emptyList())
+        try {
+            val whole = open().use { from ->
+                eachEntry(from, most) { zip, entry ->
+                    got.next()
+                    // REau's own file of the marks alone, and once: one of that name elsewhere, or a second one, is not read.
+                    if (entry.name == "$OWN${TripMarksFile.NAME}") {
+                        if (places == null) {
+                            places = runCatching { marksIn(zip.all(TripMarksFile.MOST_BYTES)) { got.lack(TripsLack.LIMIT) } }
+                                .onFailure { got.lack(TripsLack.LIMIT) }.getOrDefault(emptyList())
+                        }
+                        return@eachEntry
                     }
-                    return@eachEntry
+                    val name = entry.name.substringAfterLast('/')
+                    val id = name.substringBefore('.').toLongOrNull()?.takeIf { it in STARTS } ?: return@eachEntry
+                    if (name == "$id$TRIP" || name == "$id$BARE") any = true
+                    takeOwn(zip, id, name.removePrefix("$id"), got)
                 }
-                val name = entry.name.substringAfterLast('/')
-                val id = name.substringBefore('.').toLongOrNull()?.takeIf { it in STARTS } ?: return@eachEntry
-                if (name == "$id$TRIP" || name == "$id$BARE") any = true
-                takeOwn(zip, id, name.removePrefix("$id"), got)
             }
+            if (!whole) got.lack(TripsLack.BROKEN)
+        } finally {
+            // After the trips that they are of, also when the reading ends in an error, with the copy cut or no room: those that came have their marks. With all of them erased meanwhile, nothing more comes. What
+            // fails here does not take the place of that error.
+            runCatching {
+                synchronized(store) { places?.takeIf { it.isNotEmpty() && store.emptied == emptied }?.let { store.bringMarks(it) }?.let(got::lack) }
+            }.onFailure { why -> got.lack(lackOf(why)) }
         }
-        if (!whole) got.lack(TripsLack.BROKEN)
-        // After the trips that they are of; with all of them erased meanwhile, nothing more comes.
-        synchronized(store) { places?.takeIf { it.isNotEmpty() && store.emptied == emptied }?.let { store.bringMarks(it) }?.let(got::lack) }
         return any
     }
 

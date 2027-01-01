@@ -286,14 +286,14 @@ class TripPlacesTest {
     }
 
     @Test
-    fun `in the file of all of them they come after what is said of the file and before every track, numbered in each trip`() {
+    fun `in the file of all of them they come after what is said of the file and before every track, numbered on from trip to trip`() {
         marked()
         marked()
         val files = zipped(0)
         val all = files.getValue("todos.gpx")
         assertTrue(all, all.indexOf("</metadata>") in 0 until all.indexOf("<wpt"))
         assertTrue(all.lastIndexOf("<wpt") < all.indexOf("<trk>"))
-        assertEquals(listOf("Lugar 1", "Lugar 1"), names(all))
+        assertEquals(listOf("Lugar 1", "Lugar 2"), names(all))
         assertEquals(listOf(listOf("Lugar 1"), listOf("Lugar 1")), files.filterKeys { it != "todos.gpx" }.values.map(::names))
     }
 
@@ -525,6 +525,59 @@ class TripPlacesTest {
         assertFalse(bring(bytes).lacking)
         assertFalse(bring(bytes).lacking)
         assertEquals(MOST_MARKS, other.marks.all().size)
+    }
+
+    @Test
+    fun `a copy cut short, or with no more room, brings the marks of the trips that came`() {
+        marked()
+        marked()
+        val bytes = copy()
+        val all = store.marks.all()
+        val names = entries(bytes).map { it.first }.filter { it.endsWith(".trip") }
+        // Cut inside the file of the second trip.
+        val at = bytes.toString(Charsets.ISO_8859_1).indexOf(names[1]) + names[1].length + 30
+        val cut = bring(bytes.copyOf(at))
+        assertEquals(1 to TripsLack.BROKEN, cut.added to cut.why)
+        assertEquals(1, other.marks.all().size)
+        assertTrue(other.marks.all().single() in all)
+        assertTrue(other.eraseAll())
+        var read = 0
+        val beforeSecond = entries(bytes).indexOfFirst { it.first == names[1] }
+        val full = TripCopy(other) { if (read++ == beforeSecond) throw java.io.IOException() }.read({ ByteArrayInputStream(bytes) })
+        assertEquals(1 to TripsLack.ROOM, full.added to full.why)
+        assertEquals(1, other.marks.all().size)
+    }
+
+    @Test
+    fun `the trip being recorded is not summed up to know its places`() {
+        rig.turnOn(TripRig.DASH).ride(60)
+        val id = store.ids().single()
+        assertFalse(store.isSettled(id))
+        // Far past anything that its records reach: only one who sums them would leave it out.
+        val far = mark(id + 10 * TripRules.PAUSE_MS)
+        assertTrue(store.marks.add(listOf(mark(id - 1), far)))
+        assertEquals(listOf(far), store.marksOf(id))
+        rig.turnOff()
+        assertTrue("once over, its end counts", store.marksOf(id).isEmpty())
+    }
+
+    @Test
+    fun `with the recording opened again within the pause, what the card counts is what a tap marks in`() {
+        rig.turnOn(TripRig.DASH).ride(120)
+        val first = rig.recorder.mark().mark!!
+        rig.turnOff()
+        rig.clock.pass(60_000)
+        rig.turnOn(TripRig.DASH).stand(20)
+        val id = store.ids().single()
+        assertEquals(id, rig.status.value.markable)
+        assertNull("nothing of it is being written", rig.status.value.current)
+        val marking = rig.recorder.mark()
+        assertEquals(TripMarked.MARKED, marking.how)
+        assertEquals(listOf(first, marking.mark), store.marksOf(id))
+        rig.clock.pass(TripRules.PAUSE_MS)
+        rig.stand(20)
+        assertNull("its pause is over: neither counted", rig.status.value.markable)
+        assertEquals("nor marked in", TripMarked.NO_TRIP, rig.recorder.mark().how)
     }
 
     @Test

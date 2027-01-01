@@ -65,8 +65,8 @@ internal fun TripPlacesCard(snackbar: SnackbarHostState, useLocation: Boolean) {
     val context = LocalContext.current
     val status by TripWatch.status.collectAsStateWithLifecycle()
     val store = remember { TripWatch.store(context) }
-    // With the bike standing at a stop, the trip is not over: it is still this one.
-    val trip = status.current ?: status.held
+    // The one that a tap marks in: with the bike standing at a stop, or switched off a moment ago, the trip is not over.
+    val trip = status.markable
     val read by produceState<Pair<Long?, List<TripPlaceMark>>>(null to emptyList(), status.changes, trip) {
         value = trip to withContext(Dispatchers.IO) { trip?.let { store.marksOf(it) }.orEmpty() }
     }

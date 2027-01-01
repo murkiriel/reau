@@ -128,6 +128,8 @@ internal fun TripStore.mark(trip: Long, mark: TripPlaceMark): TripMarking {
 private fun TripStore.momentsOf(id: Long): LongRange {
     if (origins.isReceived(id)) return LongRange.EMPTY
     val next = ownIds().lastOrNull { it > id } ?: Long.MAX_VALUE
+    // The one being recorded has no totals at its top, and summing it up would read all of it at each look: with no next one, all that comes after its start is its own.
+    if (next == Long.MAX_VALUE && !isSettled(id)) return id..next
     // Of a file that does not say how long it took, all that comes before the next one.
     val took = entry(id)?.totals?.totalMs ?: 0
     return id..if (took == 0) next - 1 else minOf(next - 1, id + took + TripRules.PAUSE_MS)

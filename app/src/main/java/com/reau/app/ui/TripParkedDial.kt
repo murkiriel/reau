@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -98,7 +99,8 @@ internal fun ParkedSeekingDial(size: Dp) {
     } else {
         null
     }
-    Canvas(Modifier.size(size).testTag("parked_seeking")) {
+    // A layer of its own: each frame draws this again and not the screen around it. So does the bike close by.
+    Canvas(Modifier.size(size).testTag("parked_seeking").graphicsLayer()) {
         scale(this.size.width / GRID, Offset.Zero) {
             dial(ink, null) {
                 val centre = Offset(GRID / 2, GRID / 2)
@@ -127,7 +129,7 @@ internal fun ParkedNearMark(size: Dp) {
         null
     }
     Box(Modifier.size(size).testTag("parked_near"), Alignment.Center) {
-        Canvas(Modifier.matchParentSize()) {
+        Canvas(Modifier.matchParentSize().graphicsLayer()) {
             scale(this.size.width / GRID, Offset.Zero) {
                 val centre = Offset(GRID / 2, GRID / 2)
                 for (second in listOf(false, true)) {

@@ -51,6 +51,10 @@ class TripThreadTest {
     /** Set while a test wants the recorder to stop at its next look at the phone. */
     @Volatile private var held: CountDownLatch? = null
 
+    /** The same for a mark that has begun: it stops at the phone's offset, before it is written; [begun] says that it is there. */
+    @Volatile private var slow: CountDownLatch? = null
+    private val begun = CountDownLatch(1)
+
     @Before
     fun setUp() {
         rig = TripRig(File(tmp.root, "trips"))
@@ -67,6 +71,14 @@ class TripThreadTest {
                 held?.await(WAIT_MS, TimeUnit.MILLISECONDS)
                 looks.countDown()
                 return rig.phone.facts()
+            }
+
+            override fun offsetMin(wallMs: Long): Int {
+                slow?.let {
+                    begun.countDown()
+                    it.await(WAIT_MS, TimeUnit.MILLISECONDS)
+                }
+                return rig.phone.offsetMin(wallMs)
             }
 
             override fun startGps(): Boolean {
@@ -163,6 +175,20 @@ class TripThreadTest {
         ride(1)
         assertTrue(rig.store.marks.all().isEmpty())
         assertEquals("one that gets its turn is kept", TripMarked.MARKED, run.mark().how)
+        run.end()
+    }
+
+    @Test
+    fun `a mark that has begun when the wait is over is answered by what it did`() {
+        val run = open(periodMs = 60_000, markWaitMs = A_WHILE_MS)
+        ride(60)
+        val gate = CountDownLatch(1).also { slow = it }
+        val marking = FutureTask { run.mark() }.also { Thread(it).start() }
+        assertTrue(begun.await(WAIT_MS, TimeUnit.MILLISECONDS))
+        assertThrows("it waits past its time", TimeoutException::class.java) { marking.get(3 * A_WHILE_MS, TimeUnit.MILLISECONDS) }
+        gate.countDown()
+        assertEquals(TripMarked.MARKED, marking.get(WAIT_MS, TimeUnit.MILLISECONDS).how)
+        assertEquals(1, rig.store.marks.all().size)
         run.end()
     }
 

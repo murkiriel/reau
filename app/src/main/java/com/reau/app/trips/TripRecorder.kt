@@ -37,6 +37,8 @@ internal data class TripStatus(
     val moment: TripMoment = TripMoment.OFF, val hindrance: TripHindrance? = null, val current: Long? = null, val changes: Int = 0, val held: Long? = null,
     /** The rider erased the trip under way: where the bike is is not kept until another begins. */
     val placeDropped: Boolean = false,
+    /** The trip that a tap on "Marcar" marks in ([TripRecorder.mark]), which is the one whose places the main screen counts: the last one, while its pause is not over. */
+    val markable: Long? = null,
 ) {
     override fun toString(): String = "TripStatus $moment"
 
@@ -202,7 +204,7 @@ internal class TripRecorder(
     fun mark(): TripMarking {
         val now = phone.sinceStartMs()
         val fix = good?.takeIf { !ended && listening && TripRules.isGood(it, now) }
-        val trip = writer.current
+        val trip = markable(now)
         val zero = writer.zeroMs
         return when {
             fix == null -> TripMarking(TripMarked.NO_POSITION)
@@ -210,6 +212,9 @@ internal class TripRecorder(
             else -> keepMark(trip, fix, fix.atMs + zero)
         }
     }
+
+    /** The trip that is being written or, with its file closed, may still be gone on with; none once its pause is over, whether the file was closed by then or not. */
+    private fun markable(nowMs: Long): Long? = writer.latest?.takeIf { !boundary.isOver(nowMs) }
 
     private fun keepMark(trip: Long, fix: TripFix, atMs: Long): TripMarking {
         // A file of the marks that fails stops no recording.
@@ -342,7 +347,7 @@ internal class TripRecorder(
         val moment = momentAt(now)
         val current = writer.current.takeIf { moment in UNDER_WAY }
         val held = writer.latest?.takeIf { writer.current != null || boundary.mayGoOn(now) }
-        status.update { TripStatus(moment, hindrance, current, if (filesChanged) it.changes + 1 else it.changes, held, spotErased) }
+        status.update { TripStatus(moment, hindrance, current, if (filesChanged) it.changes + 1 else it.changes, held, spotErased, markable(now)) }
     }
 
     private fun momentAt(now: Long): TripMoment = when {

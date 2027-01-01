@@ -6,6 +6,7 @@ import android.os.Looper
 import android.os.Process
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** What the recorder runs on: one thing at a time, in order, all on one thread. */
 internal interface TripTurns {
@@ -61,12 +62,15 @@ internal class TripThread(
     }
 
     override fun mark(): TripMarking {
-        val done = FutureTask { recorder.mark() }
-        val went = turns.put { done.run() }
-        val marking = if (went) runCatching { done.get(markWaitMs, TimeUnit.MILLISECONDS) }.getOrNull() else null
-        // Answered as not kept: what still waits for its turn must not write it afterwards.
-        if (marking == null) done.cancel(false)
-        return marking ?: TripMarking(TripMarked.NOT_KEPT)
+        // Taken by whoever comes first: the recorder that begins it, or the wait that gives it up, and then it never begins.
+        val taken = AtomicBoolean()
+        val notKept = TripMarking(TripMarked.NOT_KEPT)
+        val done = FutureTask { if (taken.compareAndSet(false, true)) recorder.mark() else notKept }
+        if (!turns.put { done.run() }) return notKept
+        return runCatching { done.get(markWaitMs, TimeUnit.MILLISECONDS) }.getOrElse {
+            // Begun, it may be writing by now: what it answers is what was done, and is waited for.
+            if (taken.compareAndSet(false, true)) notKept else runCatching { done.get() }.getOrDefault(notKept)
+        }
     }
 
     override fun end() {

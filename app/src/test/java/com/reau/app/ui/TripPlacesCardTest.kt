@@ -65,7 +65,7 @@ class TripPlacesCardTest {
         assertTrue("val blocker = parkedBlockerNow(context, useLocation)\n" in card)
         assertTrue("parkedBlocker(useLocation, TripParkedSense.fine(context), TripParkedSense.locationOn(context))\n" in source("ui/TripHomeCard.kt"))
         assertTrue("runs?.run?.mark() ?: TripMarking(TripMarked.NO_TRIP)" in source("trips/TripMarks.kt"))
-        assertTrue("val done = FutureTask { recorder.mark() }" in source("trips/TripThread.kt"))
+        assertTrue("val done = FutureTask { if (taken.compareAndSet(false, true)) recorder.mark() else notKept }" in source("trips/TripThread.kt"))
     }
 
     @Test
@@ -87,7 +87,7 @@ class TripPlacesCardTest {
         assertEquals("over", emptyList<TripPlaceMark>(), tripPlacesOf(null, read))
         assertEquals("another began and is not read yet", emptyList<TripPlaceMark>(), tripPlacesOf(9, read))
         val card = source("ui/TripPlacesCard.kt")
-        assertTrue("val trip = status.current ?: status.held\n" in card)
+        assertTrue("val trip = status.markable\n" in card)
         assertTrue("TripPlacesView(tripPlacesOf(trip, read), " in card)
     }
 

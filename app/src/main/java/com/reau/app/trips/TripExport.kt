@@ -49,8 +49,8 @@ internal class TripExport(
         fun gone(times: Int) = done(if (several) times / 2 else times)
         ZipOutputStream(out).use { zip ->
             if (several) {
-                // The places go before every track: the trips that have any are gone through once for them first.
-                val marked = oldest.filter { store.marksOf(it.id, marks).isNotEmpty() }.flatMap { named(sentOf(it, plan, marks)) }
+                // The places go before every track: the trips that have any are gone through once for them first. In this one file they are numbered on from trip to trip.
+                val marked = numbered(oldest.filter { store.marksOf(it.id, marks).isNotEmpty() }.flatMap { sentOf(it, plan, marks)?.places.orEmpty() })
                 val all = oldest.asSequence().mapIndexedNotNull { at, trip -> sentOf(trip, plan, marks)?.let { it to trip.id }.also { gone(at + 1) } }
                 zip.writeTogether(together, all, marked)
             }
@@ -72,9 +72,12 @@ internal class TripExport(
     private fun sentOf(trip: TripEntry, plan: TripHidingPlan, marks: List<TripPlaceMark>): TripSent? =
         read(trip)?.let { TripSent.of(trip, it, plan.hiding, store.marksOf(trip.id, marks)) }
 
-    private fun named(sent: TripSent?): List<Pair<TripPlaceMark, String>> {
+    private fun named(sent: TripSent?): List<Pair<TripPlaceMark, String>> = numbered(sent?.places.orEmpty())
+
+    /** Each of [places] with its name, or, with none, what [placeName] calls it by its number among them. */
+    private fun numbered(places: List<TripPlaceMark>): List<Pair<TripPlaceMark, String>> {
         val name = placeName ?: return emptyList()
-        return sent?.places.orEmpty().mapIndexed { i, mark -> mark to mark.name.ifEmpty { name(i + 1) } }
+        return places.mapIndexed { i, mark -> mark to mark.name.ifEmpty { name(i + 1) } }
     }
 
     private fun kept(plan: TripHidingPlan, days: List<String>, asked: Int, extension: String): Written {
