@@ -58,12 +58,14 @@ class TripAboutSpeedTest {
     private val out = File(target.filesDir, "velocidade").apply { mkdirs() }
     private var look by mutableStateOf(Look("pt-BR", night = false))
 
-    /** [count] tracks of twenty minutes each, a point a second, with [speed] in each of them. */
-    private fun offers(count: Int, speed: String = ""): List<TripOffer> {
+    /** [count] tracks of twenty minutes each, a point a second, with how fast it went in each of them when [fast]. */
+    private fun offers(count: Int, fast: Boolean = false): List<TripOffer> {
         var north = 0.0
         val tracks = (0 until count).joinToString("") { t ->
             val points = (0..1_200).joinToString("") { s ->
-                north += if (s in 500..560) 0.0 else 14 + 6 * sin(s / 50.0)
+                val went = if (s in 500..560) 0.0 else 14 + 6 * sin(s / 50.0)
+                north += went
+                val speed = if (fast) "<speed>$went</speed>" else ""
                 """<trkpt lat="${10 + north / 111_195}" lon="${20 + sin(s / 300.0) / 50}"><ele>${200 + s / 20}</ele><time>${Instant.ofEpochMilli(START + (t * 7_200 + s) * 1_000L)}</time>$speed</trkpt>"""
             }
             "<trk><name>Serra ${t + 1}</name><trkseg>$points</trkseg></trk>"
@@ -121,7 +123,7 @@ class TripAboutSpeedTest {
 
     @Test
     fun oneWhoseFileHasItsSpeedsSaysNothingOfIt() {
-        page(offers(1, "<speed>14</speed>").single())
+        page(offers(1, fast = true).single())
         compose.onNodeWithTag("trip_pace", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("trip_speed_about").assertDoesNotExist()
     }
