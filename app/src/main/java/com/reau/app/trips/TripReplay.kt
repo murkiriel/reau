@@ -28,6 +28,9 @@ internal class TripLeg(val time: IntRange, val stretch: TripStretch, val here: T
     val from: Int get() = time.first
     val to: Int get() = time.last
     val ms: Int get() = to - from
+
+    /** About how fast it went, where the [speedCms] is not known ([TripGuess]). */
+    var aboutCms: Int? = null
 }
 
 /**
@@ -35,6 +38,10 @@ internal class TripLeg(val time: IntRange, val stretch: TripStretch, val here: T
  * nothing is made up: no place, no speed and no distance.
  */
 internal class TripReplay private constructor(val legs: List<TripLeg>, private val last: TripScene) {
+    /** Some of its speeds are not readings but worked out from the distance and the time: who shows them says so. */
+    var guessed = false
+        private set
+
     val startMs: Int get() = legs.first().from
     val endMs: Int get() = legs.last().to
 
@@ -73,30 +80,45 @@ internal class TripReplay private constructor(val legs: List<TripLeg>, private v
 
     private fun indexAt(tMs: Int): Int = legs.binarySearchBy(tMs) { it.from }.let { if (it < 0) max(0, -it - 2) else it }
 
+    /** The speeds to show of a trip whose page says [top] as the highest; [ofFile]: it came from a GPX file with times. */
+    private class Speeds(private val top: Int, private val ofFile: Boolean) {
+        var guessed = false
+            private set
+
+        /** The one [said], or else about how fast it went on the [leg]. */
+        fun of(said: Int?, leg: TripLeg): Int? = sure(said) ?: leg.aboutCms?.takeIf { leg.stretch == TripStretch.MOVING }?.also { guessed = true }
+
+        /**
+         * A speed over the highest of the page's numbers was in one reading alone, and may be an error; with no highest, so may they all. Not those of a file with a point every some seconds, which has no two in a row:
+         * they were looked at as it was read ([TripSaidSpeed]).
+         */
+        private fun sure(said: Int?): Int? = if (top == 0 && ofFile) said else said?.takeIf { top > 0 }?.let { min(it, top) }
+    }
+
     companion object {
         const val IDLE_MS = 1_000.0
 
         /**
          * The replay of [points] over the drawing [shape] of them; null when no time went by between them. With [begun] they are part of a trip that had begun before them, whose first point may be a stop, as
-         * [TripSum] takes them.
+         * [TripSum] takes them. Where nothing said the speed it is what the [guess] says, when there is one.
          */
-        fun of(points: List<TripPoint>, shape: TripShape, begun: Boolean = false): TripReplay? {
+        fun of(points: List<TripPoint>, shape: TripShape, begun: Boolean = false, guess: TripGuess? = null): TripReplay? {
             val sum = TripSum(begun)
             val legs = ArrayList<TripLeg>()
-            for (point in points) {
+            for ((i, point) in points.withIndex()) {
                 val before = sum.last
                 val meters = sum.totals.meters
                 // One that the numbers left out is not in the replay either.
-                if (sum.add(point) && before != null && point.tMs > before.tMs) legs += between(before, point, shape, meters..sum.totals.meters)
+                if (sum.add(point) && before != null && point.tMs > before.tMs) {
+                    legs += between(before, point, shape, meters..sum.totals.meters).onEach { it.aboutCms = guess?.to(i) }
+                }
             }
             val end = sum.last
             if (end == null || legs.isEmpty()) return null
-            // A speed over the highest of the page's numbers was in one reading alone, and may be an error; with no highest, so may they all.
-            val top = sum.totals.topCms
-            fun sure(cms: Int?) = cms?.takeIf { top > 0 }?.let { min(it, top) }
-            val sureLegs = legs.map { TripLeg(it.time, it.stretch, it.here, it.there, sure(it.speedCms), it.meters) }
-            val how = if (end.kind == TripKind.STOP) TripStretch.STANDING to 0 else TripStretch.MOVING to sure(end.speedCms)
-            return TripReplay(sureLegs, TripScene(end.tMs, how.first, shape.placeOf(end), how.second, sum.totals.meters))
+            val speeds = Speeds(sum.totals.topCms, ofFile = guess != null)
+            val sureLegs = legs.map { TripLeg(it.time, it.stretch, it.here, it.there, speeds.of(it.speedCms, it), it.meters) }
+            val how = if (end.kind == TripKind.STOP) TripStretch.STANDING to 0 else TripStretch.MOVING to speeds.of(end.speedCms, legs.last())
+            return TripReplay(sureLegs, TripScene(end.tMs, how.first, shape.placeOf(end), how.second, sum.totals.meters)).also { it.guessed = speeds.guessed }
         }
 
         private fun between(a: TripPoint, b: TripPoint, shape: TripShape, meters: IntRange): List<TripLeg> {

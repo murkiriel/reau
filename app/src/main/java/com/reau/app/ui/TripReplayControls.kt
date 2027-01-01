@@ -19,6 +19,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -59,6 +60,11 @@ internal fun TripReplayControls(trip: TripEntry, ride: TripRide, numbers: TripNu
     val awake = if (player.playing) Modifier.keepScreenOn() else Modifier
     Column(Modifier.fillMaxWidth().then(awake).padding(12.dp).testTag("trip_replay"), Arrangement.spacedBy(12.dp)) {
         MomentTiles(trip, ride, numbers, player)
+        // Once for the whole page: the tile, the chart and the highest speed are of the same.
+        if (ride.replay.guessed) Text(
+            stringResource(R.string.trip_speed_about), Modifier.testTag("trip_speed_about"),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Charts(ride, numbers, player)
         MomentBar(trip, ride, numbers, player)
         val times = stringResource(R.string.trip_replay_times)

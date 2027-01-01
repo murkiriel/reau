@@ -1218,6 +1218,7 @@
     <string name="trip_replay_lost">Ohne GPS: %1$s</string>
     <string name="trip_replay_times">Wiedergabetempo</string>
     <string name="trip_pace">Diagramm des Tempos, bis %1$s</string>
+    <string name="trip_speed_about">Ungefähres Tempo, aus Strecke und Zeit berechnet</string>
     <string name="trip_altitude">Höhe</string>
     <string name="trip_height_range">Höhe: etwa %1$s bis %2$s</string>
     <string name="trip_view_flat_said">Flache Zeichnung</string>
