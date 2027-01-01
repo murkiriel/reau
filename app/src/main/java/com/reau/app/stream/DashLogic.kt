@@ -77,7 +77,7 @@ internal object DashLogic {
     internal fun keyframeOverdue(framesSinceKey: Int, encoderFps: Int, encoderKeyframeSec: Int): Boolean =
         framesSinceKey >= OVERDUE_INTERVALS * encoderFps * encoderKeyframeSec
 
-    /** The intervals with no keyframe before one is asked for: the slack over the encoder's own, and the limit of the requests to one that does not answer. */
+    /** The intervals with no keyframe before one is asked for: the slack over the encoder's own. Once they have gone by, the next ones are asked for at the interval. */
     internal const val OVERDUE_INTERVALS = 2
     internal const val OVERDUE = "overdue"
 
@@ -126,7 +126,7 @@ internal object DashLogic {
     internal const val ASK_ANSWER_MS = 2_000L
 
     /**
-     * Whether the loop asks for a keyframe by the clock now (R59), below the encoder's own pace: the rider's interval ([intervalMs]) after the last keyframe that came out, of
+     * Whether the loop asks for a keyframe by the clock now (R59), below the encoder's own pace, or at it with one that missed its own: the rider's interval ([intervalMs]) after the last keyframe that came out, of
      * either kind and whoever it answers ([lastKeyMs], the poll that saw it, -1 for none yet), or after the loop's own last request ([lastAskMs]) when that is later, so that a
      * codec that ignores the request is asked once an interval. A codec that does count its interval (at 3 fps it comes to one every 2 s with the count made for 6 fps) gets the
      * request only for the seconds it leaves bare, never a second keyframe on top of its own (36 to 44 % of the frames at 3 fps were keyframes, 1.1 to 1.3 of them a second,
