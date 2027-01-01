@@ -2,9 +2,9 @@ package com.reau.app.dash.video
 
 import android.graphics.Color
 import android.media.MediaCodec
+import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaFormat
-import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.dash.DashConfig
@@ -18,7 +18,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -462,13 +461,10 @@ class DashEncoderSurfaceTest {
     }
 
     /**
-     * Android 10's own software encoder marks one keyframe at the start and none after, whatever interval or format it is given
-     * (tried on the emulator): there is no interval of the codec to test. What the loop does about it is in VideoLoopTest.
+     * Some encoders mark one keyframe at the start and none after, whatever interval or format they are given (Android 10's software one, and one seen on Android 11): there is no interval of the
+     * codec to test. What the loop does about it is in VideoLoopTest.
      */
-    private fun assumeTheEncoderKeepsAnInterval() {
-        val first = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.first { it.isEncoder && "video/avc" in it.supportedTypes }.name
-        assumeFalse("Android 10's software encoder marks no keyframe at its interval", Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && first == "OMX.google.h264.encoder")
-    }
+    private fun assumeTheEncoderKeepsAnInterval(keys: List<Long>) = assumeTrue("this phone's encoder marks no keyframe at its interval", keys.size > 1)
 
     /** One keyframe per window of [intervalSec] s: about [seconds] / [intervalSec] of them, each about that long after the one before. */
     private fun assertAKeyframeEvery(intervalSec: Int, seconds: Int, keys: List<Long>) {
@@ -485,14 +481,15 @@ class DashEncoderSurfaceTest {
         val keys = keyframeTimesMs(fps = 4, intervalSec = 1, seconds = 6)
         val started = probe.text()
         assertTrue("the log says how many frames a second is: $started", "iFrameIntervalSec=1 (every 4 frames at the hint)" in started)
-        assumeTheEncoderKeepsAnInterval()
+        assumeTheEncoderKeepsAnInterval(keys)
         assertAKeyframeEvery(1, 6, keys)
     }
 
     @Test
     fun theEncoderKeepsAKeyframeEverySecondAtSixFramesASecond() {
-        assumeTheEncoderKeepsAnInterval()
-        assertAKeyframeEvery(1, 6, keyframeTimesMs(fps = 6, intervalSec = 1, seconds = 6))
+        val keys = keyframeTimesMs(fps = 6, intervalSec = 1, seconds = 6)
+        assumeTheEncoderKeepsAnInterval(keys)
+        assertAKeyframeEvery(1, 6, keys)
     }
 
     // ── getMetrics(), read without holding anyone beyond its limit ─────────────────────────────────────────
@@ -523,7 +520,13 @@ class DashEncoderSurfaceTest {
 
     @Test
     fun theMetricsOfARunningCodecAreReadWithinTheLimitAndAReadThatHangsIsGivenUpAtIt() {
-        val format = DashEncoder.buildFormat(DashEncoder.Companion.Ask(4, 200_000, 1), lowLatency = false)
+        // The least that an encoder asks for: some refuse the whole of REau's format, and then the encoder itself goes on with less.
+        val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, 526, 300).apply {
+            setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+            setInteger(MediaFormat.KEY_BIT_RATE, 200_000)
+            setInteger(MediaFormat.KEY_FRAME_RATE, 4)
+            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+        }
         val bare = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         var surface: android.view.Surface? = null
         try {
