@@ -104,7 +104,7 @@ internal class TripStore(
     /** The places that the rider marked. */
     val marks = TripMarksFile(dir)
 
-    /** The trips, the newest first; the ones too short to be kept are left out. With years of them only the new and the changed files are opened again. */
+    /** The trips, the newest first; the ones too short to be kept ([isKept]) are left out. With years of them only the new and the changed files are opened again. */
     @Synchronized
     fun entries(): List<TripEntry> {
         val before = seen
@@ -113,7 +113,8 @@ internal class TripStore(
             val stamp = file.length() to file.lastModified()
             before[id]?.takeIf { it.first == stamp } ?: (stamp to entry(id))
         }
-        val kept = seen.values.mapNotNull { it.second }.filter { !it.readable || it.totals.meters >= TripRules.LEAST_TRIP_M }
+        val marked by lazy { marks.all() }
+        val kept = seen.values.mapNotNull { it.second }.filter { !it.readable || isKept(it.id, it.totals.meters) { marked } }
         return kept.map { it.copy(note = notes.of(it.id) ?: it.note) }
     }
 

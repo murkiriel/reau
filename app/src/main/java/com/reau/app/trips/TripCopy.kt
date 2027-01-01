@@ -140,7 +140,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                     if (entry.name == "$OWN${TripMarksFile.NAME}") {
                         if (places == null) {
                             places = runCatching { marksIn(zip.all(TripMarksFile.MOST_BYTES)) { got.lack(TripsLack.LIMIT) } }
-                                .onFailure { got.lack(TripsLack.LIMIT) }.getOrDefault(emptyList())
+                                .onFailure { got.lack(TripsLack.LIMIT) }.getOrDefault(emptyList()).also { got.places = it }
                         }
                         return@eachEntry
                     }
@@ -288,6 +288,9 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             origins[id] = had + mark
         }
 
+        /** The places marked that the copy has, which come before the trips: one too short is taken with a place marked on it ([isKept]). */
+        var places: List<TripPlaceMark> = emptyList()
+
         /** What the trip that comes next was made of. Only one waits, so it takes no more room however many the copy has. */
         var seam: Pair<Long, ByteArray>? = null
 
@@ -383,7 +386,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             // What is hidden comes first: a trip is never here without it.
             val kept = store.cuts.add(id, hiding, ahead = true) && (came == null || store.partials.mark(id, came)) &&
                 arrived.marks.all { store.origins.mark(id, it) }
-            val why = if (kept) keep(id, bytes, written) else TripsLack.ROOM
+            val why = if (kept) keep(id, bytes, written, if (TripOrigins.RECEIVED in arrived.marks) emptyList() else places) else TripsLack.ROOM
             if (why == null) {
                 added += id
                 if (parts.isNotEmpty()) marked.removeAll { it.id in parts }
@@ -406,14 +409,14 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
 
     private fun sizeOf(note: TripNote?) = if (note == null) 0 else note.content().length + EACH
 
-    /** Keeps the trip whose file has these [bytes], with its [note]; null when it did, else why not. */
-    private fun keep(id: Long, bytes: ByteArray, note: TripNote?): TripsLack? {
+    /** Keeps the trip whose file has these [bytes], with its [note]; null when it did, else why not. [places] are those that may have been marked on it. */
+    private fun keep(id: Long, bytes: ByteArray, note: TripNote?, places: List<TripPlaceMark>): TripsLack? {
         val records = (bytes.size - TripFormat.HEADER_BYTES) / TripFormat.RECORD_BYTES
         val trip = if (records > 0 && !TripFormat.isNewer(bytes)) readingIn(id, bytes).entry(store.offsetMin) else null
         return when {
             TripFormat.isNewer(bytes) -> TripsLack.NEWER
             trip == null -> TripsLack.BROKEN
-            trip.totals.meters < TripRules.LEAST_TRIP_M -> TripsLack.SHORT
+            trip.totals.meters < TripRules.LEAST_TRIP_M && places.none { it.atMs in id..trip.endMs + TripRules.PAUSE_MS } -> TripsLack.SHORT
             put(trip, bytes, records * TripFormat.RECORD_BYTES, note) -> null
             else -> TripsLack.ROOM
         }
