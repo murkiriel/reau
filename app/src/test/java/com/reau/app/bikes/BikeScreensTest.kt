@@ -67,6 +67,7 @@ class BikeScreensTest {
         assertEquals(true to PanelType.POD, PanelWait.due(2, bikes, PanelType.DASH, stopped = true))
         assertEquals("it has it already", true to null, PanelWait.due(2, bikes, PanelType.POD, stopped = true))
         assertEquals(true to null, PanelWait.due(2, bikes.copy(current = 1), PanelType.DASH, stopped = true))
+        assertEquals("the other one's mode is not taken for it", true to null, PanelWait.due(2, bikes.copy(current = 1), PanelType.POD, stopped = true))
         assertEquals(false to null, PanelWait.due(null, bikes, PanelType.DASH, stopped = true))
         assertEquals(false to null, PanelWait.due(2, null, PanelType.DASH, stopped = true))
     }
