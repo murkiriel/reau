@@ -34,9 +34,9 @@ internal suspend fun followStops(app: Context) =
         } else if (BikeLinks.of(app).open) BikeWatch.refresh(app)
     }
 
-/** No projection is on, nor one that lets go of what it had, nor a Ligar that has not said yet that it is one. */
+/** No projection is on, nor one that lets go of what it had, nor a Ligar that has not said yet that it is one. A Ligar goes from the tap to the worker and to the projection: looked at in this order, it is not missed between two. */
 internal fun projectionOff(app: Context): Boolean =
-    ProjectionService.projection.value.let { it.phase == Phase.STOPPED && !it.stopping } && !BikeLinks.of(app).starting && !BikeLinks.of(app).asked.on
+    BikeLinks.of(app).let { !it.asked.on && !it.starting } && ProjectionService.projection.value.let { it.phase == Phase.STOPPED && !it.stopping }
 
 private fun settleBikes(app: Context) = BikeWatch.change(app, due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }
 

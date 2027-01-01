@@ -4,15 +4,20 @@ import com.reau.app.settings.PanelType
 
 /**
  * The book as a copy of the trips has it: of each motorcycle its number, type and nickname and a print of its key ([BikePrints]), one to a line. Never the dash's name, the serial or the address.
- * One line more says that there are trips of a motorcycle that was deleted ([BikeBook.apart]): an REau of before passes over it, as over any line that is no motorcycle.
+ * Two lines more say that there are trips of a motorcycle that was deleted ([BikeBook.apart]), and which trips the copy has, by their starts, as their files are called in it: an REau of before passes over them, as over any
+ * line that is no motorcycle.
  */
 internal object BikeCopy {
     private const val FIELDS = 6
     private const val APART = "apart"
+    private const val TRIPS = "trips "
+
+    /** With these the line is half of what is read of the book in a copy; the trips past them are told when their turn comes. */
+    private const val MOST_TRIPS = 9_000
     private const val RADIX = 16
 
-    /** A motorcycle with its key here is printed with this book's salt, always the same, so that two copies say the same of it; one that a copy brought keeps the print it came with. */
-    fun write(book: BikeBook): ByteArray {
+    /** A motorcycle with its key here is printed with this book's salt, always the same, so that two copies say the same of it; one that a copy brought keeps the print it came with. [trips]: the ones of the copy. */
+    fun write(book: BikeBook, trips: List<Long> = emptyList()): ByteArray {
         val salt = book.salt
         return book.all().mapNotNull { bike ->
             val key = bike.key.name.ifEmpty { bike.key.address }
@@ -21,7 +26,7 @@ internal object BikeCopy {
                 val nickname = bike.nickname.encodeToByteArray().joinToString("") { byte -> "%02x".format(byte) }
                 "${bike.number} ${bike.type.name} ${it.salt} ${it.hash} ${if (it.ofAddress) 1 else 0} $nickname\n"
             }
-        }.joinToString("").plus(if (book.apart) "$APART\n" else "").toByteArray()
+        }.joinToString("").plus(if (book.apart) "$APART\n${trips.take(MOST_TRIPS).joinToString(" ", TRIPS)}\n" else "").toByteArray()
     }
 
     /** What reads as a motorcycle in [bytes], which may be anybody's; each with the number it had there. */
@@ -29,6 +34,12 @@ internal object BikeCopy {
 
     /** Whether the copy [bytes] is of a phone where the trips of no motorcycle are not of the one left alone. */
     fun isApart(bytes: ByteArray): Boolean = APART in bytes.decodeToString().lineSequence().take(MOST_LINES)
+
+    /** The trips that the copy [bytes] says it has; none of one that does not say. */
+    fun trips(bytes: ByteArray): Set<Long> {
+        val line = bytes.decodeToString().lineSequence().take(MOST_LINES).firstOrNull { it.startsWith(TRIPS) }.orEmpty()
+        return line.split(' ').mapNotNullTo(HashSet()) { it.toLongOrNull() }
+    }
 
     private fun one(line: String): Bike? {
         val fields = line.split(' ').takeIf { it.size == FIELDS } ?: return null

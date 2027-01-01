@@ -181,7 +181,7 @@ class BikeLinksWiredTest {
         assertTrue("override val free: Boolean get() = idle && trips.restoring.get() == 0 && !erasingBike.value" in text)
         assertTrue("override val idle: Boolean get() = nothingOn(app)" in text)
         assertTrue("also a Ligar that is beginning", "nothingOn(app: Context): Boolean = projectionOff(app) && TripWatch.runs?.run == null" in text)
-        assertTrue("it.phase == Phase.STOPPED && !it.stopping } && !BikeLinks.of(app).starting && !BikeLinks.of(app).asked.on" in code("bikes/BikeLinkSteps.kt").between("fun projectionOff(", "private fun settleBikes("))
+        assertTrue("BikeLinks.of(app).let { !it.asked.on && !it.starting } && ProjectionService.projection.value.let { it.phase == Phase.STOPPED && !it.stopping }" in code("bikes/BikeLinkSteps.kt").between("fun projectionOff(", "private fun settleBikes("))
         inOrder(text.substringAfter("internal fun eraseMotorcycle("), "waitForNothing(app)", "BikeWatch.change(app)", ".erase(number)", "if (book.leaving == number) R.string.moto_delete_later else R.string.moto_delete_failed")
         assertTrue("if (!book.waits && book.leaving != null && !BikeLinks.comesBack(app)) BikeErasing(book, bikeThings(app, book, steps)).finish()" in text)
         inOrder(text.substringAfter("internal fun finishErasingSoon("), "waitForNothing(app)", "BikeWatch.change(app, due = { BikeBook.open(app).leaving != null })", "finishErasing(app, BikeBook.open(app), it)")
