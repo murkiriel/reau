@@ -258,7 +258,10 @@ class DashSessionRecoveryTest {
         // No reinforcement: with it the flag and the card go again every 2 s whatever the recovery does, and the awaits below would pass on its word.
         val (s, fake) = streaming(timing = DashSession.Timing(reaffirmMs = 0L))
         guide(s)
-        await("the flag and the card, said once") { flagOn(fake) >= 1 && latchOn(fake) >= 1 }
+        // And the session holds both as sent: the fake counts them a moment before that is written down, and in that gap they would go with nothing forgotten.
+        await("the flag and the card, said once") {
+            flagOn(fake) >= 1 && latchOn(fake) >= 1 && s.change.holds(SendOnChange.PROJECTION) && s.change.holds(SendOnChange.ROUTE_CARD)
+        }
         // With send-on-change the same flag and the same card are not said again: these two are, whatever the dash had.
         val flags = flagOn(fake)
         assertTrue("projection on goes though the dash has it", s.recoveryProjectionOn())

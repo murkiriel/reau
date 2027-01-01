@@ -25,9 +25,9 @@ enum class Season {
         fun halves(year: Int): Pair<String, String> = "%02d".format(java.util.Locale.ROOT, year / 100) to "%02d".format(java.util.Locale.ROOT, year % 100)
 
         /**
-         * Whether the drawing moves. It stands still while the projection is on (the phone rides for hours, and its battery and heat are the video's) and while something covers the
-         * screen.
+         * Whether the drawing moves: always while the screen is seen, with the projection on too (the owner's choice of 01/01/2027). It stands still only under REau's own lock ([covered]); with the phone's own lock, or
+         * another app in front, the page is stopped and asks for no frame.
          */
-        fun moves(projecting: Boolean, covered: Boolean): Boolean = !projecting && !covered
+        fun moves(covered: Boolean): Boolean = !covered
     }
 }

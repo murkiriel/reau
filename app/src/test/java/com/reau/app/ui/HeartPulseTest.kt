@@ -118,7 +118,7 @@ class HeartPulseTest {
         assertTrue(pulse.contains("coroutineContext[InfiniteAnimationPolicy]?.onInfiniteOperation(frame) ?: frame()"))
         for (name in listOf("DonateSheet.kt", "HeartPulse.kt")) {
             val text = code(name)
-            for (word in listOf("rememberAnimationsOn", "rememberInfiniteTransition", "animateFloat", "Animatable", "ANIMATOR_DURATION_SCALE", "MotionDurationScale", "animateAsState")) {
+            for (word in listOf("rememberAnimationsOn", "areAnimatorsEnabled", "rememberInfiniteTransition", "animateFloat", "Animatable", "ANIMATOR_DURATION_SCALE", "MotionDurationScale", "animateAsState")) {
                 assertFalse("$name uses $word, which follows or can follow the system's animation scale", text.contains(word))
             }
         }

@@ -42,10 +42,9 @@ class SeasonTest {
     }
 
     @Test
-    fun `it moves only with the projection off and nothing over the screen`() {
-        assertTrue(Season.moves(projecting = false, covered = false))
-        assertFalse(Season.moves(projecting = true, covered = false))
-        assertFalse(Season.moves(projecting = false, covered = true))
+    fun `it moves with the projection on too, and stops only under the lock`() {
+        assertTrue(Season.moves(covered = false))
+        assertFalse(Season.moves(covered = true))
     }
 
     @Test
@@ -160,7 +159,7 @@ class SeasonTest {
         val users = src.walkTopDown().filter { it.extension == "kt" && "seasonMoving = " in it.readText() }.map { it.name }.toList()
         assertEquals(listOf("MainScreen.kt"), users)
         val main = File(src, "MainScreen.kt").readText()
-        assertTrue("Season.moves(projecting = p.phase != Phase.STOPPED, covered = extras.screenCovered)" in main)
+        assertTrue("val seasonMoving = Season.moves(covered = extras.screenCovered)\n" in main)
         val bar = File(src, "components/TopBar.kt").readText()
         assertTrue("val season = seasonMoving?.let { Season.of(day) }" in bar)
         assertTrue("if (season == null) kept(Modifier) else SeasonBar(season, day, moving = seasonMoving) { kept(it.name) }" in bar)

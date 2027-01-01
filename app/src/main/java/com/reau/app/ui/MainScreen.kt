@@ -89,7 +89,7 @@ fun MainScreen(
     AppTheme {
         val elapsed = rememberElapsed(p, state.startedAtMs, clock)
         Column(Modifier.fillMaxSize()) {
-            val seasonMoving = Season.moves(projecting = p.phase != Phase.STOPPED, covered = extras.screenCovered)
+            val seasonMoving = Season.moves(covered = extras.screenCovered)
             REauTopBar(brandLink = !extras.screenCovered, actions = {
                 // The "?" of this screen, and the Help page (all the questions, by screen), one tap from the main screen.
                 HelpAction(HelpScreenId.HOME, PodLook.podSide(p, state.podInUse))
