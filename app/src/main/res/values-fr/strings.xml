@@ -1828,6 +1828,17 @@
     <string name="trip_places_failed">Impossible de marquer le lieu.</string>
     <string name="trip_places_undo_failed">Impossible d\'annuler.</string>
     <string name="trip_places_gpx_name">Lieu marqué %1$d</string>
+    <string name="trip_way_title">Le parcours</string>
+    <string name="trip_way_start">Départ</string>
+    <string name="trip_way_end">Arrivée</string>
+    <string name="trip_way_now">Maintenant</string>
+    <string name="trip_way_edit">Modifier %1$s</string>
+    <string name="trip_way_name">Nom du lieu</string>
+    <string name="trip_way_all">Tout afficher</string>
+    <string name="trip_way_off">Loin du parcours</string>
+    <string name="trip_way_deleted">Lieu supprimé</string>
+    <string name="trip_way_failed">Impossible d\'enregistrer. Réessayez.</string>
+    <string name="trip_way_only">Ce court trajet n\'est conservé que pour ce lieu. Pour retirer le lieu, supprimez le trajet.</string>
 
     <!-- The motorcycles (more than one). -->
     <string name="moto_change">Changer de moto</string>

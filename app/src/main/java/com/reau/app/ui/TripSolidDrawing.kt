@@ -93,7 +93,7 @@ internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPl
     )
 }
 
-/** Each of what is beside the path where [lens] sees it, at the height of the path at its moment: the signs of the log, and over them the flags of the places marked. */
+/** Each of what is beside the path where [lens] sees it, at the height of the path at its moment: the signs of the log, and over them the flags of the places marked, or their numbers. */
 private fun DrawScope.marksBeside(ride: TripRide, lens: TripLens, dot: TripDot, beside: TripBeside, ink: TripInk) {
     val solid = ride.land.solid ?: return
     fun seen(point: TripPoint, metres: Float): Offset {
@@ -102,7 +102,9 @@ private fun DrawScope.marksBeside(ride: TripRide, lens: TripLens, dot: TripDot, 
         return Offset(dot.x, dot.y)
     }
     for (sign in beside.signs) signMark(seen(sign, ride.heights?.at(sign.tMs) ?: Float.NaN), ink)
-    for (marked in beside.places) flagMark(seen(marked, ride.heights?.within(marked.tMs) ?: Float.NaN), ink)
+    fun at(marked: TripPoint) = seen(marked, ride.heights?.within(marked.tMs) ?: Float.NaN)
+    if (!beside.numbered) for (marked in beside.places) flagMark(at(marked), ink)
+    if (beside.numbered) beside.places.forEachIndexed { i, marked -> numberMark(at(marked), i + 1, ink) }
 }
 
 /**

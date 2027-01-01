@@ -69,7 +69,9 @@ private fun Solid(ride: TripRide, solid: TripSolid, picture: TripSketch, viewer:
     }
     // It turns with the drawing, against the clock as the drawing does.
     MapFoot(turn = -viewer.view.yaw, raised?.let { words -> { TallerChip(words) } })
-    TripLegend(gaps = ride.land.shape.hasGaps, signs = picture.beside.signs.isNotEmpty(), places = picture.beside.places.isNotEmpty(), flat = solid.hasFlat)
+    // Numbered, the places are named by the list under the drawing.
+    val flags = picture.beside.places.isNotEmpty() && !picture.beside.numbered
+    TripLegend(gaps = ride.land.shape.hasGaps, signs = picture.beside.signs.isNotEmpty(), places = flags, flat = solid.hasFlat)
 }
 
 @Composable

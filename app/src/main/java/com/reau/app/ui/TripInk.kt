@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -21,18 +23,29 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.content.res.ResourcesCompat
 import com.reau.app.R
 import com.reau.app.ui.theme.LocalREauDark
 
 /** The colours of a trip's drawing in the theme in force. Ouro fades into the light theme's Marfim, so there the path has an [edge] in the colour of the text. */
-internal class TripInk(val path: Color, val edge: Color?, val gap: Color, val mark: Color, val ground: Color)
+internal class TripInk(val path: Color, val edge: Color?, val gap: Color, val mark: Color, val ground: Color, val numbers: NumberPen)
 
 @Composable
-internal fun tripInk(): TripInk = with(MaterialTheme.colorScheme) {
-    TripInk(path = primary, edge = if (LocalREauDark.current) null else onSurface, gap = onSurfaceVariant, mark = onSurface, ground = surfaceContainer)
+internal fun tripInk(): TripInk {
+    val context = LocalContext.current
+    val typeface = remember(context) { runCatching { ResourcesCompat.getFont(context, R.font.hanken_grotesk_600) }.getOrNull() }
+    return with(MaterialTheme.colorScheme) {
+        TripInk(
+            path = primary, edge = if (LocalREauDark.current) null else onSurface, gap = onSurfaceVariant, mark = onSurface, ground = surfaceContainer,
+            numbers = NumberPen(primary, onPrimary, typeface),
+        )
+    }
 }
 
 /** Where the bike is in the replay; hollow while the GPS did not see it, for then it is only where it was last seen. */
@@ -53,6 +66,25 @@ internal fun DrawScope.signMark(at: Offset, ink: TripInk) {
     }
     drawPath(triangle, ink.ground, style = Stroke(RING_LINE.toPx() * 2, join = StrokeJoin.Round))
     drawPath(triangle, ink.mark)
+}
+
+/** What the numbers of the places are written with on a drawing: Ouro circles, with the letters of the screens. */
+internal class NumberPen(val fill: Color, val letters: Color, val typeface: Typeface?)
+
+/** A place, by its number on the list of the page, centred on it, with a ground of its own around it. */
+internal fun DrawScope.numberMark(at: Offset, number: Int, ink: TripInk) {
+    val pen = ink.numbers
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = android.graphics.Paint.Align.CENTER
+        textSize = NUMBER_TEXT.toPx()
+        typeface = pen.typeface
+        color = pen.letters.toArgb()
+    }
+    val text = number.toString()
+    val radius = maxOf(NUMBER_RADIUS.toPx(), paint.measureText(text) / 2 + NUMBER_SIDE.toPx())
+    drawCircle(ink.ground, radius + NUMBER_RING.toPx(), at)
+    drawCircle(pen.fill, radius, at)
+    drawContext.canvas.nativeCanvas.drawText(text, at.x, at.y - (paint.ascent() + paint.descent()) / 2, paint)
 }
 
 /** The line of a way that the GPS did not see. */
@@ -107,6 +139,10 @@ private fun Item(text: String, wide: Dp, mark: DrawScope.() -> Unit) {
 }
 
 private val LINE = 2.dp
+private val NUMBER_RADIUS = 9.5.dp
+private val NUMBER_RING = 1.8.dp
+private val NUMBER_SIDE = 2.dp
+private val NUMBER_TEXT = 11.5.dp
 private val TICK = 4.dp
 private val DASH = 6.dp
 private val RING_LINE = 2.5.dp

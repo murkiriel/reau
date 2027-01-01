@@ -40,7 +40,7 @@ class TripPlacesCardTest {
         assertTrue("debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): ((Int) -> String)?" in source("ui/TripPlacesCard.kt"))
         val screen = source("ui/TripScreen.kt")
         assertTrue("placesShown: Boolean = com.reau.app.BuildConfig.DEBUG,\n" in screen)
-        assertTrue("if (placesShown) withContext(Dispatchers.IO) { store.marksOf(trip.id) } else emptyList()" in screen)
+        assertTrue("val marks = if (placesShown) store.marksOf(trip.id) else emptyList()\n" in screen)
         assertTrue("TripExport(store, meters, placeName, alive)" in source("ui/TripShareScreen.kt"))
         assertTrue("sheet, tripPlaceNames(LocalContext.current))" in source("ui/TripShareScreen.kt"))
         assertTrue("val placeName = tripPlaceNames(context)\n" in source("ui/TripsCopying.kt"))
@@ -92,12 +92,12 @@ class TripPlacesCardTest {
     }
 
     @Test
-    fun `the page puts a flag at each mark on the flat drawing`() {
+    fun `the page numbers each mark on the flat drawing`() {
         val page = source("ui/TripPage.kt")
         assertTrue("val marked = remember(shape, flags) { flags.map(shape::placeOf) }" in page)
-        assertTrue("numbers, highest, signs, marked) {" in page)
+        assertTrue("numbers, highest, signs, marked, numbered = true) {" in page)
         val drawing = source("ui/TripDrawing.kt")
-        assertTrue("for (place in places) flagMark(at(place), ink)\n" in drawing)
+        assertTrue("for (place in spots.places) flagMark(at(place), ink)\n" in drawing && "spots.places.forEachIndexed { i, place -> numberMark(at(place), i + 1, ink) }\n" in drawing)
         assertTrue("the area takes them in", "TripFrame.proportion(shape, places))" in drawing && "TripFrame(shape, widePx, highPx, places) }" in drawing)
     }
 }

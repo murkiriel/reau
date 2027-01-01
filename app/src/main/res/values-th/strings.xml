@@ -1785,6 +1785,17 @@
     <string name="trip_places_failed">ปักจุดไม่ได้</string>
     <string name="trip_places_undo_failed">เลิกทำไม่ได้</string>
     <string name="trip_places_gpx_name">จุดที่ปักไว้ %1$d</string>
+    <string name="trip_way_title">เส้นทาง</string>
+    <string name="trip_way_start">จุดเริ่มต้น</string>
+    <string name="trip_way_end">ปลายทาง</string>
+    <string name="trip_way_now">ขณะนี้</string>
+    <string name="trip_way_edit">แก้ไข %1$s</string>
+    <string name="trip_way_name">ชื่อสถานที่</string>
+    <string name="trip_way_all">แสดงทั้งหมด</string>
+    <string name="trip_way_off">ไกลจากเส้นทาง</string>
+    <string name="trip_way_deleted">ลบสถานที่แล้ว</string>
+    <string name="trip_way_failed">บันทึกไม่ได้ ลองอีกครั้ง</string>
+    <string name="trip_way_only">การเดินทางสั้นนี้เก็บไว้เพราะสถานที่นี้เท่านั้น หากต้องการเอาสถานที่ออก ให้ลบการเดินทาง</string>
 
     <!-- The motorcycles (more than one). -->
     <string name="moto_change">เปลี่ยนรถ</string>

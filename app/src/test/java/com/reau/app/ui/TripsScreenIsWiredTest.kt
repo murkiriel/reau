@@ -134,7 +134,7 @@ class TripsScreenIsWiredTest {
         assertTrue("logShown: Boolean = com.reau.app.BuildConfig.DEBUG,\n" in source("ui/TripScreen.kt"))
         // Both drawings are given what that one rule lets through, and the signs of a log come to a drawing by no other way.
         val page = source("ui/TripPage.kt")
-        assertTrue("val signs = remember(shape, points) { points.map(shape::placeOf) }" in page && "val beside = TripBeside(points, flags)" in page)
+        assertTrue("val signs = remember(shape, points) { points.map(shape::placeOf) }" in page && "val beside = TripBeside(points, flags, numbered = true)" in page)
         assertEquals(setOf("ui/TripPage.kt"), all.filterValues { "it.point }" in it }.keys)
         val one = source("ui/TripOpenOne.kt")
         assertTrue("value = withContext(Dispatchers.IO) { nearPins(path.points, offer.pins) }" in one && "TripBeside(places = near)" in one)
@@ -144,22 +144,22 @@ class TripsScreenIsWiredTest {
     }
 
     @Test
-    fun `the places marked are a flag on both drawings, at the height of the path, and the legend says what it is`() {
+    fun `the places marked are numbered on both drawings of the page, at the height of the path, and flags elsewhere, which the legend names`() {
         val page = source("ui/TripPage.kt")
-        assertTrue("ui.places.map { it.point((it.atMs - ui.trip.id).toInt()) }" in page && "val marked = remember(shape, flags) { flags.map(shape::placeOf) }" in page)
+        assertTrue("val flags = remember(ui.stops) { ui.stops.flags }" in page && "val marked = remember(shape, flags) { flags.map(shape::placeOf) }" in page)
         val solid = source("ui/TripSolidDrawing.kt")
-        assertTrue("for (marked in beside.places) flagMark(seen(marked, ride.heights?.within(marked.tMs) ?: Float.NaN), ink)" in solid && "marksBeside(ride, now, dot, beside, ink)" in solid)
+        assertTrue("fun at(marked: TripPoint) = seen(marked, ride.heights?.within(marked.tMs) ?: Float.NaN)" in solid && "numberMark(at(marked), i + 1, ink)" in solid && "for (marked in beside.places) flagMark(at(marked), ink)" in solid && "marksBeside(ride, now, dot, beside, ink)" in solid)
         val stage = source("ui/TripStage.kt")
-        assertTrue("picture.beside, said, high)" in stage && "places = picture.beside.places.isNotEmpty()," in stage)
-        assertTrue("places = places.isNotEmpty())" in source("ui/TripDrawing.kt"))
+        assertTrue("picture.beside, said, high)" in stage && "val flags = picture.beside.places.isNotEmpty() && !picture.beside.numbered\n" in stage && "places = flags," in stage)
+        assertTrue("places = places.isNotEmpty() && !numbered)" in source("ui/TripDrawing.kt"))
         assertTrue("if (places) Item(stringResource(R.string.trip_places_title), SAMPLE) { flagMark(" in source("ui/TripInk.kt"))
     }
 
     @Test
     fun `the waypoints of a trip are flags on its page and in the preview of an opened file, in every build, and the preview says how many`() {
         val screen = source("ui/TripScreen.kt")
-        assertTrue("value = TripRead(trip.id, withContext(Dispatchers.IO) { nearPins(points, store.pins.of(trip.id)) })" in screen && "pinsRead.of(trip.id).orEmpty(), splitsRead" in screen)
-        assertTrue("spots + ui.pins" in source("ui/TripPage.kt") && "nearPins(" !in source("ui/TripPage.kt"))
+        assertTrue("tripStops(trip, of.points, marks, store.pins.of(trip.id))" in screen && "stops, splitsRead" in screen)
+        assertTrue("ui.stops.flags" in source("ui/TripPage.kt") && "nearPins(" !in source("ui/TripPage.kt") && "tripStops(" !in source("ui/TripPage.kt"))
         val open = source("ui/TripOpenOne.kt")
         assertTrue("if (waypoints > 0) {" in open && "R.plurals.trip_open_waypoints, waypoints, waypoints" in open && "HIGHEST, emptyList(), flags)" in open)
         val solid = source("ui/TripSolidDrawing.kt")
@@ -170,7 +170,7 @@ class TripsScreenIsWiredTest {
     fun `the replay is on the drawing and on the chart, frame by frame with nothing composed again, and only while the page is seen`() {
         val page = source("ui/TripPage.kt")
         assertTrue("path.ride?.let { TripPlaying(player, it.replay) }" in page)
-        assertTrue("numbers, highest, signs, marked) { ride?.let { player.scene(it.replay) } }" in page)
+        assertTrue("numbers, highest, signs, marked, numbered = true) { ride?.let { player.scene(it.replay) } }" in page)
         assertTrue("if (ui.trip.untimed) TripPreviewBar(ride, ui.numbers, player, timed = false) else TripReplayControls(ui.trip, ride, ui.numbers, player)" in page)
         val drawing = source("ui/TripDrawing.kt").substringAfter("Canvas(modifier) {")
         assertEquals("asked for while drawing, and nowhere else", 1, Regex("""\bnow\(\)""").findAll(source("ui/TripDrawing.kt")).count())
@@ -267,7 +267,7 @@ class TripsScreenIsWiredTest {
         val one = source("ui/TripScreen.kt")
         assertTrue("withContext(Dispatchers.IO) { TripEditor.beside(trip, store.entries(), status.held, store::joinMakesTrip) }" in one)
         assertTrue("what it was made of is read off the main thread", "value = TripRead(trip.id, withContext(Dispatchers.IO) { TripEditor(store, null).pieces(trip.id) })" in one)
-        assertTrue("val held = status.mayChange(trip.id)\n" in one && "current, log, held, beside, parts, logShown && !trip.received,\n" in one && "placesRead.of(trip.id).orEmpty(), pinsRead.of(trip.id).orEmpty(), splitsRead.of(trip.id) ?: TripSplits(first = false, last = false))," in one && "onEdit = edit,\n" in one)
+        assertTrue("val held = status.mayChange(trip.id)\n" in one && "current, log, held, beside, parts, logShown && !trip.received,\n" in one && "stops, splitsRead.of(trip.id) ?: TripSplits(first = false, last = false))," in one && "onEdit = edit,\n" in one)
         assertTrue("and it is looked at again when it is done", "val edit = editor(changer, status.held, onOpen)" in one && "TripEditor(store, held).edit(edit)" in one)
         assertTrue("then = { onOpen(edit.first) }" in one && "then = { onOpen(edit.stays) }" in one && "if (went) then()\n" in one)
         assertEquals("nobody else changes a trip", setOf("ui/TripScreen.kt"), all.filterValues { "TripEditor(" in it && "class TripEditor(" !in it }.keys)

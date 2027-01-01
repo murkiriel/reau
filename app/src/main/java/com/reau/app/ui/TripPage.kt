@@ -36,11 +36,12 @@ import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripLog
 import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripNote
-import com.reau.app.trips.TripPlaceMark
 import com.reau.app.trips.TripReading
 import com.reau.app.trips.TripSplits
 import com.reau.app.trips.TripShape
 import com.reau.app.trips.TripStatus
+import com.reau.app.trips.TripStop
+import com.reau.app.trips.TripStops
 import com.reau.app.trips.TripsBeside
 import kotlinx.coroutines.launch
 import com.reau.app.ui.components.GroupLabel
@@ -70,10 +71,8 @@ internal data class TripUi(
     val parts: List<TripEntry> = emptyList(),
     /** Whether the page says what the ride log has of the trip, and marks it on the drawing: in the Dev build alone. */
     val logShown: Boolean = com.reau.app.BuildConfig.DEBUG,
-    /** The places marked on the way, each a flag on the drawing. */
-    val places: List<TripPlaceMark> = emptyList(),
-    /** Those of the waypoints that the trip came with that are near its path, in every build: flags too. Found off the screen's thread. */
-    val pins: List<TripPoint> = emptyList(),
+    /** The places of the trip, marked or brought as waypoints, numbered on the drawing and listed under it. Found off the screen's thread. */
+    val stops: TripStops = TripStops(),
     /** Which of the two separations of one of more than two is offered. */
     val splits: TripSplits = TripSplits(),
 )
@@ -103,6 +102,8 @@ internal fun TripPage(
     snackbar: SnackbarHostState = remember { SnackbarHostState() }, viewer: TripViewer = remember { TripViewer() },
     /** The rider wants to say that the trip is of another motorcycle; null when that is not offered. */
     onMoto: (() -> Unit)? = null,
+    /** A place of the way is given a name, or, with none (null), taken away. */
+    onPlace: (TripStop, String?) -> Unit = { _, _ -> },
 ) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
@@ -136,11 +137,11 @@ internal fun TripPage(
                         GroupLabel(null, hours, Modifier.testTag("trip_hours"))
                         if (beside) {
                             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                                PathGroup(ui, path, hours, highest, seeing, Modifier.weight(1f))
+                                PathColumn(Modifier.weight(1f), ui, onPlace) { PathGroup(ui, path, hours, highest, seeing) }
                                 FiguresGroup(ui, Modifier.weight(1f))
                             }
                         } else {
-                            PathGroup(ui, path, hours, highest, seeing)
+                            PathColumn(Modifier, ui, onPlace) { PathGroup(ui, path, hours, highest, seeing) }
                         }
                     }
                     if (!beside && ui.trip.readable) FiguresGroup(ui)
@@ -171,6 +172,15 @@ private fun ShareButton(held: Boolean, onShare: () -> Unit, onLater: () -> Unit)
 /** Where the drawings of a path show the signs of its log: nowhere, unless they are [shown], which is of the debug build alone. */
 internal fun shownSigns(log: TripLog?, shown: Boolean): List<TripPoint> = log?.takeIf { shown }?.signs.orEmpty().mapNotNull { it.point }
 
+/** The drawing of the [path] and, under it, the places of the way. */
+@Composable
+private fun PathColumn(modifier: Modifier, ui: TripUi, onPlace: (TripStop, String?) -> Unit, path: @Composable () -> Unit) {
+    Column(modifier, Arrangement.spacedBy(18.dp)) {
+        path()
+        TripWayCard(ui, onPlace)
+    }
+}
+
 /** The path and its replay, or why there is none. */
 @Composable
 private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, seeing: TripSeeing, modifier: Modifier = Modifier) {
@@ -182,8 +192,7 @@ private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, se
             val distance = ui.numbers.distance(ui.trip.totals.meters.toLong())
             val points = remember(ui.log, ui.logShown) { shownSigns(ui.log, ui.logShown) }
             val signs = remember(shape, points) { points.map(shape::placeOf) }
-            val spots = remember(ui.places, ui.trip.id) { ui.places.map { it.point((it.atMs - ui.trip.id).toInt()) } }
-            val flags = remember(spots, ui.pins) { spots + ui.pins }
+            val flags = remember(ui.stops) { ui.stops.flags }
             val marked = remember(shape, flags) { flags.map(shape::placeOf) }
             // Being recorded, its end is only where the bike is: no arrival is marked.
             val arrived = !ui.current
@@ -191,9 +200,9 @@ private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, se
             // Where it started and where it ended have no words on the drawing: a screen reader has them here.
             val said = "${stringResource(R.string.trip_drawing, distance, hours)}. ${stringResource(R.string.trip_start)}, $end"
             val flat: @Composable () -> Unit = {
-                TripDrawing(shape, arrived, said, ui.numbers, highest, signs, marked) { ride?.let { player.scene(it.replay) } }
+                TripDrawing(shape, arrived, said, ui.numbers, highest, signs, marked, numbered = true) { ride?.let { player.scene(it.replay) } }
             }
-            val beside = TripBeside(points, flags)
+            val beside = TripBeside(points, flags, numbered = true)
             if (ride == null) flat() else TripStage(ride, TripSketch(end, arrived, distance, hours, highest, beside), seeing.viewer, player, flat)
         }
         if (ride != null) add {

@@ -1856,6 +1856,17 @@
     <string name="trip_places_failed">Não deu para marcar.</string>
     <string name="trip_places_undo_failed">Não deu para desfazer.</string>
     <string name="trip_places_gpx_name">Lugar marcado %1$d</string>
+    <string name="trip_way_title">O caminho</string>
+    <string name="trip_way_start">Saída</string>
+    <string name="trip_way_end">Chegada</string>
+    <string name="trip_way_now">Agora</string>
+    <string name="trip_way_edit">Editar %1$s</string>
+    <string name="trip_way_name">Nome do lugar</string>
+    <string name="trip_way_all">Mostrar todos</string>
+    <string name="trip_way_off">Longe do caminho</string>
+    <string name="trip_way_deleted">Lugar apagado</string>
+    <string name="trip_way_failed">Não foi possível salvar. Tente de novo.</string>
+    <string name="trip_way_only">Este trajeto curto só é guardado por causa deste lugar. Para tirar o lugar, apague o trajeto.</string>
 
     <!-- The motorcycles (more than one). -->
     <string name="moto_change">Trocar de moto</string>

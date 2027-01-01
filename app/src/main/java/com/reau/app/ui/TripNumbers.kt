@@ -22,6 +22,9 @@ internal class TripNumbers(val miles: Boolean, private val locale: Locale) {
         return String.format(locale, if (length < NO_DECIMALS) "%.1f" else "%,.0f", length) + if (miles) " mi" else " km"
     }
 
+    /** No distance at all, as the start of the way says it. */
+    val none: String get() = if (miles) "0 mi" else "0 km"
+
     /** A speed kept in cm/s, as "54 km/h" or "34 mph". */
     fun speed(cms: Int): String = WeatherUnits(miles = miles).speed(cms * KMH_PER_CMS)
 

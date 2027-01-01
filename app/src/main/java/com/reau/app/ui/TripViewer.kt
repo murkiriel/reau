@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.Dp
 import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripView
 
-/** What is drawn beside the path, each at its moment: the signs of the log and the places marked. */
-internal class TripBeside(val signs: List<TripPoint> = emptyList(), val places: List<TripPoint> = emptyList())
+/** What is drawn beside the path, each at its moment: the signs of the log and the places marked, which are [numbered] in their order on the page of a trip, and flags elsewhere. */
+internal class TripBeside(val signs: List<TripPoint> = emptyList(), val places: List<TripPoint> = emptyList(), val numbered: Boolean = false)
 
 /** What both drawings of a path say: the name of its end, the words for a screen reader, how high they may be, and what is beside the path. */
 internal class TripSketch(val end: String, val arrived: Boolean, val distance: String, val hours: String, val highest: Dp, val beside: TripBeside)

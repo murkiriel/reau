@@ -1899,6 +1899,17 @@
     <string name="trip_places_failed">Could not mark it.</string>
     <string name="trip_places_undo_failed">Could not undo it.</string>
     <string name="trip_places_gpx_name">Marked place %1$d</string>
+    <string name="trip_way_title">The way</string>
+    <string name="trip_way_start">Start</string>
+    <string name="trip_way_end">Arrival</string>
+    <string name="trip_way_now">Now</string>
+    <string name="trip_way_edit">Edit %1$s</string>
+    <string name="trip_way_name">Name of the place</string>
+    <string name="trip_way_all">Show all</string>
+    <string name="trip_way_off">Away from the path</string>
+    <string name="trip_way_deleted">Place deleted</string>
+    <string name="trip_way_failed">Could not save it. Try again.</string>
+    <string name="trip_way_only">This short ride is kept only because of this place. To remove the place, delete the ride.</string>
 
     <!-- The motorcycles (more than one). -->
     <string name="moto_change">Switch motorcycle</string>

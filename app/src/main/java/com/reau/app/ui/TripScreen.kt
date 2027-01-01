@@ -3,7 +3,9 @@ package com.reau.app.ui
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,18 +22,21 @@ import com.reau.app.trips.TripEdit
 import com.reau.app.trips.TripEditor
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripLog
-import com.reau.app.trips.TripPlaceMark
 import com.reau.app.trips.TripStatus
-import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripSplits
+import com.reau.app.trips.TripStop
+import com.reau.app.trips.TripStops
 import com.reau.app.trips.TripWatch
 import com.reau.app.trips.changeBike
 import com.reau.app.trips.TripsBeside
+import com.reau.app.trips.dropStop
 import com.reau.app.trips.joinMakesTrip
 import com.reau.app.trips.splitMakesTrip
 import com.reau.app.trips.marksOf
-import com.reau.app.trips.nearPins
+import com.reau.app.trips.nameStop
+import com.reau.app.trips.restoreStop
+import com.reau.app.trips.tripStops
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -64,14 +69,7 @@ internal fun TripScreen(
     val partsRead by produceState<TripRead<List<TripEntry>>?>(null, trip) {
         value = TripRead(trip.id, withContext(Dispatchers.IO) { TripEditor(store, null).pieces(trip.id) })
     }
-    val placesRead by produceState<TripRead<List<TripPlaceMark>>?>(null, trip, status.changes) {
-        value = TripRead(trip.id, if (placesShown) withContext(Dispatchers.IO) { store.marksOf(trip.id) } else emptyList())
-    }
-    // Each of up to 500 waypoints is looked for along the path: off the screen's thread, and the drawing has no flags until they are found.
-    val pinsRead by produceState<TripRead<List<TripPoint>>?>(null, trip, pathRead) {
-        val points = pathRead.of(trip.id)?.points ?: return@produceState
-        value = TripRead(trip.id, withContext(Dispatchers.IO) { nearPins(points, store.pins.of(trip.id)) })
-    }
+    val stops = rememberStops(trip, store, status.changes, pathRead.of(trip.id), placesShown)
     val path = pathRead.of(trip.id)
     val log = logRead.of(trip.id)
     val parts = partsRead.of(trip.id).orEmpty()
@@ -102,13 +100,45 @@ internal fun TripScreen(
         val onMoto = motoAsk(trip, held || current, status.changes, changer)
         TripPage(
             TripUi(trip, path, today, numbers, current, log, held, beside, parts, logShown && !trip.received,
-                placesRead.of(trip.id).orEmpty(), pinsRead.of(trip.id).orEmpty(), splitsRead.of(trip.id) ?: TripSplits(first = false, last = false)),
+                stops, splitsRead.of(trip.id) ?: TripSplits(first = false, last = false)),
             TripActions(
                 onBack, onErase, onOpenLog = { part = it }, onNote = { note -> changer.change(unnamed) { it.notes.write(trip.id, note) } },
                 onShare = { sharing = true }, onEdit = edit,
             ),
             scroll, player, snackbar, viewer, onMoto,
+            onPlace = placer(changer, trip.id),
         )
+    }
+}
+
+/**
+ * The places of [trip], read anew at each change of the trips, off the screen's thread: each of up to 500 waypoints is looked for along the path. The places marked only where they are shown
+ * ([placesShown]); the drawing has no numbers until they are found.
+ */
+@Composable
+private fun rememberStops(trip: TripEntry, store: TripStore, changes: Int, path: TripPath?, placesShown: Boolean): TripStops {
+    val read by produceState<TripRead<TripStops>?>(null, trip, path, changes) {
+        val of = path ?: return@produceState
+        value = TripRead(trip.id, withContext(Dispatchers.IO) {
+            val marks = if (placesShown) store.marksOf(trip.id) else emptyList()
+            tripStops(trip, of.points, marks, store.pins.of(trip.id)) { of.ride?.offsetAt?.invoke(it) }
+        })
+    }
+    return read.of(trip.id) ?: TripStops()
+}
+
+/** Names a place of the trip [id], or takes it away, which can be undone from the snackbar. */
+@Composable
+private fun placer(changer: TripChanger, id: Long): (TripStop, String?) -> Unit {
+    val failed = stringResource(R.string.trip_way_failed)
+    val gone = stringResource(R.string.trip_way_deleted)
+    val undo = stringResource(R.string.trip_places_undo)
+    return { stop, name ->
+        if (name != null) {
+            changer.change(failed) { it.nameStop(id, stop, name) }
+        } else {
+            changer.remove(failed, gone, undo, { it.dropStop(id, stop) }) { it.restoreStop(id, stop) }
+        }
     }
 }
 
@@ -155,6 +185,20 @@ private class TripChanger(private val context: Context, private val scope: Corou
             val went = TripWatch.change(context, step)
             if (went) then()
             (if (went) done else failed)?.let { snackbar.showSnackbar(it) }
+        }
+    }
+
+    /** Takes something away with [step], which [back] undoes for a rider who asks in the snackbar. */
+    fun remove(failed: String, done: String, undo: String, step: (TripStore) -> Boolean, back: (TripStore) -> Boolean) {
+        scope.launch {
+            if (!TripWatch.change(context, step)) {
+                snackbar.showSnackbar(failed)
+                return@launch
+            }
+            // What was said before goes at once: this answer is the one to be read.
+            snackbar.currentSnackbarData?.dismiss()
+            val answer = snackbar.showSnackbar(done, undo, duration = SnackbarDuration.Long)
+            if (answer == SnackbarResult.ActionPerformed && !TripWatch.change(context, back)) snackbar.showSnackbar(failed)
         }
     }
 }
