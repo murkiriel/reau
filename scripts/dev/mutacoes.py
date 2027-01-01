@@ -25755,7 +25755,7 @@ MUTATIONS += [
     ("Varias motos, guardado: a adicao vale com o relogio para tras", MAIN + "bikes/BikeLinkStore.kt", "nowMs - sinceMs in 0 until MOST_MS", "nowMs - sinceMs < MOST_MS", _ML),
     ("Varias motos, guardado: a adicao desistida continua valendo", MAIN + "bikes/BikeLinkStore.kt", "!givenUp && nowMs", "nowMs", _ML),
     ("Varias motos, guardado: juntar duas motos escreve por cima", MAIN + "bikes/BikeLinkStore.kt", "(link == null || has(into) || keep(into, link)) && drop(from)", "(link == null || keep(into, link)) && drop(from)", _MS),
-    ("Varias motos, guardado: a esquecida continua escolhida", MAIN + "bikes/BikeLinkStore.kt", "        if (wanted == number) wanted = null\n", "", _MS),
+    ("Varias motos, guardado: a esquecida continua escolhida", MAIN + "bikes/BikeLinkStore.kt", "        if (wanted == number) wanted = null\n", "", _ML),
     ("Varias motos, guardado: o arquivo nasce so de perguntar", MAIN + "bikes/BikeLinkStore.kt",
      'if (File(context.dataDir, "shared_prefs/$FILE.xml").exists()) open(context) else null', "open(context)", _MF),
     ("Varias motos, guardado: o painel entra sem os pontos de acesso", MAIN + "dash/DashPairing.kt", 'KEY_JOINED_POINTS to points.joinToString("\\n"),', 'KEY_JOINED_POINTS to "",', _ML + _MS),
@@ -25799,6 +25799,7 @@ MUTATIONS += [
     ("Varias motos, adicao: um painel do outro tipo a encerra", MAIN + "bikes/BikeSwap.kt", "if (kept.adding?.type == bike.type) kept.add(null)", "kept.add(null)", _MS),
     ("Varias motos, adicao: a que conectou nao e guardada", MAIN + "bikes/BikeSwap.kt", "        places.keep(bike)\n", "", _MS),
     ("Varias motos, adicao: escolher o outro tipo de painel nao a encerra", MAIN + "bikes/BikeSwap.kt", "if (now != null && now != type) {", "if (false) {", _MS),
+    ("Varias motos, adicao: desistida no meio, a busca pede ao Android outra ja pareada", MAIN + "bikes/BikeSwap.kt", "val type = kept.adding?.type ?: return emptyMap()", "val type = adding ?: return emptyMap()", _MS),
     ("Varias motos, adicao: a busca acha de novo a que ja esta pareada", MAIN + "bikes/BikeSwap.kt", "book.all().filter { it.type == type && it.panelId.isNotEmpty() }", "book.all().filter { false }", _MS + _MT),
 ]
 MUTATIONS += [
