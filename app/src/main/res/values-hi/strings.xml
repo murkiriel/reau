@@ -1807,7 +1807,7 @@
     <string name="trip_places_gpx_name">निशान लगाई जगह %1$d</string>
     <string name="trip_way_title">रास्ता</string>
     <string name="trip_way_start">शुरुआत</string>
-    <string name="trip_way_end">पहुँच</string>
+    <string name="trip_way_end">पहुँचे</string>
     <string name="trip_way_now">अभी</string>
     <string name="trip_way_edit">%1$s बदलें</string>
     <string name="trip_way_name">जगह का नाम</string>
@@ -1815,7 +1815,7 @@
     <string name="trip_way_off">रास्ते से दूर</string>
     <string name="trip_way_deleted">जगह हटाई गई</string>
     <string name="trip_way_failed">सहेजा नहीं जा सका। फिर कोशिश करें।</string>
-    <string name="trip_way_only">यह छोटी यात्रा केवल इसी जगह की वजह से रखी गई है। जगह हटाने के लिए यात्रा मिटाएँ।</string>
+    <string name="trip_way_only">यह छोटा सफ़र केवल इसी जगह की वजह से रखा गया है। जगह हटाने के लिए सफ़र मिटाएँ।</string>
 
     <!-- The motorcycles (more than one). -->
     <string name="moto_change">बाइक बदलें</string>

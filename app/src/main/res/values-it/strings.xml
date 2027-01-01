@@ -1838,7 +1838,7 @@
     <string name="trip_way_off">Lontano dal percorso</string>
     <string name="trip_way_deleted">Luogo eliminato</string>
     <string name="trip_way_failed">Impossibile salvare. Riprova.</string>
-    <string name="trip_way_only">Questo viaggio breve è conservato solo per questo luogo. Per togliere il luogo, elimina il viaggio.</string>
+    <string name="trip_way_only">Questo breve tragitto è conservato solo per questo luogo. Per togliere il luogo, elimina il tragitto.</string>
 
     <!-- The motorcycles (more than one). -->
     <string name="moto_change">Cambia moto</string>

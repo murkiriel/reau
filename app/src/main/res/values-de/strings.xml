@@ -1816,14 +1816,14 @@
     <string name="trip_places_failed">Der Ort konnte nicht markiert werden.</string>
     <string name="trip_places_undo_failed">Das ließ sich nicht rückgängig machen.</string>
     <string name="trip_places_gpx_name">Markierter Ort %1$d</string>
-    <string name="trip_way_title">Der Weg</string>
+    <string name="trip_way_title">Die Strecke</string>
     <string name="trip_way_start">Start</string>
     <string name="trip_way_end">Ankunft</string>
     <string name="trip_way_now">Jetzt</string>
     <string name="trip_way_edit">%1$s bearbeiten</string>
     <string name="trip_way_name">Name des Ortes</string>
     <string name="trip_way_all">Alle anzeigen</string>
-    <string name="trip_way_off">Abseits des Weges</string>
+    <string name="trip_way_off">Abseits der Strecke</string>
     <string name="trip_way_deleted">Ort gelöscht</string>
     <string name="trip_way_failed">Das Speichern hat nicht geklappt. Versuch es noch einmal.</string>
     <string name="trip_way_only">Diese kurze Fahrt wird nur wegen dieses Ortes behalten. Um den Ort zu entfernen, lösche die Fahrt.</string>

@@ -1804,17 +1804,17 @@
     <string name="trip_places_failed">Tempat tidak bisa ditandai.</string>
     <string name="trip_places_undo_failed">Tidak bisa diurungkan.</string>
     <string name="trip_places_gpx_name">Tempat yang ditandai %1$d</string>
-    <string name="trip_way_title">Perjalanan</string>
+    <string name="trip_way_title">Jalur</string>
     <string name="trip_way_start">Berangkat</string>
     <string name="trip_way_end">Tiba</string>
     <string name="trip_way_now">Sekarang</string>
-    <string name="trip_way_edit">Edit %1$s</string>
+    <string name="trip_way_edit">Ubah %1$s</string>
     <string name="trip_way_name">Nama tempat</string>
     <string name="trip_way_all">Tampilkan semua</string>
-    <string name="trip_way_off">Jauh dari rute</string>
+    <string name="trip_way_off">Jauh dari jalur</string>
     <string name="trip_way_deleted">Tempat dihapus</string>
     <string name="trip_way_failed">Tidak bisa disimpan. Coba lagi.</string>
-    <string name="trip_way_only">Perjalanan pendek ini disimpan hanya karena tempat ini. Untuk membuang tempatnya, hapus perjalanannya.</string>
+    <string name="trip_way_only">Perjalanan singkat ini disimpan hanya karena tempat ini. Untuk menghapus tempatnya, hapus perjalanannya.</string>
 
     <!-- The motorcycles (more than one). -->
     <string name="moto_change">Ganti motor</string>

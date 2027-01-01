@@ -1804,7 +1804,7 @@
     <string name="trip_places_failed">위치를 표시하지 못했습니다.</string>
     <string name="trip_places_undo_failed">실행 취소하지 못했습니다.</string>
     <string name="trip_places_gpx_name">표시한 곳 %1$d</string>
-    <string name="trip_way_title">지나온 길</string>
+    <string name="trip_way_title">경로</string>
     <string name="trip_way_start">출발</string>
     <string name="trip_way_end">도착</string>
     <string name="trip_way_now">지금</string>

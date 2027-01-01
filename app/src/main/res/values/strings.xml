@@ -1899,7 +1899,7 @@
     <string name="trip_places_failed">Could not mark it.</string>
     <string name="trip_places_undo_failed">Could not undo it.</string>
     <string name="trip_places_gpx_name">Marked place %1$d</string>
-    <string name="trip_way_title">The way</string>
+    <string name="trip_way_title">Along the way</string>
     <string name="trip_way_start">Start</string>
     <string name="trip_way_end">Arrival</string>
     <string name="trip_way_now">Now</string>
