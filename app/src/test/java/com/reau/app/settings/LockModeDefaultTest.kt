@@ -92,7 +92,7 @@ class LockModeDefaultTest {
         assertEquals("PanelTypeGroup", groups.first())
         assertEquals("ScreenKeepGroup", groups[1])
         assertEquals("and it is there once", 1, groups.count { it == "ScreenKeepGroup" })
-        assertEquals(listOf("PanelTypeGroup", "ScreenKeepGroup", "LanguageGroup", "MapGroup", "OnDashGroup"), groups.take(5))
+        assertEquals(listOf("PanelTypeGroup", "ScreenKeepGroup", "LanguageGroup", "MapGroup", "HomeGroup", "OnDashGroup"), groups.take(6))
     }
 
     @Test
