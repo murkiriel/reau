@@ -42,6 +42,33 @@ class TripGpxReaderTest {
         assertEquals("kept as trips keep it, over the ellipsoid", Math.round((100 + over) * 2).toInt(), pointsOf(tracks[0]).first().altitudeHalfM)
     }
 
+    /** A minute a second apart at 15 m/s, with what [said] adds to each point. */
+    private fun speeds(said: (Int) -> String): List<TripPoint> {
+        tracks.clear()
+        read(gpx(track((0 until 60).joinToString("") { points(1, fromS = it).replace("</trkpt>", said(it) + "</trkpt>") })))
+        return pointsOf(tracks.single())
+    }
+
+    @Test
+    fun `a speed that the file says is read, of the point itself or of what a program adds to it`() {
+        val garmin = """<extensions><g:TrackPointExtension xmlns:g="http://www.garmin.com/xmlschemas/TrackPointExtension/v2"><g:speed>15.5</g:speed></g:TrackPointExtension></extensions>"""
+        for (said in listOf("<speed>15.5</speed>", "<speed>15,5</speed>", "<extensions><speed>15.5</speed></extensions>", garmin)) {
+            assertEquals(said, setOf(1_550), speeds { said }.map { it.speedCms }.toSet())
+        }
+        assertEquals("only where it is said", listOf(1_500, null, 1_500), speeds { if (it == 1) "" else "<speed>15</speed>" }.take(3).map { it.speedCms })
+        assertEquals("none that no bike has", listOf(1_500, null, null), speeds { if (it == 1) "<speed>-1</speed>" else if (it == 2) "<speed>71</speed>" else "<speed>15</speed>" }.take(3).map { it.speedCms })
+        val told = speeds { "<extensions><ele>900</ele><time>2020-01-01T00:00:00Z</time></extensions>" }
+        assertEquals("what is added is no height and no time of the point", speeds { "" }, told)
+        assertEquals("with none said there is none", setOf(null), speeds { "" }.map { it.speedCms }.toSet())
+    }
+
+    @Test
+    fun `speeds in another unit, or a zero in each point, are as if they were not there, and the rest is as it was`() {
+        val silent = speeds { "" }
+        for (said in listOf("54", "33.6", "29.2", "0")) assertEquals(said, silent, speeds { "<speed>$said</speed>" })
+        assertEquals("a fifth off is of the GPS", setOf(1_800), speeds { "<speed>18</speed>" }.map { it.speedCms }.toSet())
+    }
+
     @Test
     fun `a point that goes back in time is left out`() {
         read(gpx(track(points(5) + points(1, fromS = 2) + points(2, fromS = 5))))

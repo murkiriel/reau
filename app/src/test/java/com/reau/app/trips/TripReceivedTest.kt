@@ -76,6 +76,16 @@ class TripReceivedTest {
     }
 
     @Test
+    fun `one taken in before the speeds of a file were read is the same one`() {
+        take()
+        val file = gpx(0, timed = true, "Alheio").decodeToString().replace("</trkpt>", "<speed>15</speed></trkpt>")
+        fun offers(text: String) = openGpx({ ByteArrayInputStream(text.toByteArray()) }, { -180 }, FakeClock.NOON + 86_400_000L).offers
+        assertEquals(1_500, offers(file).single().entry.totals.topCms)
+        assertEquals(1, store.takeIn(offers(file)).had)
+        assertEquals("another place is another trip", 1, store.takeIn(offers(file.replaceFirst("lon=\"20\"", "lon=\"20.0001\""))).added)
+    }
+
+    @Test
     fun `what was received adds nothing to the rider's numbers`() {
         val own = mine()
         val before = TripDays.sumOf(store.entries())

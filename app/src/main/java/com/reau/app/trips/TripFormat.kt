@@ -42,6 +42,7 @@ internal object TripFormat {
 
     /** After the codes of [TripKind], for [TripOffset]. */
     private const val OFFSET_CODE = 4
+    private const val SPEED_AT = 3 * Int.SIZE_BYTES
     private const val KIND_AT = RECORD_BYTES - 2
     private const val CHECK_AT = RECORD_BYTES - 1
     private const val NO_SPEED = 0xFFFF
@@ -90,6 +91,9 @@ internal object TripFormat {
         }
         return bytes.put(CHECK_AT, checkOf(bytes.array(), 0)).array()
     }
+
+    /** Whether the byte [at] of some records is of a speed, or of the check of its record, which changes with it. */
+    fun isSpeed(at: Int): Boolean = (at % RECORD_BYTES).let { it == SPEED_AT || it == SPEED_AT + 1 || it == CHECK_AT }
 
     /** The record at [at] of [bytes], or null when it is not a whole one. */
     fun record(bytes: ByteArray, at: Int): TripRecord? {

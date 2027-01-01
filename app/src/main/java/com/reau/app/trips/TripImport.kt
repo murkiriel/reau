@@ -28,10 +28,14 @@ internal fun TripStore.takeIn(offers: List<TripOffer>): TripTaken = synchronized
     TripTaken(added, had, offers.size - added - had)
 }
 
-/** The received trip that has the very same places, the first record aside, which has the phone's clock; null when none has. */
+/**
+ * The received trip that has the very same places, the first record aside, which has the phone's clock; null when none has. Its speeds are not looked at: one taken in before they were read has none.
+ */
 private fun TripStore.takenAs(offer: TripOffer): Long? {
     val length = (TripFormat.HEADER_BYTES + offer.records.size).toLong()
-    fun same(bytes: ByteArray) = (TripFormat.RECORD_BYTES until offer.records.size).all { bytes[TripFormat.HEADER_BYTES + it] == offer.records[it] }
+    fun same(bytes: ByteArray) = (TripFormat.RECORD_BYTES until offer.records.size).all {
+        TripFormat.isSpeed(it) || bytes[TripFormat.HEADER_BYTES + it] == offer.records[it]
+    }
     return ids().filter(origins::isReceived).firstOrNull { fileOf(it).length() == length && runCatching { same(fileOf(it).readBytes()) }.getOrDefault(false) }
 }
 
