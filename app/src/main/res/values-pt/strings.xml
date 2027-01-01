@@ -337,6 +337,9 @@
     <string name="key_insist_title">Insistir quando o painel não responde ao ligar (experimental)</string>
     <string name="key_insist_sub">Se o painel ficar calado ao ligar, tenta de novo em vez de só esperar</string>
     <string name="key_insist">Quando o painel não responde ao ligar, o REau tenta de novo depois de alguns segundos. Desligado, ele só espera. Isto é um teste e pode sair numa próxima versão.</string>
+    <string name="several_bikes_title">Parear mais de uma moto (experimental)</string>
+    <string name="several_bikes_sub">Duas motos com o mesmo tipo de painel: em Minhas motos você escolhe a qual o REau se conecta</string>
+    <string name="several_bikes">O REau guarda o pareamento de cada moto, também de duas com o mesmo tipo de painel. Em Dados da moto você escolhe uma ou adiciona outra, e o REau se conecta só à escolhida, mesmo com outra por perto; com a projeção ligada, a troca espera você desligar. Desligado, o REau guarda um Dash e um Pod; isto é um teste e pode sair numa próxima versão.</string>
     <string name="trial_video_numbers_title">Numeração contínua do vídeo (experimental)</string>
     <string name="trial_video_numbers_sub">Quando o vídeo recomeça, a contagem segue de onde estava, para não perder a primeira imagem</string>
     <string name="trial_closing_picture_title">Última imagem mais cedo (experimental)</string>

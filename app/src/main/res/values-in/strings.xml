@@ -327,6 +327,9 @@
     <string name="key_insist_title">Coba lagi saat dasbor tidak menjawab (eksperimental)</string>
     <string name="key_insist_sub">Jika dasbor diam saat dinyalakan, coba lagi alih-alih hanya menunggu</string>
     <string name="key_insist">Saat dasbor tidak menjawab ketika dinyalakan, REau mencoba lagi setelah beberapa detik. Saat mati, REau hanya menunggu. Ini uji coba dan dapat dihapus di versi berikutnya.</string>
+    <string name="several_bikes_title">Pasangkan lebih dari satu motor (eksperimental)</string>
+    <string name="several_bikes_sub">Dua motor dengan jenis dasbor yang sama: di Motor saya Anda memilih mana yang disambungkan REau</string>
+    <string name="several_bikes">REau menyimpan pemasangan setiap motor, juga dua motor dengan jenis dasbor yang sama. Di Data motor Anda memilih satu atau menambahkan yang lain, dan REau hanya tersambung ke yang dipilih, meski ada yang lain di dekatnya; saat proyeksi aktif, pergantian menunggu Anda menonaktifkannya. Saat mati, REau menyimpan satu Dash dan satu Pod; ini uji coba dan dapat dihapus di versi berikutnya.</string>
     <string name="trial_video_numbers_title">Penomoran video berkelanjutan (eksperimental)</string>
     <string name="trial_video_numbers_sub">Saat video dimulai lagi, hitungannya melanjutkan dari yang terakhir, agar gambar pertama tidak hilang</string>
     <string name="trial_closing_picture_title">Gambar terakhir lebih cepat (eksperimental)</string>

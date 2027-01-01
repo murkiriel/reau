@@ -378,6 +378,9 @@
     <string name="key_insist_title">Insist when the dash does not answer (experimental)</string>
     <string name="key_insist_sub">If the dash stays quiet as you turn it on, tries again instead of just waiting</string>
     <string name="key_insist">When the dash does not answer as you turn it on, REau tries again after a few seconds. Off, it only waits. This is a test and may be removed in a later version.</string>
+    <string name="several_bikes_title">Pair more than one motorcycle (experimental)</string>
+    <string name="several_bikes_sub">Two motorcycles with the same kind of panel: in My motorcycles you choose which one REau connects to</string>
+    <string name="several_bikes">REau keeps the pairing of each motorcycle, also of two with the same kind of panel. In Bike data you choose one or add another, and REau connects only to the chosen one, even with another nearby; with the projection on, the change waits for you to turn it off. Off, REau keeps one dash and one Pod; this is a test and may be removed in a later version.</string>
     <string name="trial_video_numbers_title">Continuous video numbering (experimental)</string>
     <string name="trial_video_numbers_sub">When the video starts again, it goes on counting from where it was, so the first picture is not lost</string>
     <string name="trial_closing_picture_title">Last picture sooner (experimental)</string>

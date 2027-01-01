@@ -333,6 +333,9 @@
     <string name="key_insist_title">Insister quand le tableau de bord ne répond pas (expérimental)</string>
     <string name="key_insist_sub">Si le tableau de bord reste muet à l\'allumage, réessayer au lieu de seulement attendre</string>
     <string name="key_insist">Quand le tableau de bord ne répond pas à l\'allumage, REau réessaie au bout de quelques secondes. Désactivé, il attend simplement. C\'est un test qui peut être retiré dans une version ultérieure.</string>
+    <string name="several_bikes_title">Associer plusieurs motos (expérimental)</string>
+    <string name="several_bikes_sub">Deux motos avec le même type de tableau de bord : dans Mes motos, vous choisissez celle à laquelle REau se connecte</string>
+    <string name="several_bikes">REau garde l\'association de chaque moto, même de deux ayant le même type de tableau de bord. Dans Données de la moto, vous en choisissez une ou en ajoutez une autre, et REau ne se connecte qu\'à celle choisie, même si une autre est proche ; avec la projection active, le changement attend que vous la désactiviez. Désactivé, REau garde un Dash et un Pod ; c\'est un test qui peut être retiré dans une version ultérieure.</string>
     <string name="trial_video_numbers_title">Numérotation continue de la vidéo (expérimental)</string>
     <string name="trial_video_numbers_sub">Quand la vidéo redémarre, le compte reprend là où il en était, pour ne pas perdre la première image</string>
     <string name="trial_closing_picture_title">Dernière image plus tôt (expérimental)</string>

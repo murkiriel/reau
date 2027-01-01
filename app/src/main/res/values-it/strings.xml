@@ -333,6 +333,9 @@
     <string name="key_insist_title">Insistere quando il cruscotto non risponde (sperimentale)</string>
     <string name="key_insist_sub">Se il cruscotto tace all\'accensione, riprova invece di limitarsi ad aspettare</string>
     <string name="key_insist">Quando il cruscotto non risponde all\'accensione, REau riprova dopo alcuni secondi. Disattivato, aspetta e basta. Questa è una prova e può essere tolta in una versione successiva.</string>
+    <string name="several_bikes_title">Associare più di una moto (sperimentale)</string>
+    <string name="several_bikes_sub">Due moto con lo stesso tipo di cruscotto: in Le mie moto scegli a quale si connette REau</string>
+    <string name="several_bikes">REau conserva l\'associazione di ogni moto, anche di due con lo stesso tipo di cruscotto. In Dati della moto ne scegli una o ne aggiungi un\'altra, e REau si connette solo a quella scelta, anche con un\'altra vicina; con la proiezione attiva, il cambio aspetta che tu la disattivi. Disattivato, REau conserva un Dash e un Pod; questa è una prova e può essere tolta in una versione successiva.</string>
     <string name="trial_video_numbers_title">Numerazione continua del video (sperimentale)</string>
     <string name="trial_video_numbers_sub">Quando il video riparte, il conteggio prosegue da dove era, per non perdere la prima immagine</string>
     <string name="trial_closing_picture_title">Ultima immagine prima (sperimentale)</string>

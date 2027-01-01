@@ -17561,7 +17561,7 @@ MUTATIONS += [
     ("26/12 Saída parada: o laço volta a agir sobre o painel quando a saída para", MAIN + "stream/VideoLoop.kt",
      "        write = log,\n        stalledEnded = ", "        write = { log(it); if (\"output stalled\" in it) dash.keyframeStarting() },\n        stalledEnded = ", STALLN),
     ("26/12 Saída parada: o grupo Avançado volta a ter a chave", MAIN + "settings/Advanced.kt",
-     "QUIET_REACTION, KEY_INSIST,\n", "QUIET_REACTION, KEY_INSIST, \"react_stalled_output\",\n", STALLN + ["AdvancedGroupTest"]),
+     "QUIET_REACTION, KEY_INSIST, SEVERAL_BIKES,\n", "QUIET_REACTION, KEY_INSIST, SEVERAL_BIKES, \"react_stalled_output\",\n", STALLN + ["AdvancedGroupTest"]),
 ]
 
 
@@ -25728,6 +25728,18 @@ MUTATIONS += [
 
 MUTATIONS += [
     ("Motos: o Desfazer da barra some no fundo claro", MAIN + "ui/theme/Color.kt", "inversePrimary = OuroTextoNoClaro", "inversePrimary = Ouro", ["BrandContrastTest"]),
+]
+
+# A chave "Parear mais de uma moto" (Ajustes → Avançado, só no REau Dev, nasce desligada).
+_MB = ["SeveralBikesSettingTest", "AdvancedDefaultsTest", "AdvancedGroupTest"]
+MUTATIONS += [
+    ("Varias motos, chave: nasce ligada", MAIN + "settings/REauSettings.kt", "val severalBikes: Boolean = false,", "val severalBikes: Boolean = true,", _MB),
+    ("Varias motos, chave: o app publicado obedece ao guardado", MAIN + "settings/REauSettings.kt", "debugBuild && severalBikes", "severalBikes", _MB),
+    ("Varias motos, chave: o app publicado guarda ligada", MAIN + "settings/REauSettings.kt",
+     "            severalBikes = severalBikesInUse(debugBuild),\n", "", _MB),
+    ("Varias motos, chave: a escolha nao e guardada", MAIN + "settings/SettingsStore.kt", "            putBoolean(Advanced.SEVERAL_BIKES, s.severalBikes)\n", "", _MB),
+    ("Varias motos, chave: a linha aparece no app publicado", MAIN + "settings/Advanced.kt",
+     "listOf(GOOGLE_HEAD_UNIT, VEHICLE)", "listOf(GOOGLE_HEAD_UNIT, VEHICLE, SEVERAL_BIKES)", _MB),
 ]
 
 

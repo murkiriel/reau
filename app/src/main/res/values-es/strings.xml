@@ -338,6 +338,9 @@
     <string name="key_insist_title">Insistir cuando el tablero no responde al encender (experimental)</string>
     <string name="key_insist_sub">Si el tablero calla al encender, vuelve a intentarlo en vez de solo esperar</string>
     <string name="key_insist">Cuando el tablero no responde al encender, REau vuelve a intentarlo a los pocos segundos. Apagado, solo espera. Esto es una prueba y puede salir en una próxima versión.</string>
+    <string name="several_bikes_title">Emparejar más de una moto (experimental)</string>
+    <string name="several_bikes_sub">Dos motos con el mismo tipo de tablero: en Mis motos eliges a cuál se conecta REau</string>
+    <string name="several_bikes">REau guarda el emparejamiento de cada moto, también de dos con el mismo tipo de tablero. En Datos de la moto eliges una o añades otra, y REau se conecta solo a la elegida, aunque haya otra cerca; con la proyección encendida, el cambio espera a que la apagues. Apagado, REau guarda un Dash y un Pod; esto es una prueba y puede salir en una próxima versión.</string>
     <string name="trial_video_numbers_title">Numeración continua del video (experimental)</string>
     <string name="trial_video_numbers_sub">Cuando el video vuelve a empezar, la cuenta sigue desde donde estaba, para no perder la primera imagen</string>
     <string name="trial_closing_picture_title">Última imagen antes (experimental)</string>
