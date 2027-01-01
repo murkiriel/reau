@@ -25129,6 +25129,8 @@ MUTATIONS += [
     ("Radar: a busca nova herda o tempo da velha", MAIN + "ui/TripParkedWatch.kt", "        startedMs = phone.nowMs()\n", "", ["TripParkedWatchTest"]),
     ("Radar: fechado, continua", MAIN + "ui/TripParkedWatch.kt", "        seeking = false\n", "", ["TripParkedWatchTest"]),
     ("Radar: só começa no segundo olhar", MAIN + "ui/TripParkedWatch.kt", "        lent = true\n        tick()\n", "        lent = true\n", ["TripParkedWatchTest"]),
+    ("Volta sem piscar: o tempo fora conta como bussola boa", MAIN + "ui/TripParkedWatch.kt", "trust = way.trust.also { it.unheard() }", "trust = way.trust", ["TripParkedWatchTest"]),
+    ("Volta sem piscar: so o tempo bom recomeca", MAIN + "ui/TripParkedWatch.kt", "    fun unheard() {\n        fairSinceMs = null\n", "    fun unheard() {\n", ["TripParkedWatchTest"]),
     ("Volta sem piscar: a seta espera a bussola", MAIN + "ui/TripParkedWatch.kt", "        magnetic = way.magnetic\n", "", ["TripParkedWatchTest"]),
     ("Volta sem piscar: a desconfianca se perde", MAIN + "ui/TripParkedWatch.kt", "        compass = way.says\n", "", ["TripParkedWatchTest"]),
     ("Volta sem piscar: a espera da bussola recomeca", MAIN + "ui/TripParkedWatch.kt", "        trust = way.trust\n", "", ["TripParkedWatchTest"]),

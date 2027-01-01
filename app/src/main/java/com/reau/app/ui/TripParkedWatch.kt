@@ -61,6 +61,12 @@ internal class CompassTrust {
         return says
     }
 
+    /** Nobody heard the compass for a while: what was off has to be well for the whole time again, as no reading says that it was meanwhile. The wait for a low one goes on. */
+    fun unheard() {
+        fairSinceMs = null
+        goodSinceMs = null
+    }
+
     /** Whether, with this reading too, what was off has been well enough for long enough. */
     private fun recovered(degrees: Double?, nowMs: Long): Boolean {
         val fair = fairSinceMs ?: nowMs
@@ -216,7 +222,7 @@ internal class ParkedWatch(private val phone: ParkedPhone, private val kept: Par
         given = true
         magnetic = way.magnetic
         compass = way.says
-        trust = way.trust
+        trust = way.trust.also { it.unheard() }
     }
 
     private fun clear() {

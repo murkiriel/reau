@@ -214,6 +214,26 @@ class TripParkedWatchTest {
     }
 
     @Test
+    fun `one good reading before going away and one at the return do not make two seconds of them`() {
+        val kept = ParkedKept()
+        val first = ParkedWatch(phone, kept)
+        first.start()
+        phone.heard!!(fix)
+        phone.turn(30f, LOW)
+        phone.turn(30f)
+        assertEquals(CompassSays.WRONG, first.says)
+        first.stop()
+        phone.now += 50_000 // over the 6 s of a fair one too
+        val back = ParkedWatch(phone, kept)
+        back.start()
+        phone.turn(30f)
+        assertEquals("the time away is not time well", CompassSays.WRONG, back.says)
+        phone.now += 2_000
+        phone.turn(30f)
+        assertEquals(CompassSays.GOOD, back.says)
+    }
+
+    @Test
     fun `with the GPS or the compass refused at the return, nothing of before is drawn`() {
         val kept = ParkedKept()
         val first = ParkedWatch(phone, kept)
