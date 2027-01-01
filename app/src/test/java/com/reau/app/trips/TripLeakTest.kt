@@ -233,6 +233,8 @@ class TripLeakTest {
             "bikes/BikeMigration.kt", "bikes/BikeWatch.kt", "bikes/BikeShelves.kt",
             // A change of panel that waited has the recording follow the settings.
             "bikes/PanelWait.kt",
+            // The deleting of a motorcycle: its trips stay, of none.
+            "bikes/BikeErase.kt",
             // The screens of the motorcycles: their data, and the trips that are of none.
             "ui/BikeDataScreen.kt", "ui/BikesLoosePage.kt",
         )

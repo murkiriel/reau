@@ -129,6 +129,8 @@ class PodSerialNeverLeaksTest {
                 "pod/PodProtocol.kt", "pod/PodSession.kt", "pod/PodReadings.kt", "service/PodSideEvents.kt", "ui/PodDataGroups.kt", "util/DiagnosticsExport.kt",
                 // The book of the motorcycles, encrypted, which tells one Pod from another.
                 "service/PodForgetAction.kt", "bikes/BikeRides.kt", "bikes/BikeSteps.kt",
+                // The deleting of a motorcycle, which compares it, to forget what that Pod said.
+                "bikes/BikeErase.kt",
             ),
             files.keys,
         )
@@ -175,7 +177,7 @@ class PodSerialNeverLeaksTest {
             "the screens' route, the sides that hand the readings over, the export's second lock, the forgetting, the book of the motorcycles (encrypted) and what lets the answers of the Pod before go",
             setOf(
                 "MainScreens.kt", "service/PodSides.kt", "service/PodSideEvents.kt", "service/PodForgetAction.kt", "util/DiagnosticsExport.kt",
-                "bikes/BikeWatch.kt", "bikes/BikeSteps.kt", "bikes/BikeLinks.kt",
+                "bikes/BikeWatch.kt", "bikes/BikeSteps.kt", "bikes/BikeLinks.kt", "bikes/BikeErase.kt",
             ),
             outside.map { it.first }.toSet(),
         )
