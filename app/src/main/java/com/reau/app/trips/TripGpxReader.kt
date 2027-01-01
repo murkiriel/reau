@@ -124,7 +124,14 @@ internal class TripGpxReader(
 
         /** What ends the comment or the instruction that the text is in, where a "<" opens nothing; null outside them. */
         private var until: String? = null
-        private var last = ""
+
+        /** The last four characters: a text made of them at each one took most of the time of a large file. */
+        private var last = 0L
+
+        private fun ends(with: String): Boolean {
+            for (i in with.indices) if (((last ushr (i * Char.SIZE_BITS)) and CHAR) != with[with.length - 1 - i].code.toLong()) return false
+            return true
+        }
 
         override fun read(into: CharArray, at: Int, size: Int): Int {
             // A little at a time: the parser sees the end of a track before the next one is counted.
@@ -148,15 +155,15 @@ internal class TripGpxReader(
         /** How long the piece of text is since the last thing that the parser may let go of. */
         private fun count(one: Char) {
             if (++run > most.run) throw TripsTooMuch()
-            last = if (last.length < OPENS) last + one else last.substring(1) + one
+            last = (last shl Char.SIZE_BITS) or one.code.toLong()
             val end = until
             when {
-                end != null -> if (last.endsWith(end)) {
+                end != null -> if (ends(end)) {
                     until = null
                     run = 0
                 }
-                last.endsWith("<!--") -> until = "-->"
-                last.endsWith("<?") -> until = "?>"
+                ends("<!--") -> until = "-->"
+                ends("<?") -> until = "?>"
                 one == '<' -> run = 0
             }
         }
@@ -169,7 +176,7 @@ internal class TripGpxReader(
         private companion object {
             val REFUSED = listOf("<!DOCTYPE", "<!ENTITY")
             const val LONGEST_REFUSED = 8
-            const val OPENS = 4
+            const val CHAR = 0xFFFFL
             const val CHUNK = 1024
         }
     }
