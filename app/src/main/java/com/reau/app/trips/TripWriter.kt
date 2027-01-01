@@ -109,12 +109,12 @@ internal class TripWriter(private val store: TripStore, private val clock: TripC
         return any
     }
 
-    /** The trip is over, for now at least: its totals go to the top of its file, which is closed. One too short to be a trip leaves nothing. */
+    /** The trip is over, for now at least: its totals go to the top of its file, which is closed. One too short to be a trip leaves nothing, unless the rider marked a place on it. */
     fun finish() {
         val trip = open ?: return
         flush()
         val totals = trip.sum.totals
-        val short = totals.meters < TripRules.LEAST_TRIP_M
+        val short = !store.isKept(trip.id, totals.meters)
         if (!short) {
             trip.file.seek(0)
             trip.file.write(TripFormat.header(TripHeader(trip.startOffsetMin, trip.offsetMin, totals, TripStore.recordBytes(store.fileOf(trip.id)))))
@@ -122,7 +122,6 @@ internal class TripWriter(private val store: TripStore, private val clock: TripC
         }
         abandon()
         if (!short) return
-        store.dropMarksOf(trip.id)
         store.erase(trip.id)
         earlier = null
     }
