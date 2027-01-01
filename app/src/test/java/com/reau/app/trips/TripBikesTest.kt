@@ -337,4 +337,114 @@ class TripBikesTest {
         assertEquals("the next time it does", 2, TripCopy(full).read(copy).added)
         assertEquals(2 to 2, full.shares())
     }
+
+    /** What of each trip [other] says: of the motorcycle of the copy, of another or of none. */
+    private fun TripStore.said(): List<String> = ids().map { id ->
+        val bike = bikes.of(id)?.let { book?.of(it) }
+        when {
+            bike == null -> "none"
+            bike.key.name == "RE_ZZ99_000999" -> "W"
+            else -> "X"
+        }
+    }
+
+    /** [marked] as a copy of before this version had it: it does not say which trips it has. */
+    private fun unlisted(marked: () -> ByteArrayInputStream): () -> ByteArrayInputStream {
+        val out = ByteArrayOutputStream()
+        ZipInputStream(marked()).use { from ->
+            java.util.zip.ZipOutputStream(out).use { to ->
+                generateSequence { from.nextEntry }.forEach { entry ->
+                    to.putNextEntry(java.util.zip.ZipEntry(entry.name))
+                    val bytes = from.readBytes()
+                    to.write(if (entry.name == "reau/bikes") bytes.decodeToString().lines().filterNot { it.startsWith("trips ") }.joinToString("\n").toByteArray() else bytes)
+                }
+            }
+        }
+        return { ByteArrayInputStream(out.toByteArray()) }
+    }
+
+    /** The trips of [copy] that are in [keep], by their place in the copy of the newest first, with no word of any motorcycle; [gpx]: as loose GPX files. */
+    private fun ofBefore(copy: () -> ByteArrayInputStream, keep: Set<Long>, gpx: Boolean): () -> ByteArrayInputStream {
+        val out = ByteArrayOutputStream()
+        val kept = ids(copy).filter { it in keep }
+        ZipInputStream(copy()).use { from ->
+            java.util.zip.ZipOutputStream(out).use { to ->
+                var of = 0L
+                generateSequence { from.nextEntry }.forEach { entry ->
+                    val name = entry.name.removePrefix("reau/")
+                    name.substringBefore('.').toLongOrNull()?.takeIf { entry.name.startsWith("reau/") }?.let { of = it }
+                    val wanted = if (gpx) entry.name.endsWith(".gpx") && of in kept else name == "$of.trip" && of in kept
+                    if (wanted) {
+                        to.putNextEntry(java.util.zip.ZipEntry(entry.name))
+                        from.copyTo(to)
+                    }
+                }
+            }
+        }
+        return { ByteArrayInputStream(out.toByteArray()) }
+    }
+
+    private fun ids(copy: () -> ByteArrayInputStream): List<Long> = ZipInputStream(copy()).use { from ->
+        generateSequence { from.nextEntry }.mapNotNull { Regex("""reau/(\d+)\.trip""").matchEntire(it.name)?.groupValues?.get(1)?.toLong() }.toList()
+    }
+
+    /**
+     * A phone with [name] alone and a trip of its own of none, which had of the copy all its trips but one of none, from a copy of before; then the marked copy is read, twice. What each trip is said to be of afterwards,
+     * the phone's own first.
+     */
+    private fun afterOneOfBefore(name: String?, gpx: Boolean, listed: Boolean, missing: Int): List<String> {
+        File(folder.root, "other").deleteRecursively()
+        val marked = copyOfThree
+        val phone = another(*listOfNotNull(name).toTypedArray(), trips = listOf(null))
+        val keep = store.ids().filterIndexed { at, _ -> at != missing }.toSet()
+        assertEquals(2, TripCopy(phone).read(ofBefore(marked, keep, gpx)).added)
+        assertEquals("until then all are of the one alone", 3 to 0, phone.shares())
+        val copy = if (listed) marked else unlisted(marked)
+        TripCopy(phone).read(copy)
+        val after = phone.said()
+        TripCopy(phone).read(copy)
+        assertEquals("read again it changes nothing", after, phone.said())
+        return after
+    }
+
+    private val copyOfThree by lazy { ofOneDeleted() }
+
+    @Test
+    fun `where a copy of before was restored, a marked one leaves each trip as where it was made`() {
+        for (listed in listOf(true, false)) for (gpx in listOf(false, true)) for (missing in 0..1) {
+            val says = "listed $listed, gpx $gpx, missing $missing"
+            assertEquals("the same one alone: $says", listOf("X", "none", "none", "X"), afterOneOfBefore("RE_ZZ99_000111", gpx, listed, missing))
+            assertEquals("another one alone: $says", listOf("W", "none", "none", "X"), afterOneOfBefore("RE_ZZ99_000999", gpx, listed, missing))
+        }
+        assertEquals("none there: its own stays of none", listOf("none", "none", "none", "X"), afterOneOfBefore(null, gpx = false, listed = true, missing = 0))
+    }
+
+    @Test
+    fun `a marked copy cut after the first trip that came gives none of its trips to the one alone`() {
+        val marked = copyOfThree
+        val phone = another("RE_ZZ99_000999", trips = listOf(null))
+        val keep = store.ids().drop(1).toSet()
+        TripCopy(phone).read(ofBefore(marked, keep, gpx = false))
+        // No more of the copy is read once the first of none came.
+        TripCopy(phone, goOn = { check(phone.book?.apart != true) { "cut" } }).read(marked)
+        assertEquals(true, phone.book?.apart)
+        assertEquals(listOf("W", "none", "none", "none"), phone.said())
+    }
+
+    @Test
+    fun `what the rider said of a trip while the copy is read stays`() {
+        val marked = copyOfThree
+        val phone = another("RE_ZZ99_000999", trips = listOf(null))
+        val keep = store.ids().drop(1).toSet()
+        TripCopy(phone).read(ofBefore(marked, keep, gpx = false))
+        val last = store.ids().last()
+        var other = 0
+        TripCopy(phone, goOn = {
+            if (phone.book?.apart == true && other == 0) {
+                other = phone.book!!.connectedDash("RE_ZZ99_000777", 9)!!.number
+                phone.assign(listOf(last), other)
+            }
+        }).read(marked)
+        assertEquals(other, phone.bikes.of(last))
+    }
 }

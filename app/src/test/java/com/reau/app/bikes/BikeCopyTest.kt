@@ -35,9 +35,13 @@ class BikeCopyTest {
         val before = BikeCopy.write(filled())
         assertFalse(BikeCopy.isApart(before))
         book.apart = true
-        val bytes = BikeCopy.write(book)
+        val bytes = BikeCopy.write(book, listOf(7, 5))
         assertTrue(BikeCopy.isApart(bytes))
-        assertEquals("all the rest is as it was", before.decodeToString() + "apart\n", bytes.decodeToString())
+        assertEquals("all the rest is as it was", before.decodeToString() + "apart\ntrips 7 5\n", bytes.decodeToString())
+        assertEquals(setOf(7L, 5L), BikeCopy.trips(bytes))
+        assertEquals("one that does not say", emptySet<Long>(), BikeCopy.trips(before))
+        val many = BikeCopy.write(book, List(100_000) { 1_800_000_000_000 + it })
+        assertTrue("what is read of it has a limit", many.size < 128 * 1024 + before.size)
         assertEquals(BikeCopy.read(before).map { it.number to it.nickname }, BikeCopy.read(bytes).map { it.number to it.nickname })
     }
 
