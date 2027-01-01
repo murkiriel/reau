@@ -18,10 +18,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -38,18 +34,17 @@ import com.reau.app.ui.theme.REauSpace
  * place of the button. A tap beside it does not close it, since what was typed would go with it.
  */
 @Composable
-internal fun TripPlaceDialog(stop: TripStop, label: String, keeps: Boolean, onCancel: () -> Unit, onDone: (String?) -> Unit) {
+internal fun TripPlaceDialog(way: TripWayState, label: String, keeps: Boolean, onDone: (String?) -> Unit) {
     DialogTheme {
-        var typed by rememberSaveable(stop.mark?.atMs, label) { mutableStateOf(stop.name) }
         val colors = MaterialTheme.colorScheme
         AlertDialog(
-            onDismissRequest = onCancel,
+            onDismissRequest = way::close,
             modifier = Modifier.countsAsTouch(),
             title = { Text(label, style = MaterialTheme.typography.titleLarge) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
-                        typed, { typed = TripNote.typed(typed, it, TripNote.NAME_MOST) },
+                        way.typed, { way.typed = TripNote.typed(way.typed, it, TripNote.NAME_MOST) },
                         Modifier.fillMaxWidth().testTag("trip_place_name"), singleLine = true,
                         label = { Text(stringResource(R.string.trip_way_name)) },
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -66,12 +61,12 @@ internal fun TripPlaceDialog(stop: TripStop, label: String, keeps: Boolean, onCa
                 }
             },
             confirmButton = {
-                Button({ onDone(typed) }, Modifier.heightIn(min = REauSpace.touch).testTag("trip_place_save"), shape = MaterialTheme.shapes.small) {
+                Button({ onDone(way.typed) }, Modifier.heightIn(min = REauSpace.touch).testTag("trip_place_save"), shape = MaterialTheme.shapes.small) {
                     Text(stringResource(R.string.wallpaper_save))
                 }
             },
             dismissButton = {
-                TextButton(onCancel, Modifier.heightIn(min = REauSpace.touch).testTag("trip_place_cancel")) {
+                TextButton(way::close, Modifier.heightIn(min = REauSpace.touch).testTag("trip_place_cancel")) {
                     Text(stringResource(R.string.action_cancel), color = colors.onSurfaceVariant)
                 }
             },
@@ -79,5 +74,19 @@ internal fun TripPlaceDialog(stop: TripStop, label: String, keeps: Boolean, onCa
             shape = RoundedCornerShape(24.dp),
             properties = DialogProperties(dismissOnClickOutside = false),
         )
+    }
+}
+
+/** The dialog of the place that the pencil was tapped on, when it is still there: beside the card, so that a turn of the phone, which moves the card to another column, leaves it open. */
+@Composable
+internal fun TripWayDialog(ui: TripUi, way: TripWayState, onPlace: (TripStop, String?) -> Unit) {
+    val key = way.editing ?: return
+    val stops = ui.stops
+    val listed = stops.onWay + stops.off
+    val index = listed.indexOfFirst { it.key == key }
+    val stop = listed.getOrNull(index) ?: return
+    TripPlaceDialog(way, placeLabel(index + 1), stops.keepsTrip && stop.mark != null) { name ->
+        way.close()
+        onPlace(stop, name)
     }
 }

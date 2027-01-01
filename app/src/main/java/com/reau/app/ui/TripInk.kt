@@ -69,17 +69,21 @@ internal fun DrawScope.signMark(at: Offset, ink: TripInk) {
 }
 
 /** What the numbers of the places are written with on a drawing: Ouro circles, with the letters of the screens. */
-internal class NumberPen(val fill: Color, val letters: Color, val typeface: Typeface?)
+internal class NumberPen(val fill: Color, val letters: Color, val typeface: Typeface?) {
+    /** One for all the numbers of a drawing, made at the first. */
+    val paint by lazy {
+        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).also {
+            it.textAlign = android.graphics.Paint.Align.CENTER
+            it.typeface = typeface
+            it.color = letters.toArgb()
+        }
+    }
+}
 
 /** A place, by its number on the list of the page, centred on it, with a ground of its own around it. */
 internal fun DrawScope.numberMark(at: Offset, number: Int, ink: TripInk) {
     val pen = ink.numbers
-    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = android.graphics.Paint.Align.CENTER
-        textSize = NUMBER_TEXT.toPx()
-        typeface = pen.typeface
-        color = pen.letters.toArgb()
-    }
+    val paint = pen.paint.also { it.textSize = NUMBER_TEXT.toPx() }
     val text = number.toString()
     val radius = maxOf(NUMBER_RADIUS.toPx(), paint.measureText(text) / 2 + NUMBER_SIDE.toPx())
     drawCircle(ink.ground, radius + NUMBER_RING.toPx(), at)

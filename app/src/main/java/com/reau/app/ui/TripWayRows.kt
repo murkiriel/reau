@@ -54,11 +54,22 @@ internal fun hourColumn(hours: List<String>, wide: Dp): Dp? {
     }
 }
 
+/**
+ * The rows of all the places, those off the way after the others, made once for what they are made of: as more are shown, and at each new point of the trip being recorded, none is made again. The title is empty for a
+ * place with no name.
+ */
 @Composable
-internal fun placeRow(ui: TripUi, stop: TripStop, index: Int, mark: WayMark): WayRow {
-    val title = stop.name.ifEmpty { placeLabel(index + 1) }
-    val hour = stop.atMs?.takeIf { !ui.trip.untimed }?.let { tripHour(it, stop.offsetMin) }
-    return WayRow(mark, title, hour, stop.meters?.let { ui.numbers.distance(it.toLong()) }, index + 1, stop)
+internal fun placeRows(ui: TripUi): List<WayRow> {
+    val locale = displayLocale()
+    val numbers = ui.numbers
+    val timed = !ui.trip.untimed
+    return remember(ui.stops, timed, numbers.miles, locale) {
+        (ui.stops.onWay + ui.stops.off).mapIndexed { i, stop ->
+            val mark = if (i < ui.stops.onWay.size) WayMark.PLACE else WayMark.OFF
+            val hour = stop.atMs?.takeIf { timed }?.let { written(it, stop.offsetMin, "HHmm", locale) }
+            WayRow(mark, stop.name, hour, stop.meters?.let { numbers.distance(it.toLong()) }, i + 1, stop)
+        }
+    }
 }
 
 /** Where the trip started and where it ended, or where the bike is while it is being recorded. */

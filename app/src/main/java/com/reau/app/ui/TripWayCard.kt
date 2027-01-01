@@ -22,9 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -54,39 +52,29 @@ import com.reau.app.ui.theme.StatusSucesso
 
 /**
  * The card "O caminho", under the drawing of a trip that has places: a line from where it started to where it ended, with each place in the order the way passes it, numbered as on the drawing, and after it the
- * waypoints too far from the path to be drawn. The pencil of a place asks its name, or takes it away ([onPlace], with a null name). The first [FIRST_PLACES] are shown until the rider asks for all.
+ * waypoints too far from the path to be drawn. The pencil of a place opens its dialog ([TripWayDialog], by what [way] keeps). The first [FIRST_PLACES] are shown until the rider asks for all.
  */
 @Composable
-internal fun TripWayCard(ui: TripUi, onPlace: (TripStop, String?) -> Unit, modifier: Modifier = Modifier) {
-    val stops = ui.stops
-    if (stops.size > 0) Way(ui, onPlace, modifier)
+internal fun TripWayCard(ui: TripUi, way: TripWayState, modifier: Modifier = Modifier) {
+    if (ui.stops.size > 0) Way(ui, way, modifier)
 }
 
 @Composable
-private fun Way(ui: TripUi, onPlace: (TripStop, String?) -> Unit, modifier: Modifier) {
-    val stops = ui.stops
-    var all by rememberSaveable(ui.trip.id) { mutableStateOf(false) }
+private fun Way(ui: TripUi, way: TripWayState, modifier: Modifier) {
+    val rows = placeRows(ui)
     var shown by remember(ui.trip.id) { mutableIntStateOf(FIRST_PLACES) }
     // A few more at each frame: hundreds at once would hold the page.
-    LaunchedEffect(all, stops.size) {
-        while (all && shown < stops.size) {
+    LaunchedEffect(way.all, rows.size) {
+        while (way.all && shown < rows.size) {
             shown += MORE_EACH_FRAME
             withFrameNanos {}
         }
     }
-    var editing by rememberSaveable(ui.trip.id) { mutableStateOf<Int?>(null) }
-    val listed = stops.onWay + stops.off
     Column(modifier.fillMaxWidth().testTag("trip_way"), Arrangement.spacedBy(8.dp)) {
         WayTitle()
-        WayRows(ui, shown, onEdit = { editing = it }, onAll = if (shown < stops.size && !all) ({ all = true }) else null)
-    }
-    editing?.let { index ->
-        listed.getOrNull(index)?.let { stop ->
-            TripPlaceDialog(stop, placeLabel(index + 1), stops.keepsTrip && stop.mark != null, onCancel = { editing = null }) { name ->
-                editing = null
-                onPlace(stop, name)
-            }
-        }
+        val onWay = rows.take(minOf(shown, ui.stops.onWay.size))
+        val off = rows.subList(ui.stops.onWay.size, maxOf(ui.stops.onWay.size, minOf(shown, rows.size)))
+        WayRows(ui, onWay, off, way::open, if (shown < rows.size && !way.all) ({ way.all = true }) else null)
     }
 }
 
@@ -96,7 +84,7 @@ private fun goldLine(): Color = if (LocalREauDark.current) MaterialTheme.colorSc
 @Composable
 private fun WayTitle() {
     Row(
-        Modifier.padding(horizontal = 4.dp).semantics { heading() },
+        Modifier.padding(horizontal = 4.dp).semantics(mergeDescendants = true) { heading() },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         MsIcon(R.drawable.ic_ms_flag, 18.dp, goldLine())
@@ -107,15 +95,11 @@ private fun WayTitle() {
     }
 }
 
-/** The rows of the card, of which the places past [shown] wait for [onAll]. */
+/** The rows of the card: the places shown ([onWay], and [off] the way), the others of which wait for [onAll]. */
 @Composable
-private fun WayRows(ui: TripUi, shown: Int, onEdit: (Int) -> Unit, onAll: (() -> Unit)?) {
-    val onWay = ui.stops.onWay.take(shown)
-    val off = ui.stops.off.take((shown - onWay.size).coerceAtLeast(0))
-    val places = onWay.mapIndexed { i, stop -> placeRow(ui, stop, i, WayMark.PLACE) }
-    val farOff = off.mapIndexed { i, stop -> placeRow(ui, stop, ui.stops.onWay.size + i, WayMark.OFF) }
+private fun WayRows(ui: TripUi, onWay: List<WayRow>, off: List<WayRow>, onEdit: (TripStop) -> Unit, onAll: (() -> Unit)?) {
     val (start, end) = endRows(ui)
-    val hours = (places + farOff + start + end).mapNotNull { it.hour }
+    val hours = (onWay + off + start + end).mapNotNull { it.hour }
     val shape = MaterialTheme.shapes.large
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val column = hourColumn(hours, maxWidth)
@@ -124,27 +108,29 @@ private fun WayRows(ui: TripUi, shown: Int, onEdit: (Int) -> Unit, onAll: (() ->
                 .padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         ) {
             WayLine(start, column, onEdit)
-            places.forEach { WayLine(it, column, onEdit) }
+            onWay.forEach { WayLine(it, column, onEdit) }
             if (onAll != null) AllRow(column, onAll)
             WayLine(end, column, onEdit)
-            if (farOff.isNotEmpty()) {
+            if (off.isNotEmpty()) {
                 Text(
                     stringResource(R.string.trip_way_off), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 6.dp, top = 12.dp, bottom = 4.dp).testTag("trip_way_off"),
                 )
-                farOff.forEach { WayLine(it, column, onEdit) }
+                off.forEach { WayLine(it, column, onEdit) }
             }
         }
     }
 }
 
 @Composable
-private fun WayLine(row: WayRow, column: Dp?, onEdit: (Int) -> Unit) {
+private fun WayLine(row: WayRow, column: Dp?, onEdit: (TripStop) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val place = row.stop != null
+    val title = row.title.ifEmpty { placeLabel(row.number) }
+    // Read at once: the hour, the number, the name and the distance. The pencil stays apart, as what can be tapped does.
     Row(
         Modifier.fillMaxWidth().heightIn(min = if (place) REauSpace.touch else END_HIGH).wayLine(row.mark, column, spineWide(), goldLine())
-            .testTag("trip_way_row"),
+            .semantics(mergeDescendants = true) {}.testTag("trip_way_row"),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WAY_GAP),
     ) {
         if (column != null && column > 0.dp) {
@@ -155,9 +141,9 @@ private fun WayLine(row: WayRow, column: Dp?, onEdit: (Int) -> Unit) {
         }
         Spine(row)
         Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
-            val unnamed = place && row.stop?.name.isNullOrEmpty()
+            val unnamed = place && row.title.isEmpty()
             Text(
-                row.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = if (unnamed) colors.onSurfaceVariant else colors.onSurface, modifier = Modifier.testTag("trip_way_name"),
             )
             val said = listOfNotNull(row.hour.takeIf { column == null }, row.far).joinToString(" · ")
@@ -165,9 +151,9 @@ private fun WayLine(row: WayRow, column: Dp?, onEdit: (Int) -> Unit) {
                 Text(said, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.testTag("trip_way_far"))
             }
         }
-        if (place) {
-            val edit = stringResource(R.string.trip_way_edit, row.title)
-            IconButton({ onEdit(row.number - 1) }, Modifier.size(REauSpace.touch).testTag("trip_way_edit")) {
+        row.stop?.let { stop ->
+            val edit = stringResource(R.string.trip_way_edit, title)
+            IconButton({ onEdit(stop) }, Modifier.size(REauSpace.touch).testTag("trip_way_edit")) {
                 MsIcon(R.drawable.ic_ms_edit, 18.dp, colors.onSurfaceVariant, description = edit)
             }
         }

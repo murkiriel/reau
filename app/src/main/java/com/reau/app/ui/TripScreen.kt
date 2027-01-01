@@ -27,15 +27,13 @@ import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripSplits
 import com.reau.app.trips.TripStop
 import com.reau.app.trips.TripStops
+import com.reau.app.trips.stopStep
 import com.reau.app.trips.TripWatch
 import com.reau.app.trips.changeBike
 import com.reau.app.trips.TripsBeside
-import com.reau.app.trips.dropStop
 import com.reau.app.trips.joinMakesTrip
 import com.reau.app.trips.splitMakesTrip
 import com.reau.app.trips.marksOf
-import com.reau.app.trips.nameStop
-import com.reau.app.trips.restoreStop
 import com.reau.app.trips.tripStops
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -80,6 +78,7 @@ internal fun TripScreen(
     val scroll = rememberScrollState()
     val player = rememberSaveable(trip.id, saver = TripPlayer.Saver) { TripPlayer() }
     val snackbar = remember { SnackbarHostState() }
+    val way = rememberSaveable(trip.id, saver = TripWayState.Saver) { TripWayState() }
     val changer = TripChanger(context, rememberCoroutineScope(), snackbar)
     val unnamed = stringResource(R.string.trip_naming_failed)
     val edit = editor(changer, status.held, onOpen)
@@ -106,7 +105,7 @@ internal fun TripScreen(
                 onShare = { sharing = true }, onEdit = edit,
             ),
             scroll, player, snackbar, viewer, onMoto,
-            onPlace = placer(changer, trip.id),
+            onPlace = placer(changer, trip.id), way = way,
         )
     }
 }
@@ -134,11 +133,9 @@ private fun placer(changer: TripChanger, id: Long): (TripStop, String?) -> Unit 
     val gone = stringResource(R.string.trip_way_deleted)
     val undo = stringResource(R.string.trip_places_undo)
     return { stop, name ->
-        if (name != null) {
-            changer.change(failed) { it.nameStop(id, stop, name) }
-        } else {
-            changer.remove(failed, gone, undo, { it.dropStop(id, stop) }) { it.restoreStop(id, stop) }
-        }
+        val asked = stopStep(id, stop, name)
+        val back = asked.back
+        if (back == null) changer.change(failed, step = asked.step) else changer.remove(failed, gone, undo, asked.step, back)
     }
 }
 

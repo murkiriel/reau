@@ -6,6 +6,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextContains
@@ -71,11 +79,16 @@ class TripWayCardTest {
         numbers = TripNumbers(miles = false, Locale.forLanguageTag("pt-BR")), current = current, logShown = false, stops = stops,
     )
 
+    private var wide by mutableStateOf(false)
+
     private fun show(first: TripUi = ui(stops())) {
         ui = first
         compose.setContent {
-            CompositionLocalProvider(LocalREauNight provides night) {
-                PhoneFrame(heightDp = 780, fontScale = scale) {
+            val density = LocalDensity.current
+            // Half the density when wide: 640 dp, and two columns, on the same screen.
+            val zoomed = Density(density.density * if (wide) 0.5f else 1f, density.fontScale)
+            CompositionLocalProvider(LocalREauNight provides night, LocalDensity provides zoomed) {
+                PhoneFrame(widthDp = if (wide) 640 else 360, heightDp = 780, fontScale = scale) {
                     TripPage(ui, onPlace = { stop, name -> done += "${stop.name}:${name ?: "-"}" })
                 }
             }
@@ -83,7 +96,7 @@ class TripWayCardTest {
     }
 
     private fun texts(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes()
-        .map { node -> node.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString { it.text } }
+        .map { node -> node.config[SemanticsProperties.Text].joinToString { it.text } }
 
     private fun shot(name: String) {
         compose.waitForIdle()
@@ -161,6 +174,40 @@ class TripWayCardTest {
         ui = ui(stops(), current = true)
         compose.onNodeWithTag("trip_way").performScrollTo()
         assertEquals("Agora", texts("trip_way_name").last())
+    }
+
+    @Test
+    fun aTurnOfThePhoneKeepsTheDialogWithWhatWasTypedAndAllThePlaces() {
+        val pins = (0 until 40).map { TripPin(way[it * EACH].latE7, way[it * EACH].lonE7, null, "Ponto ${it + 1}") }
+        show(ui(stops(marks = emptyList(), pins = pins)))
+        compose.onNodeWithTag("trip_way_all").performScrollTo().performClick()
+        compose.onAllNodesWithTag("trip_way_edit")[1].performScrollTo().performClick()
+        compose.onNodeWithTag("trip_place_name").performTextReplacement("Meio escrito")
+        wide = true
+        compose.waitForIdle()
+        compose.onNodeWithTag("trip_place_name").assertTextContains("Meio escrito")
+        compose.onNodeWithTag("trip_place_cancel").performClick()
+        compose.onAllNodesWithTag("trip_way_edit").assertCountEquals(40)
+    }
+
+    @Test
+    fun theDialogStaysWithItsPlaceWhenAnotherComesBeforeIt() {
+        show()
+        compose.onAllNodesWithTag("trip_way_edit")[1].performScrollTo().performClick()
+        ui = ui(stops(marks = listOf(mark(20 * EACH, "Novo"), mark(66 * EACH, "Mirante da serra"), mark(135 * EACH, ""), mark(213 * EACH, "Café da ponte"))))
+        compose.waitForIdle()
+        compose.onNodeWithTag("trip_place_name").performTextReplacement("Fonte")
+        compose.onNodeWithTag("trip_place_save").performClick()
+        assertEquals(listOf(":Fonte"), done)
+    }
+
+    @Test
+    fun eachRowIsReadAtOnceWithThePencilApartAndTheTitleIsAHeading() {
+        show()
+        compose.onNodeWithText("O caminho").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        val row = compose.onNode(hasText("Mirante da serra"))
+        row.assert(hasText("1")).assert(hasText("09:42")).assert(hasText(" km", substring = true))
+        row.assert(hasContentDescription("Editar Mirante da serra").not())
     }
 
     @Test

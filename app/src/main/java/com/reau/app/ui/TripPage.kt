@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -104,6 +105,8 @@ internal fun TripPage(
     onMoto: (() -> Unit)? = null,
     /** A place of the way is given a name, or, with none (null), taken away. */
     onPlace: (TripStop, String?) -> Unit = { _, _ -> },
+    /** What is being done on the card of the way. */
+    way: TripWayState = rememberSaveable(saver = TripWayState.Saver) { TripWayState() },
 ) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
@@ -137,11 +140,11 @@ internal fun TripPage(
                         GroupLabel(null, hours, Modifier.testTag("trip_hours"))
                         if (beside) {
                             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                                PathColumn(Modifier.weight(1f), ui, onPlace) { PathGroup(ui, path, hours, highest, seeing) }
+                                PathColumn(Modifier.weight(1f), ui, way) { PathGroup(ui, path, hours, highest, seeing) }
                                 FiguresGroup(ui, Modifier.weight(1f))
                             }
                         } else {
-                            PathColumn(Modifier, ui, onPlace) { PathGroup(ui, path, hours, highest, seeing) }
+                            PathColumn(Modifier, ui, way) { PathGroup(ui, path, hours, highest, seeing) }
                         }
                     }
                     if (!beside && ui.trip.readable) FiguresGroup(ui)
@@ -152,6 +155,7 @@ internal fun TripPage(
                 }
                 TripSnackbar(snackbar)
             }
+            TripWayDialog(ui, way, onPlace)
         }
     }
 }
@@ -174,10 +178,10 @@ internal fun shownSigns(log: TripLog?, shown: Boolean): List<TripPoint> = log?.t
 
 /** The drawing of the [path] and, under it, the places of the way. */
 @Composable
-private fun PathColumn(modifier: Modifier, ui: TripUi, onPlace: (TripStop, String?) -> Unit, path: @Composable () -> Unit) {
+private fun PathColumn(modifier: Modifier, ui: TripUi, way: TripWayState, path: @Composable () -> Unit) {
     Column(modifier, Arrangement.spacedBy(18.dp)) {
         path()
-        TripWayCard(ui, onPlace)
+        TripWayCard(ui, way)
     }
 }
 
