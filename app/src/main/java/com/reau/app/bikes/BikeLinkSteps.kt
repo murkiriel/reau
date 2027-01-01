@@ -1,0 +1,57 @@
+package com.reau.app.bikes
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import com.reau.app.BuildConfig
+import com.reau.app.dash.DashPassOver
+import com.reau.app.pod.PodPassOver
+import com.reau.app.service.Phase
+import com.reau.app.service.ProjectionService
+import com.reau.app.settings.PanelType
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+
+// When the pairings of the motorcycles ([BikeTurns]) have their steps, in the running app: all of them on the book's thread ([BikeWatch]), but the one of a Ligar.
+
+/** The searches pass over the motorcycles already paired while one is being added. In a build without the switch they are left as they are. */
+internal fun passOverPaired(app: Context) {
+    if (!BuildConfig.DEBUG) return
+    DashPassOver.names = { BikeLinks.of(it).passedOver(PanelType.DASH) }
+    PodPassOver.addresses = { BikeLinks.of(app).passedOver(PanelType.POD) }
+}
+
+/**
+ * Each time that nothing is on any more, what waited for it is done. After what the stop left to the main thread: the Pod's link ends there. The first look is no stop: the app's start has its own step ([BikeTurns.begin]).
+ * When something is on again the screens are told too: a choice that still waits is said only then ([BikeSwap.waiting]).
+ */
+internal suspend fun followStops(app: Context) =
+    ProjectionService.projection.map { it.phase == Phase.STOPPED && !it.stopping }.distinctUntilChanged().drop(1).collect { idle ->
+        if (idle) {
+            Handler(Looper.getMainLooper()).post { settleBikes(app) }
+            finishErasingSoon(app)
+        } else if (BikeLinks.of(app).open) BikeWatch.refresh(app)
+    }
+
+/** No projection is on, nor one that lets go of what it had, nor a Ligar that has not said yet that it is one. */
+internal fun projectionOff(app: Context): Boolean =
+    ProjectionService.projection.value.let { it.phase == Phase.STOPPED && !it.stopping } && !BikeLinks.of(app).starting
+
+private fun settleBikes(app: Context) = BikeWatch.change(app, due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }
+
+/** The switch was turned on, or off. */
+internal fun bikeLinksSwitched(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).switched() }
+
+/** The rider adds a motorcycle with the panel [type]: with the projection off, the next one found is it. Left open, it ends by itself. */
+internal fun addBike(context: Context, type: PanelType) {
+    val app = context.applicationContext
+    BikeWatch.change(app) { BikeLinks.of(app).add(type) }
+    Handler(Looper.getMainLooper()).postDelayed({ settleBikes(app) }, BikeAddition.MOST_MS)
+}
+
+/** The rider adds none any more: what was in use before comes back. */
+internal fun stopAddingBike(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).stopAdding() }
+
+/** What the switch adds to what the screens show. */
+internal fun BikesShown.withLinks(app: Context): BikesShown = BikeLinks.of(app).shown(this)

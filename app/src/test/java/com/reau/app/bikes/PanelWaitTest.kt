@@ -1,5 +1,6 @@
 package com.reau.app.bikes
 
+import android.content.SharedPreferences
 import com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs
 import com.reau.app.settings.PanelType
 import com.reau.app.settings.SettingsStore
@@ -41,6 +42,36 @@ class PanelWaitTest {
         PanelWait.keep(kept, null, null)
         assertNull("given up", take())
         assertNull(PanelWait.chosen.value)
+    }
+
+    @Test
+    fun `the panel that the app is about is the one that waits, or else the one of the settings`() {
+        fun panel() = PanelWait.panel(kept) { settings }
+        assertEquals(PanelType.DASH, panel())
+        PanelWait.keep(kept, 2, PanelType.POD)
+        assertEquals("already while it waits", PanelType.POD, panel())
+        take()
+        assertEquals(PanelType.POD, panel())
+        PanelWait.keep(kept, 1, PanelType.DASH)
+        assertEquals(PanelType.DASH, panel())
+        PanelWait.keep(kept, null, null)
+        assertEquals("given up", PanelType.POD, panel())
+    }
+
+    @Test
+    fun `what is asked to be on the disk at once is, and what a screen asks for does not hold it`() {
+        val how = ArrayList<String>()
+        val watched = object : SharedPreferences by kept {
+            override fun edit(): SharedPreferences.Editor = kept.edit().let { real ->
+                object : SharedPreferences.Editor by real {
+                    override fun commit() = real.commit().also { how += "commit" }
+                    override fun apply() = real.apply().also { how += "apply" }
+                }
+            }
+        }
+        PanelWait.keep(watched, 1, PanelType.POD, atOnce = true)
+        PanelWait.keep(watched, 1, PanelType.POD)
+        assertEquals(listOf("commit", "apply"), how)
     }
 
     @Test

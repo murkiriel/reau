@@ -326,6 +326,9 @@
     <string name="key_insist_title">चालू करने पर डैश जवाब न दे तो दोबारा कोशिश (प्रायोगिक)</string>
     <string name="key_insist_sub">चालू करते समय डैश चुप रहे, तो सिर्फ़ इंतज़ार करने के बजाय दोबारा कोशिश करता है</string>
     <string name="key_insist">चालू करने पर डैश जवाब न दे, तो REau कुछ सेकंड बाद दोबारा कोशिश करता है। यह बंद हो, तो वह सिर्फ़ इंतज़ार करता है। यह एक परीक्षण है और अगले वर्शन में हट सकता है।</string>
+    <string name="several_bikes_title">एक से ज़्यादा बाइक पेयर करें (प्रायोगिक)</string>
+    <string name="several_bikes_sub">एक ही तरह के पैनल वाली दो बाइकें: “मेरी बाइकें” में चुनें कि REau किससे जुड़े</string>
+    <string name="several_bikes">REau हर बाइक की पेयरिंग रखता है, एक ही तरह के पैनल वाली दो बाइकों की भी। बाइक डेटा में आप एक बाइक चुनते हैं या दूसरी जोड़ते हैं (उसे जुड़ने के लिए 30 मिनट मिलते हैं), और दूसरी पास हो तब भी REau सिर्फ़ चुनी हुई बाइक से जुड़ता है; प्रोजेक्शन चालू हो, तो बदलाव उसके बंद होने का इंतज़ार करता है। यह बंद हो, तो REau सिर्फ़ एक Dash और एक Pod का इस्तेमाल करता है, और बाकी पेयरिंग सहेजी रहती हैं; यह एक परीक्षण है और अगले वर्शन में हट सकता है।</string>
     <string name="trial_video_numbers_title">वीडियो की लगातार गिनती (प्रायोगिक)</string>
     <string name="trial_video_numbers_sub">वीडियो फिर शुरू होने पर गिनती वहीं से आगे बढ़ती है, ताकि पहली तस्वीर न खोए</string>
     <string name="trial_closing_picture_title">आखिरी तस्वीर जल्दी (प्रायोगिक)</string>
@@ -356,6 +359,7 @@
     <string name="panel_dash_line">मैप वाला गोल पैनल। Android Auto पैनल पर दिखता है।</string>
     <string name="panel_pod_line">तीरों वाला छोटा डिस्प्ले। Android Auto फ़ोन पर, सीधा खड़ा, दिखता है।</string>
     <string name="panel_ask_title">आपकी बाइक में कौन-सा पैनल है?</string>
+    <string name="panel_ask_other">दूसरी बाइक में कौन-सा पैनल है?</string>
     <string name="panel_ask_sub">एक बार चुनें। बाद में सेटिंग्स में बदल सकते हैं।</string>
     <string name="panel_ask_continue_dash">Tripper Dash के साथ जारी रखें</string>
     <string name="panel_ask_continue_pod">Tripper Pod के साथ जारी रखें</string>
@@ -1832,7 +1836,6 @@
     <string name="moto_current">मौजूदा बाइक</string>
     <string name="moto_new_hint">नई बाइक यहाँ तब दिखती है जब REau उससे कनेक्ट होता है।</string>
     <string name="moto_mode_later">प्रोजेक्शन बंद करने पर पैनल बदलेगा।</string>
-    <string name="moto_view_only">यह एक कॉपी से आई है। पैनल नहीं बदलेगा।</string>
     <string name="moto_loose">बिना बाइक वाले सफ़र</string>
     <string name="moto_loose_none">बिना बाइक वाला कोई सफ़र नहीं</string>
     <string name="moto_loose_all">सभी चुनें</string>
@@ -1880,7 +1883,22 @@
         <item quantity="other">सभी बाइक के और मिले हुए %1$d सफ़र, छिपाए हुए इलाक़े और “मैंने गाड़ी कहाँ खड़ी की” की जगहें मिट जाएँगी। इसे वापस नहीं किया जा सकता।</item>
     </plurals>
     <string name="moto_still_paired">REau अब भी पेयर की गई बाइक %1$s से ही जुड़ता है। इसे इस्तेमाल करने के लिए %1$s चुनें, उसका पैनल भूलें और फिर इसे पेयर करें।</string>
+    <string name="moto_add">दूसरी बाइक जोड़ें</string>
+    <string name="moto_add_sub">मौजूदा बाइकों को भूले बिना पेयर करता है</string>
+    <string name="moto_add_running">दूसरी बाइक जोड़ने के लिए प्रोजेक्शन बंद करें</string>
+    <string name="moto_adding">दूसरी बाइक जोड़ी जा रही है: उसका इग्निशन चालू करके 30 मिनट के अंदर प्रोजेक्शन चालू करें। जब तक वह नहीं जुड़ती, REau बाकी बाइकों से नहीं जुड़ता।</string>
+    <string name="moto_adding_short">दूसरी बाइक जोड़ी जा रही है</string>
+    <string name="moto_add_stop">जोड़ना रोकें</string>
+    <string name="moto_add_stop_sub">रोकने पर REau मौजूदा बाइक पर लौटता है</string>
+    <string name="moto_pair_again">यह बाइक इस फ़ोन से पेयर नहीं है: REau दूसरी बाइक %1$s से जुड़ता है। इसे इस्तेमाल करने के लिए “मेरी बाइकें” में इसे फिर से जोड़ें।</string>
     <string name="moto_trip_change">इस सफ़र की बाइक बदलें</string>
+    <string name="moto_delete">बाइक मिटाएँ</string>
+    <string name="moto_delete_running">इस बाइक को मिटाने के लिए प्रोजेक्शन बंद करें</string>
+    <string name="moto_delete_ask">बाइक %1$s मिटाएँ?</string>
+    <string name="moto_delete_text">इसका उपनाम, पैनल का डेटा, इसे खड़ी करने की जगह और पेयरिंग मिट जाएगी। इसके सफ़र बिना बाइक के सहेजे रहेंगे। सफ़र की पुरानी कॉपी इस बाइक को वापस ला सकती है। इसे वापस नहीं किया जा सकता।</string>
+    <string name="moto_delete_failed">बाइक मिटाई नहीं जा सकी। फिर कोशिश करें।</string>
+    <string name="moto_delete_later">बाइक अभी पूरी तरह नहीं मिटी है। REau बंद होने पर या दोबारा खुलने पर इसे पूरा करेगा।</string>
+    <string name="moto_connects_other">REau दूसरी बाइक %1$s से जुड़ता है। इस बाइक से जुड़ने के लिए मेरी बाइकें में इस पर टैप करें।</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">बाइक डेटा में “बाइक बदलें” के अंदर बिना बाइक वाला %1$d सफ़र है।</item>
         <item quantity="other">बाइक डेटा में “बाइक बदलें” के अंदर बिना बाइक वाले %1$d सफ़र हैं।</item>

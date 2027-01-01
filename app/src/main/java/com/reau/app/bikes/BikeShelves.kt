@@ -24,27 +24,31 @@ internal fun migrateBikes(app: Context, book: BikeBook, settings: REauSettings) 
 }
 
 /** What is kept of the motorcycles outside the book, on this phone. */
-internal fun bikeShelf(app: Context): BikeShelf = object : BikeShelf {
-    override fun adopt(bike: Bike): Boolean {
-        val pod = bike.type == PanelType.POD
-        val read = pod || DashReadingsStore.open(app).adopt(bike.number)
-        return TripWatch.store(app).adoptParked(bike.number, pod) && read
-    }
+internal fun bikeShelf(app: Context): BikeShelf = LinkedShelf(
+    object : BikeShelf {
+        override fun adopt(bike: Bike): Boolean {
+            val pod = bike.type == PanelType.POD
+            val read = pod || DashReadingsStore.open(app).adopt(bike.number)
+            return TripWatch.store(app).adoptParked(bike.number, pod) && read
+        }
 
-    override fun move(from: Int, into: Int): Boolean = TripWatch.store(app).joinBikes(from, into) && DashReadingsStore.open(app).join(from, into)
+        override fun move(from: Int, into: Int): Boolean = TripWatch.store(app).joinBikes(from, into) && DashReadingsStore.open(app).join(from, into)
 
-    override fun useReadings(number: Int?, connected: Boolean) = DashReadings.use(number, connected)
+        override fun useReadings(number: Int?, connected: Boolean) = DashReadings.use(number, connected)
 
-    override fun forgetReadings(number: Int?) = DashReadings.clear(number)
-}
+        override fun forgetReadings(number: Int?) = DashReadings.clear(number)
+    },
+    BikeLinks.of(app),
+)
 
 /** What the connection is told apart by, on this phone. */
 internal fun bikeSources(app: Context, steps: BikeSteps) = BikeSources(
     wifiName = { DashPairing.open(app).ssid },
     podAddress = { PodStore.open(app).address },
     wallMs = System::currentTimeMillis,
-    dashCame = { DashReadings.use(it, connected = true) },
+    dashCame = steps::dashCame,
     found = steps::found,
+    podCame = steps::podCame,
 )
 
 /** Whether something that says which motorcycles there are is kept and cannot be read now. */

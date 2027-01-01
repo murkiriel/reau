@@ -35,7 +35,6 @@ import com.reau.app.R
 import com.reau.app.bikes.BikesShown
 import com.reau.app.dash.DashSighting
 import com.reau.app.dash.DashWifiSuggestions
-import com.reau.app.settings.PanelType
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.ActionsRow
 import com.reau.app.ui.components.ButtonRow
@@ -70,18 +69,27 @@ internal fun WifiScreen(
                     .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                // The pairing is of the panel's mode, and what is said of the motorcycle is of the one on the card.
                 val bike = motos?.bikes?.shown
-                if (bike != null) BikeCard(bike, motos.bikes.several, motos.note, motos.onRename, motos.onChange)
+                if (bike != null) {
+                    BikeCard(bike, motos.bikes.several, motos.note, motos.onRename, motos.onChange, motos.add, alone = motos.bikes.all.size == 1)
+                } else if (motos != null) {
+                    BikesDoor(motos.note, motos.onChange)
+                }
                 val other = motos?.bikes?.let { it.several && it.live != it.current } == true
-                if (pod != null) {
+                // What can be forgotten or paired is of the panel's mode, and is never under the card of a motorcycle with the other panel: it may be so while the mode waits for the projection to stop.
+                when (bikeGroups(bike?.type, podMode = pod != null)) {
                     // The Tripper Pod mode ([PodLook.podSide]): what the pod said, in place of the dash's groups.
-                    PodDataGroups(podOf(pod, motos?.bikes), actions.onForgetPod, podBack, actions.onAllowPodBack, forgetPodShown(motos?.bikes))
-                    if (bike?.type == PanelType.DASH) BikeDataGroups(other)
-                } else {
-                    WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel, locationOff)
-                    // Everything the dash says goes on this screen.
-                    if (bike?.type == PanelType.POD) PodBikeGroup(bike) else BikeDataGroups(other)
+                    BikeGroups.POD -> if (pod != null) {
+                        PodDataGroups(podOf(pod, motos?.bikes), actions.onForgetPod, podBack, actions.onAllowPodBack, forgetPodShown(motos?.bikes))
+                    }
+                    BikeGroups.POD_KEPT -> bike?.let { PodBikeGroup(it) }
+                    BikeGroups.DASH -> {
+                        val canForget = forgetDashShown(motos?.bikes)
+                        WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel, locationOff, canForget)
+                        // Everything the dash says goes on this screen.
+                        BikeDataGroups(other)
+                    }
+                    BikeGroups.DASH_KEPT -> BikeDataGroups(other)
                 }
             }
         }
@@ -91,12 +99,12 @@ internal fun WifiScreen(
 /**
  * The dash known, or not yet: then (as after a clean install) how REau finds it, while it cannot see the Wi-Fi list
  * ([scanAllowed] false), with the way to allow the location (only for that list), and a field for the name; with the permission but the
- * phone's Location off ([locationOff]), how to switch it on, and the same field ([DashFindingLook]).
+ * phone's Location off ([locationOff]), how to switch it on, and the same field ([DashFindingLook]). Without [canForget] the dash known is another motorcycle's: it is neither shown nor forgotten from here.
  */
 @Composable
 private fun WifiGroup(
     s: REauSettings, pairing: PairingUi, actions: SettingsActions, scanAllowed: Boolean, projectionRunning: Boolean,
-    wifiRadioOff: Boolean, onOpenWifiPanel: () -> Unit, locationOff: Boolean,
+    wifiRadioOff: Boolean, onOpenWifiPanel: () -> Unit, locationOff: Boolean, canForget: Boolean,
 ) {
     val known = pairing.ssid.isNotBlank()
     // Forgetting the dash with the projection on cuts it mid-reconnection: it asks first.
@@ -104,7 +112,8 @@ private fun WifiGroup(
     // What the rider types stays on screen while they type (the name is known from the first letter on), and goes with the dash: left in the field, it looked still kept.
     var typed by rememberSaveable { mutableStateOf("") }
     val forget = { typed = ""; actions.onForgetDash() }
-    if (confirmForget) ForgetDashDialog({ confirmForget = false }) { confirmForget = false; forget() }
+    // The connection may have gone to another motorcycle with the question open.
+    if (confirmForget && canForget) ForgetDashDialog({ confirmForget = false }) { confirmForget = false; forget() }
     // The name hidden until the rider asks to see it.
     var shown by rememberSaveable { mutableStateOf(false) }
     val look = DashFindingLook.of(known, scanAllowed, locationOff, wifiRadioOff)
@@ -129,8 +138,9 @@ private fun WifiGroup(
             }
         },
     )
-    SettingsGroup(R.drawable.ic_ms_wifi, stringResource(R.string.bike_group_wifi), finding + listOf(
-        {
+    SettingsGroup(R.drawable.ic_ms_wifi, stringResource(R.string.bike_group_wifi), finding + listOfNotNull(
+        // The name known is not shown under the card of another motorcycle either.
+        if (known && !canForget) null else ({
             if (known) {
                 val show = RowAction(
                     stringResource(if (shown) R.string.action_hide_name else R.string.action_show_name), "show_ssid",
@@ -150,7 +160,7 @@ private fun WifiGroup(
             } else {
                 ButtonRow(stringResource(R.string.pairing_unknown_title), stringResource(R.string.pairing_unknown_sub), "ssid_known", null)
             }
-        },
+        }),
         {
             // On by default; the switch makes Android suggest the bike's Wi-Fi to join by itself.
             SwitchRow(

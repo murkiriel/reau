@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -64,11 +65,85 @@ class BikesScreenTest {
     }
 
     @Test
+    fun withOneMotorcycleTheCardAddsAnotherOrGivesItUpAndOnlyWhenItCan() {
+        var add by mutableStateOf<BikeAdd?>(null)
+        compose.setContent { AppTheme { BikeCard(one, several = false, null, {}, {}, add) } }
+        compose.onNodeWithTag("moto_card_add").assertDoesNotExist()
+        add = BikeAdd(going = false, enabled = false) {}
+        compose.onNodeWithTag("moto_card_add").assertDoesNotExist()
+        add = BikeAdd(going = false, enabled = true) { done += "add" }
+        compose.onNodeWithTag("moto_card_add").performClick()
+        add = BikeAdd(going = true, enabled = true) { done += "stop" }
+        compose.onNodeWithTag("moto_card_add").performClick()
+        assertEquals(listOf("add", "stop"), done)
+    }
+
+    @Test
+    fun theListAddsAMotorcycleWithTheProjectionOffAndGivesUpTheOneBeingAdded() {
+        var add by mutableStateOf<BikeAdd?>(null)
+        compose.setContent { BikesPage(BikesShown(listOf(one, two), current = 2), 0, BikesActions(add = add)) }
+        compose.onNodeWithTag("moto_add").assertDoesNotExist()
+        add = BikeAdd(going = false, enabled = false) { done += "add" }
+        compose.onNodeWithTag("moto_add").performScrollTo().assertIsNotEnabled()
+        add = BikeAdd(going = false, enabled = true) { done += "add" }
+        compose.onNodeWithTag("moto_add").performClick()
+        add = BikeAdd(going = true, enabled = true) { done += "stop" }
+        compose.onNodeWithTag("moto_add").assertDoesNotExist()
+        compose.onNodeWithTag("moto_add_stop").performScrollTo().performClick()
+        assertEquals(listOf("add", "stop"), done)
+    }
+
+    @Test
+    fun whatIsAddedIsAskedItsPanelAndOnlyWithTheSwitch() {
+        var bikes by mutableStateOf(BikesShown(listOf(one), current = 1))
+        compose.setContent {
+            val add = bikeAdd(bikes, stopped = true, { done += "add $it" }) { done += "stop" }
+            BikesPage(bikes, 0, BikesActions(add = add))
+        }
+        compose.onNodeWithTag("moto_add").assertDoesNotExist()
+        bikes = bikes.copy(linked = true)
+        compose.onNodeWithTag("moto_add").performScrollTo().performClick()
+        compose.onNodeWithTag("panel_choice_continue").performClick()
+        compose.onNodeWithTag("panel_choice").assertDoesNotExist()
+        bikes = bikes.copy(adding = PanelType.DASH)
+        compose.onNodeWithTag("moto_add_stop").performScrollTo().performClick()
+        assertEquals(listOf("add DASH", "stop"), done)
+    }
+
+    @Test
     fun theNicknameIsAskedAndSaved() {
-        compose.setContent { AppTheme { BikeRenameDialog(one, {}) { done += it } } }
+        compose.setContent { AppTheme { BikeRenameDialog(one, canDelete = true, { done += "delete" }, {}) { done += it } } }
         compose.onNodeWithTag("moto_nickname").performTextReplacement("City")
         compose.onNodeWithTag("moto_nickname_save").performClick()
-        assertEquals(listOf("City"), done)
+        compose.onNodeWithTag("moto_delete_running").assertDoesNotExist()
+        compose.onNodeWithTag("moto_delete").performClick()
+        assertEquals(listOf("City", "delete"), done)
+    }
+
+    @Test
+    fun withTheProjectionOnTheBoxSaysToTurnItOffAndDeletesNothing() {
+        compose.setContent { AppTheme { BikeDialogs(one, stopped = false) { done += "closed" } } }
+        compose.onNodeWithTag("moto_delete").assertIsNotEnabled()
+        compose.onNodeWithTag("moto_delete_running").assertIsDisplayed()
+    }
+
+    @Test
+    fun toDeleteAsksFirstAndToGiveUpGoesBackToTheNickname() {
+        compose.setContent { AppTheme { BikeDialogs(one, stopped = true) { done += "closed" } } }
+        compose.onNodeWithTag("moto_delete").performClick()
+        compose.onNodeWithTag("moto_nickname").assertDoesNotExist()
+        compose.onNodeWithTag("erase_confirm").assertIsDisplayed()
+        compose.onNodeWithTag("erase_cancel").performClick()
+        compose.onNodeWithTag("moto_nickname").assertIsDisplayed()
+        assertEquals(emptyList<String>(), done)
+    }
+
+    @Test
+    fun withNoMotorcycleOfThePanelInUseTheWayToTheOthersIsThere() {
+        compose.setContent { AppTheme { Column { BikesDoor("note") { done += "list" } } } }
+        compose.onNodeWithTag("moto_note").assertIsDisplayed()
+        compose.onNodeWithTag("moto_door").performClick()
+        assertEquals(listOf("list"), done)
     }
 
     @Test

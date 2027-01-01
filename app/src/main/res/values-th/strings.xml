@@ -323,6 +323,9 @@
     <string name="key_insist_title">ลองใหม่เมื่อหน้าปัดไม่ตอบ (ทดลอง)</string>
     <string name="key_insist_sub">หากหน้าปัดเงียบตอนเปิด จะลองอีกครั้งแทนที่จะรออย่างเดียว</string>
     <string name="key_insist">เมื่อหน้าปัดไม่ตอบตอนเปิด REau จะลองอีกครั้งหลังผ่านไปสองสามวินาที เมื่อปิด จะรออย่างเดียว นี่เป็นการทดสอบและอาจถูกนำออกในเวอร์ชันถัดไป</string>
+    <string name="several_bikes_title">จับคู่รถมากกว่าหนึ่งคัน (ทดลอง)</string>
+    <string name="several_bikes_sub">รถสองคันที่ใช้จอแสดงผลแบบเดียวกัน: เลือกใน “รถของฉัน” ว่าจะให้ REau เชื่อมต่อคันไหน</string>
+    <string name="several_bikes">REau เก็บการจับคู่ของรถแต่ละคัน รวมถึงสองคันที่ใช้จอแสดงผลแบบเดียวกัน ในข้อมูลมอเตอร์ไซค์ คุณเลือกคันหนึ่งหรือเพิ่มอีกคันได้ (คันใหม่มีเวลา 30 นาทีในการเชื่อมต่อ) และ REau จะเชื่อมต่อเฉพาะคันที่เลือก แม้มีคันอื่นอยู่ใกล้ หากเปิดการฉายภาพอยู่ การเปลี่ยนจะรอจนคุณปิด เมื่อปิดตัวเลือกนี้ REau จะใช้ Dash และ Pod อย่างละหนึ่งเครื่องเท่านั้น ส่วนการจับคู่อื่นยังคงเก็บไว้ นี่เป็นการทดสอบและอาจถูกนำออกในเวอร์ชันถัดไป</string>
     <string name="trial_video_numbers_title">เลขลำดับวิดีโอต่อเนื่อง (ทดลอง)</string>
     <string name="trial_video_numbers_sub">เมื่อวิดีโอเริ่มใหม่ จะนับต่อจากเดิม เพื่อไม่ให้ภาพแรกหายไป</string>
     <string name="trial_closing_picture_title">ส่งภาพสุดท้ายเร็วขึ้น (ทดลอง)</string>
@@ -353,6 +356,7 @@
     <string name="panel_dash_line">จอกลมพร้อมแผนที่ Android Auto แสดงบนจอนี้</string>
     <string name="panel_pod_line">จอเล็กแสดงลูกศร Android Auto แสดงบนโทรศัพท์ในแนวตั้ง</string>
     <string name="panel_ask_title">มอเตอร์ไซค์ของคุณใช้จอแบบไหน?</string>
+    <string name="panel_ask_other">รถอีกคันใช้จอแบบไหน?</string>
     <string name="panel_ask_sub">เลือกครั้งเดียว เปลี่ยนภายหลังได้ในการตั้งค่า</string>
     <string name="panel_ask_continue_dash">ดำเนินการต่อด้วย Tripper Dash</string>
     <string name="panel_ask_continue_pod">ดำเนินการต่อด้วย Tripper Pod</string>
@@ -1812,7 +1816,6 @@
     <string name="moto_current">รถคันปัจจุบัน</string>
     <string name="moto_new_hint">รถคันใหม่จะแสดงที่นี่เมื่อ REau เชื่อมต่อกับรถคันนั้น</string>
     <string name="moto_mode_later">จอแสดงผลจะเปลี่ยนเมื่อคุณปิดการฉายภาพ</string>
-    <string name="moto_view_only">คันนี้มาจากสำเนา จอแสดงผลไม่เปลี่ยน</string>
     <string name="moto_loose">การเดินทางที่ไม่ระบุรถ</string>
     <string name="moto_loose_none">ไม่มีการเดินทางที่ไม่ระบุรถ</string>
     <string name="moto_loose_all">เลือกทั้งหมด</string>
@@ -1852,7 +1855,22 @@
         <item quantity="other">ลบการเดินทาง %1$d ครั้ง ทั้งของรถทุกคันและที่ได้รับมา พื้นที่ที่ซ่อนไว้ และจุดของ “จอดรถไว้ที่ไหน” ย้อนกลับไม่ได้</item>
     </plurals>
     <string name="moto_still_paired">REau ยังเชื่อมต่อกับรถที่จับคู่ไว้ คือ %1$s หากต้องการใช้คันนี้ ให้เลือก %1$s ลืมจอแสดงผลของคันนั้น แล้วจับคู่คันนี้</string>
+    <string name="moto_add">เพิ่มรถอีกคัน</string>
+    <string name="moto_add_sub">จับคู่โดยไม่ลืมคันที่มีอยู่</string>
+    <string name="moto_add_running">ปิดการฉายภาพก่อนเพื่อเพิ่มอีกคัน</string>
+    <string name="moto_adding">กำลังเพิ่มรถอีกคัน: เปิดสวิตช์กุญแจของรถคันนั้น แล้วเปิดการฉายภาพภายใน 30 นาที REau จะไม่เชื่อมต่อกับคันอื่นจนกว่าคันนี้จะเชื่อมต่อ</string>
+    <string name="moto_adding_short">กำลังเพิ่มรถอีกคัน</string>
+    <string name="moto_add_stop">หยุดเพิ่ม</string>
+    <string name="moto_add_stop_sub">ถ้าหยุด REau จะกลับไปใช้รถคันปัจจุบัน</string>
+    <string name="moto_pair_again">คันนี้ยังไม่ได้จับคู่กับโทรศัพท์นี้ REau เชื่อมต่อกับอีกคัน คือ %1$s หากต้องการใช้คันนี้ ให้เพิ่มอีกครั้งใน “รถของฉัน”</string>
     <string name="moto_trip_change">เปลี่ยนรถของการเดินทางนี้</string>
+    <string name="moto_delete">ลบรถ</string>
+    <string name="moto_delete_running">ปิดการฉายภาพก่อนเพื่อลบรถคันนี้</string>
+    <string name="moto_delete_ask">ลบรถ %1$s ไหม</string>
+    <string name="moto_delete_text">ลบชื่อเล่น ข้อมูลของจอแสดงผล จุดที่จอดรถคันนี้ไว้ และการจับคู่ การเดินทางของรถคันนี้ยังอยู่ โดยไม่ระบุรถ สำเนาการเดินทางเก่าอาจนำรถคันนี้กลับมา ย้อนกลับไม่ได้</string>
+    <string name="moto_delete_failed">ลบรถไม่ได้ ลองอีกครั้ง</string>
+    <string name="moto_delete_later">ยังลบรถไม่เสร็จ REau จะลบต่อให้เสร็จเมื่อปิดหรือเปิดใหม่อีกครั้ง</string>
+    <string name="moto_connects_other">REau เชื่อมต่อกับรถอีกคัน คือ %1$s หากต้องการเชื่อมต่อกับคันนี้ ให้แตะคันนี้ในรถของฉัน</string>
     <plurals name="moto_empty_loose">
         <item quantity="other">มีการเดินทางที่ไม่ระบุรถ %1$d ครั้ง ใน ข้อมูลมอเตอร์ไซค์ ที่ “เปลี่ยนรถ”</item>
     </plurals>

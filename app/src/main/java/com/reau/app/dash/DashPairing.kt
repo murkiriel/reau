@@ -1,5 +1,6 @@
 package com.reau.app.dash
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
@@ -29,6 +30,9 @@ class DashPairing(private val prefs: SharedPreferences) : JoinMemory {
 
     /** A name is kept and cannot be read now (the Keystore): not the same as none. */
     val ssidUnreadable: Boolean get() = prefs.contains(KEY_SSID) && prefs.getString(KEY_SSID, null) == null
+
+    /** The same for the password, which reads as [DEFAULT_PASSWORD] then. */
+    val passwordUnreadable: Boolean get() = prefs.contains(KEY_PASSWORD) && prefs.getString(KEY_PASSWORD, null) == null
 
     /** Kept exactly as typed: a passphrase may begin or end with a space. */
     var password: String
@@ -93,6 +97,29 @@ class DashPairing(private val prefs: SharedPreferences) : JoinMemory {
         remove(KEY_JOINED)
         remove(KEY_JOINED_ALL)
         remove(KEY_JOINED_POINTS)
+    }
+
+    /**
+     * Another dash of the rider's in the place of this one, in one writing: all of it goes, or none. [joined]: the phone joined its Wi-Fi from REau, and [points] are what [joinedPoints] was then. With no [name] there is none,
+     * as after [forget], and the next one is looked for with the panel's own password. What is the phone's stays. False when it did not go to the disk.
+     */
+    @SuppressLint("ApplySharedPref", "UseKtx") // what is written is asked whether it was: the KTX edit does not say
+    fun swap(name: String, password: String = "", joined: Boolean = false, points: List<Int> = emptyList()): Boolean {
+        val approved = if (joined) name else ""
+        val edit = prefs.edit()
+        for ((key, value) in listOf(
+            KEY_SSID to name, KEY_PASSWORD to password, KEY_JOINED to approved, KEY_JOINED_ALL to approved, KEY_JOINED_POINTS to points.joinToString("\n"),
+        )) if (value.isEmpty()) edit.remove(key) else edit.putString(key, value)
+        return edit.commit()
+    }
+
+    /** [name] is no dash of the rider's any more: it is not among the ones joined, whichever is the one remembered. False when that did not go to the disk. */
+    @SuppressLint("ApplySharedPref", "UseKtx") // what is written is asked whether it was: the KTX edit does not say
+    fun unjoin(name: String): Boolean {
+        if (name !in joinedSsids) return true
+        val edit = prefs.edit().putString(KEY_JOINED_ALL, (joinedSsids - name).joinToString("\n"))
+        if (joinedSsid == name) edit.remove(KEY_JOINED).remove(KEY_JOINED_POINTS)
+        return edit.commit()
     }
 
     private fun String?.orDefault(default: String): String = if (isNullOrBlank()) default else this

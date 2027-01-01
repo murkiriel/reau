@@ -150,10 +150,11 @@ class AndroidPodTransportIsWiredTest {
         for (text in said) assertFalse("a line that may say the address: $text", Regex("""address|\bmac\b|\bdevice\b|getRemote|\.name\b""", RegexOption.IGNORE_CASE).containsMatchIn(text))
         val uses = source.lines().filter { ".address" in it && !it.trimStart().startsWith("*") }.map { it.trim() }
         assertEquals(
-            "the address is read seven times: to filter the scan for the pod kept, as the key of a scan result (never said), to keep the one that proved to be the pod, to send a candidate to the end of the line and to say which is being tried, to leave aside the one the rider switched off at its PIN, and to reject a device that is not a pod",
+            "the address is read seven times: to filter the scan for the pod kept, as the key of a scan result (never said; one already paired is passed over by it while another is added), to keep the one that proved to be the pod, to send a candidate to the end of the line and to say which is being tried, to leave aside the one the rider switched off at its PIN, and to reject a device that is not a pod",
             listOf(
                 "store.address?.let { filter.setDeviceAddress(it) }",
                 "val key = device.address",
+                "if (key in PodPassOver.addresses()) return",
                 "store.remember(device.address)",
                 "picker.left(device.address, clockMs())",
                 "picker.failed(device.address, atPin)",
@@ -171,9 +172,9 @@ class AndroidPodTransportIsWiredTest {
             assertFalse("$name writes to the ride log", "RideDiagnostics" in text || "AaLog" in text)
         }
         val readers = podSources.filter { (_, text) -> Regex("""\baddress\b""").containsMatchIn(text.lines().filterNot { it.trimStart().startsWith("*") || it.trimStart().startsWith("/*") || it.trimStart().startsWith("//") }.joinToString("\n")) }.keys.sorted()
-        assertEquals(listOf("AndroidPodTransport.kt", "PodStore.kt"), readers)
+        assertEquals("and the deleting of a motorcycle, which only compares it, to let go of Android's association with that Pod", listOf("AndroidPodTransport.kt", "PodCompanionLeave.kt", "PodStore.kt"), readers)
         val usersOfTheStore = File("src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" && "PodStore" in it.readText() }.map { it.name }.sorted().toList()
-        assertEquals("and the pod mode's sides, which keep the pairing, and the rider's Esquecer o Pod, which drops it (the screen only opens the store), and the app's start, which opens it ahead in the pod mode, and the book of the motorcycles, which tells one Pod from another", listOf("AndroidPodTransport.kt", "BikeShelves.kt", "PodFactsFollow.kt", "PodForget.kt", "PodForgetAction.kt", "PodSides.kt", "PodStore.kt", "REauApp.kt"), usersOfTheStore)
+        assertEquals("and the pod mode's sides, which keep the pairing, and the rider's Esquecer o Pod, which drops it (the screen only opens the store), and the app's start, which opens it ahead in the pod mode, and the book of the motorcycles, which tells one Pod from another, and keeps the pairing of each, and forgets the one of a motorcycle deleted", listOf("AndroidPodTransport.kt", "BikeErase.kt", "BikeLink.kt", "BikeLinks.kt", "BikeShelves.kt", "PodFactsFollow.kt", "PodForget.kt", "PodForgetAction.kt", "PodSides.kt", "PodStore.kt", "REauApp.kt"), usersOfTheStore)
     }
 
     @Test

@@ -26,15 +26,15 @@ class AdvancedGroupTest {
         "trial_video_numbers", "trial_closing_picture", "trial_direct_commands", "trial_second_keyframe", "trial_signal_steps", "trial_route_place", "trial_aa_high_res",
         "trial_test_dash", "trial_no_time",
     )
-    private val hidden = listOf("resume_after_kill", "quiet_reaction", "key_insist") + trials
+    private val hidden = listOf("resume_after_kill", "quiet_reaction", "key_insist", "several_bikes") + trials
 
     @Test
-    fun `the Dev build shows the five keys in the owner's order and then the trials of the dash, and a release shows only two`() {
+    fun `the Dev build shows the six keys in the owner's order and then the trials of the dash, and a release shows only two`() {
         val s = REauSettings()
         assertEquals(
             listOf(
                 "present_as_google_head_unit", "android_auto_vehicle",
-                "resume_after_kill", "quiet_reaction", "key_insist",
+                "resume_after_kill", "quiet_reaction", "key_insist", "several_bikes",
             ) + trials,
             advancedRows(s, {}, debugBuild = true).map { it.tag },
         )
@@ -77,11 +77,11 @@ class AdvancedGroupTest {
 
     @Test
     fun `in the release nothing has the experimental mark, the identity has none, and the Dev build's keep theirs`() {
-        // The titles say "(experimental)" in red ([ExperimentalMark]): the reaction, resume and insisting keys and the dash's trials, never the identity's.
+        // The titles say "(experimental)" in red ([ExperimentalMark]): the reaction, resume and insisting keys, the one of a pairing for each motorcycle and the dash's trials, never the identity's.
         for (folder in folders) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             val red = Regex("""<string name="([a-z_0-9]+)_title">(.*?)</string>""").findAll(xml).filter { ExperimentalMark.marks(it.groupValues[2]) }.map { it.groupValues[1] }.toSet()
-            assertEquals(folder, setOf("resume_after_kill", "quiet_reaction", "key_insist") + trials, red)
+            assertEquals(folder, setOf("resume_after_kill", "quiet_reaction", "key_insist", "several_bikes") + trials, red)
             assertFalse(folder, "google_head_unit" in red)
             assertFalse(folder, ExperimentalMark.marks(string(folder, "google_head_unit_title"), string(folder, "google_head_unit_sub")))
         }
@@ -137,7 +137,7 @@ class AdvancedGroupTest {
         assertEquals(false, prefs.map["present_as_google_head_unit"])
         val keys = setOf(
             "present_as_google_head_unit", "android_auto_vehicle",
-            "resume_after_kill", "quiet_reaction", "key_insist",
+            "resume_after_kill", "quiet_reaction", "key_insist", "several_bikes",
         ) + trials
         assertEquals(keys, Advanced.ALL.toSet())
     }

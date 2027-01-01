@@ -215,6 +215,10 @@ class BikeBookTest {
         com.reau.app.pod.PodStore(KeystoreBackedPrefs(prefs, SoftCipher())).remember(address)
         val lost = KeystoreBackedPrefs(prefs, SoftCipher(2))
         assertTrue(com.reau.app.dash.DashPairing(lost).ssidUnreadable)
+        assertFalse("none was typed", com.reau.app.dash.DashPairing(lost).passwordUnreadable)
+        com.reau.app.dash.DashPairing(KeystoreBackedPrefs(prefs, SoftCipher())).password = "my own one"
+        assertTrue(com.reau.app.dash.DashPairing(lost).passwordUnreadable)
+        assertFalse(com.reau.app.dash.DashPairing(KeystoreBackedPrefs(prefs, SoftCipher())).passwordUnreadable)
         assertTrue(com.reau.app.pod.PodStore(lost).addressUnreadable)
         assertFalse(com.reau.app.dash.DashPairing(FakePrefs()).ssidUnreadable)
         assertFalse(com.reau.app.pod.PodStore(KeystoreBackedPrefs(prefs, SoftCipher())).addressUnreadable)

@@ -327,6 +327,9 @@
     <string name="key_insist_title">계기판이 응답하지 않으면 다시 시도 (실험)</string>
     <string name="key_insist_sub">켤 때 계기판이 조용하면 기다리기만 하지 않고 다시 시도합니다</string>
     <string name="key_insist">켤 때 계기판이 응답하지 않으면 REau는 몇 초 뒤에 다시 시도합니다. 끄면 기다리기만 합니다. 테스트이며 이후 버전에서 없어질 수 있습니다.</string>
+    <string name="several_bikes_title">오토바이 여러 대 페어링 (실험)</string>
+    <string name="several_bikes_sub">같은 종류의 패널을 쓰는 오토바이 두 대: 내 오토바이에서 REau가 연결할 오토바이를 고릅니다</string>
+    <string name="several_bikes">REau는 같은 종류의 패널을 쓰는 두 대를 포함해 오토바이마다 페어링을 보관합니다. 오토바이 정보에서 한 대를 고르거나 다른 오토바이를 추가하면(30분 안에 연결해야 합니다) REau는 다른 오토바이가 가까이 있어도 고른 오토바이에만 연결되며, 프로젝션이 켜져 있으면 끌 때까지 변경을 미룹니다. 이 설정을 끄면 REau는 Dash 하나와 Pod 하나만 사용하고 나머지 페어링은 그대로 보관합니다(이 기능은 테스트이며 이후 버전에서 없어질 수 있습니다).</string>
     <string name="trial_video_numbers_title">연속 영상 번호 (실험)</string>
     <string name="trial_video_numbers_sub">영상이 다시 시작될 때 이전 번호를 이어 가서 첫 화면이 사라지지 않게 합니다</string>
     <string name="trial_closing_picture_title">마지막 화면을 더 일찍 (실험)</string>
@@ -357,6 +360,7 @@
     <string name="panel_dash_line">지도가 나오는 둥근 패널. Android Auto가 패널에 표시됩니다.</string>
     <string name="panel_pod_line">화살표를 보여 주는 작은 디스플레이. Android Auto가 휴대전화에 세로로 표시됩니다.</string>
     <string name="panel_ask_title">오토바이에 어떤 패널이 있나요?</string>
+    <string name="panel_ask_other">다른 오토바이에는 어떤 패널이 있나요?</string>
     <string name="panel_ask_sub">한 번만 선택하세요. 나중에 설정에서 바꿀 수 있습니다.</string>
     <string name="panel_ask_continue_dash">Tripper Dash로 계속</string>
     <string name="panel_ask_continue_pod">Tripper Pod으로 계속</string>
@@ -1831,7 +1835,6 @@
     <string name="moto_current">현재 오토바이</string>
     <string name="moto_new_hint">새 오토바이는 REau가 연결되면 여기에 표시됩니다.</string>
     <string name="moto_mode_later">패널은 프로젝션을 끄면 바뀝니다.</string>
-    <string name="moto_view_only">사본에서 가져온 오토바이입니다. 패널은 바뀌지 않습니다.</string>
     <string name="moto_loose">오토바이가 지정되지 않은 주행</string>
     <string name="moto_loose_none">오토바이가 지정되지 않은 주행이 없습니다</string>
     <string name="moto_loose_all">모두 선택</string>
@@ -1871,7 +1874,22 @@
         <item quantity="other">모든 오토바이의 주행과 받은 주행 %1$d개, 숨긴 구역, “주차한 곳”의 위치를 삭제합니다. 되돌릴 수 없습니다.</item>
     </plurals>
     <string name="moto_still_paired">REau는 아직 페어링된 오토바이(%1$s)에 연결됩니다. 이 오토바이를 쓰려면 %1$s 항목을 선택해 그 패널을 삭제한 뒤 이 오토바이를 페어링하세요.</string>
+    <string name="moto_add">다른 오토바이 추가</string>
+    <string name="moto_add_sub">이미 있는 오토바이를 삭제하지 않고 페어링합니다</string>
+    <string name="moto_add_running">다른 오토바이를 추가하려면 프로젝션을 끄세요</string>
+    <string name="moto_adding">다른 오토바이를 추가하는 중입니다. 30분 안에 그 오토바이의 시동 키를 켜고 프로젝션을 켜세요. 연결될 때까지 REau는 다른 오토바이에 연결되지 않습니다.</string>
+    <string name="moto_adding_short">다른 오토바이 추가 중</string>
+    <string name="moto_add_stop">추가 중지</string>
+    <string name="moto_add_stop_sub">중지하면 REau가 현재 오토바이로 돌아갑니다</string>
+    <string name="moto_pair_again">이 오토바이는 이 휴대전화와 페어링되어 있지 않으며, REau는 %1$s에 연결됩니다. 이 오토바이를 쓰려면 내 오토바이에서 다시 추가하세요.</string>
     <string name="moto_trip_change">이 주행의 오토바이 바꾸기</string>
+    <string name="moto_delete">오토바이 삭제</string>
+    <string name="moto_delete_running">이 오토바이를 삭제하려면 프로젝션을 끄세요</string>
+    <string name="moto_delete_ask">%1$s 오토바이를 삭제할까요?</string>
+    <string name="moto_delete_text">별명, 패널 데이터, 주차한 위치, 페어링을 삭제합니다. 이 오토바이의 주행 기록은 오토바이가 지정되지 않은 채로 그대로 남습니다. 주행 기록의 예전 사본이 이 오토바이를 다시 가져올 수 있습니다. 되돌릴 수 없습니다.</string>
+    <string name="moto_delete_failed">오토바이를 삭제하지 못했습니다. 다시 시도하세요.</string>
+    <string name="moto_delete_later">오토바이가 아직 완전히 삭제되지 않았습니다. REau를 끄거나 다시 열면 삭제를 마칩니다.</string>
+    <string name="moto_connects_other">REau는 다른 오토바이 %1$s에 연결됩니다. 이 오토바이에 연결하려면 내 오토바이에서 이 오토바이를 누르세요.</string>
     <plurals name="moto_empty_loose">
         <item quantity="other">오토바이가 지정되지 않은 주행 %1$d개가 오토바이 정보의 “오토바이 바꾸기”에 있습니다.</item>
     </plurals>

@@ -344,6 +344,7 @@ class SettingsStore(
             resumeAfterKill = prefs.getBoolean(KEY_RESUME_AFTER_KILL, defaults.resumeAfterKill),
             quietReaction = prefs.getBoolean(KEY_QUIET_REACTION, defaults.quietReaction),
             keyInsist = prefs.getBoolean(Advanced.KEY_INSIST, defaults.keyInsist),
+            severalBikes = prefs.getBoolean(Advanced.SEVERAL_BIKES, defaults.severalBikes),
             googleHeadUnit = prefs.getBoolean(KEY_GOOGLE_HEAD_UNIT, defaults.googleHeadUnit),
             aaVehicle = enumOr(prefs.getString(KEY_AA_VEHICLE, null), defaults.aaVehicle),
             tripperPod = prefs.getBoolean(KEY_TRIPPER_POD, defaults.tripperPod),
@@ -509,6 +510,7 @@ class SettingsStore(
             putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
             putBoolean(KEY_QUIET_REACTION, s.quietReaction)
             putBoolean(Advanced.KEY_INSIST, s.keyInsist)
+            putBoolean(Advanced.SEVERAL_BIKES, s.severalBikes)
             remove(OLD_KEY_QUIET_REACTION)
             DashTrial.entries.forEach { putBoolean(it.key, it in s.dashTrials.on) }
             remove(OLD_KEY_PICTURE_SOONER)

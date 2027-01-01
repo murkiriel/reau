@@ -340,6 +340,10 @@ class DashReadingsStore(private val prefs: SharedPreferences) {
     /** What the motorcycle [bike] said goes, and no other's. */
     fun clear(bike: Int? = null) = prefs.edit { prefs.all.keys.filter { codeOf(it, bike) != null }.forEach(::remove) }
 
+    /** [clear], told whether it went to the disk. */
+    @SuppressLint("ApplySharedPref", "UseKtx") // the KTX edit does not say whether it was written
+    fun erase(bike: Int): Boolean = prefs.edit().also { edit -> prefs.all.keys.filter { codeOf(it, bike) != null }.forEach(edit::remove) }.commit()
+
     /** Hands what the motorcycle [from] said to [into], in one writing, the newest of each code; for two that turn out to be one. False when it could not be written. */
     @SuppressLint("UseKtx") // the KTX edit does not say whether it was written
     fun join(from: Int, into: Int): Boolean {

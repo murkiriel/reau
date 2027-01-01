@@ -92,7 +92,9 @@ internal object PanelAsk {
         val before = store.load()
         store.save(PanelChoice.withType(before, type))
         PanelQuestionStore.open(context).answered()
-        before.changesTo(store.load()).forEach { RideDiagnostics.log("ui", "setting $it") }
+        val now = store.load()
+        before.changesTo(now).forEach { RideDiagnostics.log("ui", "setting $it") }
+        com.reau.app.bikes.BikeWatch.panelChosen(context, before, now)
         val ligar = ligarWaits
         ligarWaits = false
         RideDiagnostics.log("ui", "the rider chose the panel's type in the question ${if (ligar) "of the first Ligar" else "after the terms"}: $type")

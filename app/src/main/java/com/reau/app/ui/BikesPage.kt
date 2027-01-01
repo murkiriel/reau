@@ -45,6 +45,7 @@ internal class BikesActions(
     val onRename: (BikeShown) -> Unit = {},
     /** The trips of no motorcycle. */
     val onLoose: () -> Unit = {},
+    val add: BikeAdd? = null,
 )
 
 /** "Minhas motos": each one with its pencil, the current one marked, and, only when there are such ([loose] of them), the trips of none at the end. */
@@ -63,6 +64,7 @@ internal fun BikesPage(bikes: BikesShown, loose: Int, actions: BikesActions) {
                     stringResource(R.string.moto_new_hint), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                actions.add?.let { BikeAddRow(it) }
                 if (loose > 0) {
                     SettingsGroup(null, null, listOf({
                         NavRow(

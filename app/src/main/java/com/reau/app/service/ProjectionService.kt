@@ -401,10 +401,11 @@ class ProjectionService : Service() {
     // Whether the rider has been told, for this episode, that another app holds the dash's port (TakenNotice); the worker reads and writes it.
     private val taken = com.reau.app.dash.TakenNotice()
 
-    // The sides of the kind last switched on, built at that start; only the worker reads and writes these three.
+    // The sides of the kind last switched on, built at that start, and the count of the changes of pairing at it ([com.reau.app.bikes.BikeLinks.changes]); only the worker reads and writes these.
     private var sides: ProjectionSides? = null
     private var sidesForCard = false
     private var sidesForPod = false
+    private var sidesForSwap = 0
     @Volatile private var sidesBuilt = 0
 
     /** Why the sides of this start could not be built, until [Ports.prepare] tells it; the worker only. */
@@ -865,8 +866,11 @@ class ProjectionService : Service() {
         if (marks || builds) awaitEarlierRelease()
         // The rider's Ligar leaves its mark here, on the worker, after any stop still being carried out (whose release erases the mark): a resume keeps the one it has.
         if (marks) sidesFor?.let { card -> runCatching { resumeBook.begin(System.currentTimeMillis(), card = card) } }
-        if (builds) sidesFor?.let { card -> buildSides(card, pod) }
-        controller.submit(event)
+        // A motorcycle chosen with the projection on has its turn now, and from here the pairing in use stays as it is until this projection stops.
+        com.reau.app.bikes.BikeLinks.of(this).ligar(builds, goesOn = !fresh) {
+            if (builds) sidesFor?.let { card -> buildSides(card, pod) }
+            controller.submit(event)
+        }
         if (event == ProjectionEvent.Stop && stopTappedAtMs != 0L) {
             log("projection: the stop was carried out ${SystemClock.elapsedRealtime() - stopTappedAtMs} ms after Desligar was tapped")
             stopTappedAtMs = 0L
@@ -904,7 +908,9 @@ class ProjectionService : Service() {
      * kind are let go first; whatever they report afterwards no longer reaches the machine.
      */
     private fun sidesOfKind(card: Boolean, pod: Boolean) {
-        if (sides != null && sidesForCard == card && sidesForPod == pod) return
+        // Sides that were another motorcycle's know its access point, or whether its Pod took the PIN: they are made again.
+        val swaps = com.reau.app.bikes.BikeLinks.changes.value
+        if (sides?.takeIf { sidesForSwap == swaps } != null && sidesForCard == card && sidesForPod == pod) return
         sides?.let { old -> runCatching { old.release() }.onFailure { log("projection: releasing the sides failed: ${com.reau.app.util.FailureText.of(it)}") } }
         sides = null // a factory that throws must not leave the sides just released in place
         val built = ++sidesBuilt
@@ -923,6 +929,7 @@ class ProjectionService : Service() {
         }
         sides = SidesChoice.factory(card, pod, sidesFactory, cardSidesFactory, podSidesFactory)(this, report)
         sides?.watchProjection { controller.state }
+        sidesForSwap = swaps
         sidesForCard = card
         sidesForPod = pod
     }
@@ -1306,17 +1313,7 @@ class ProjectionService : Service() {
     }
 
     /** Runs [action] on the worker once, [delayMs] from now; returns what calls it off (nothing, once the worker is gone). */
-    private fun scheduleOnWorker(delayMs: Long, action: () -> Unit): () -> Unit {
-        if (worker.isShutdown) return {}
-        // A shutdown that comes between the check and the call must not cut the notices that follow in tellTheRider.
-        val pending = try {
-            worker.schedule(action, delayMs, TimeUnit.MILLISECONDS)
-        } catch (e: java.util.concurrent.RejectedExecutionException) {
-            log("projection: the worker is gone, a timer was not set (${e.javaClass.simpleName})")
-            return {}
-        }
-        return { pending.cancel(false) }
-    }
+    private fun scheduleOnWorker(delayMs: Long, action: () -> Unit): () -> Unit = timerOn(worker, delayMs, action, ::log)
 
     /**
      * The notices a change of state asks for ([StateAlerts]): the phone's Wi-Fi being off is shown in the alert channel with a button to Android's Wi-Fi
@@ -1392,4 +1389,17 @@ class ProjectionService : Service() {
     private fun releaseProjectionLock() {
         if (ProjectionLock.shared.release(lockOwner)) log(ProjectionLock.RELEASED_LINE)
     }
+}
+
+/** Has [worker] do [action] in [delayMs], and gives what calls it off. With the worker gone there is no timer, and [log] says so if it went just then. */
+private fun timerOn(worker: ScheduledExecutorService, delayMs: Long, action: () -> Unit, log: (String) -> Unit): () -> Unit {
+    if (worker.isShutdown) return {}
+    // A shutdown that comes between the check and the call must not cut the notices that follow in tellTheRider.
+    val pending = try {
+        worker.schedule(action, delayMs, TimeUnit.MILLISECONDS)
+    } catch (e: RejectedExecutionException) {
+        log("projection: the worker is gone, a timer was not set (${e.javaClass.simpleName})")
+        return {}
+    }
+    return { pending.cancel(false) }
 }

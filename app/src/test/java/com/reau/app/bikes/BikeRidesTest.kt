@@ -56,4 +56,31 @@ class BikeRidesTest {
         assertNull("but not yet current", book.current)
         assertEquals(listOf(1), found)
     }
+
+    @Test
+    fun `a Pod with no serial is told to who waits for one, and a failure there hides no motorcycle`() {
+        book.connectedPod("ZQ7K4XW9P", testAddress(), 7)
+        var told = 0
+        val heard = BikeRides(book, BikeSources({ "" }, { address }, { 7 }, {}, {}, podCame = {
+            told++
+            error("the pairings cannot be opened")
+        }))
+        heard.see(BikeSight(pod = true))
+        assertEquals(1, heard.live)
+        heard.see(BikeSight(pod = true, serial = "ZQ7K4XW9P"))
+        assertEquals("its serial says which it is", 1, told)
+    }
+
+    @Test
+    fun `a Pod that comes again with no serial while it was being deleted is the rider's again`() {
+        val (gone, other) = listOf(testAddress() to "ZQ7K4XW9P", testAddress(9) to "ZQ7K4XW9Q").map { (at, serial) -> book.connectedPod(serial, at, 7)!!.number }
+        val rides = BikeRides(book, BikeSources({ "" }, { address }, { 7 }, {}, {}))
+        book.leaving = other
+        rides.see(BikeSight(pod = true))
+        assertEquals("another one does not stop it", other, book.leaving)
+        book.leaving = gone
+        rides.see(BikeSight())
+        rides.see(BikeSight(pod = true))
+        assertEquals(null, book.leaving)
+    }
 }

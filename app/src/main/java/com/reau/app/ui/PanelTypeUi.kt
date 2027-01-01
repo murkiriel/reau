@@ -155,9 +155,11 @@ private fun PanelTile(type: PanelType, chosen: Boolean, enabled: Boolean, modifi
  * The question of the panel's type (the owner's decisions of 11/12 and 17/12/2026: right after the terms of a clean install, and at a Ligar while it is still missing), full screen: "Which panel does your motorcycle have?", a card with the drawing, the name and a line for
  * each of the two, the Tripper Dash chosen at first, and the gold button that continues with the chosen one ([onChoose]). Back leaves it ([onDismiss]): nothing is turned on and the question
  * stays for the next opening or Ligar; once answered it never comes back (it can be changed in the settings).
+ *
+ * [other]: of a motorcycle that is being added ([bikeAdd]), at each one. It asks about that one, and says nothing of a choice made once.
  */
 @Composable
-internal fun PanelChoiceDialog(onChoose: (PanelType) -> Unit, asScreen: Boolean = false, onDismiss: () -> Unit) {
+internal fun PanelChoiceDialog(onChoose: (PanelType) -> Unit, asScreen: Boolean = false, other: Boolean = false, onDismiss: () -> Unit) {
     var picked by rememberSaveable { mutableStateOf(PanelType.DASH.name) }
     val type = PanelType.valueOf(picked)
     // [asScreen]: the question of the opening is the screen's own content (no window, no entrance animation of one, and the main screen not drawn); back leaves it as the window's does.
@@ -169,11 +171,14 @@ internal fun PanelChoiceDialog(onChoose: (PanelType) -> Unit, asScreen: Boolean 
             Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 16.dp, vertical = 24.dp)) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(
-                        stringResource(R.string.panel_ask_title), style = MaterialTheme.typography.headlineMedium,
+                        stringResource(if (other) R.string.panel_ask_other else R.string.panel_ask_title), style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.padding(top = 8.dp).testTag("panel_choice_title"),
                     )
-                    Text(stringResource(R.string.panel_ask_sub), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!other) Text(
+                        stringResource(R.string.panel_ask_sub), style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Spacer(Modifier.size(4.dp))
                     for (option in PanelType.entries) PanelCard(option, option == type) { picked = option.name }
                 }

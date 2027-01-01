@@ -21,7 +21,7 @@ import androidx.core.content.edit
  * ([PackageManager.FEATURE_COMPANION_DEVICE_SETUP]) there is nothing to read.
  */
 internal object PodCompanionCheck {
-    private fun manager(context: Context): CompanionDeviceManager? =
+    internal fun manager(context: Context): CompanionDeviceManager? =
         if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)) {
             context.getSystemService(CompanionDeviceManager::class.java)
         } else {

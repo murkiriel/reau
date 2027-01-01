@@ -333,6 +333,9 @@
     <string name="key_insist_title">Insistere quando il cruscotto non risponde (sperimentale)</string>
     <string name="key_insist_sub">Se il cruscotto tace all\'accensione, riprova invece di limitarsi ad aspettare</string>
     <string name="key_insist">Quando il cruscotto non risponde all\'accensione, REau riprova dopo alcuni secondi. Disattivato, aspetta e basta. Questa è una prova e può essere tolta in una versione successiva.</string>
+    <string name="several_bikes_title">Abbinare più di una moto (sperimentale)</string>
+    <string name="several_bikes_sub">Due moto con lo stesso tipo di pannello: in Le mie moto scegli a quale si connette REau</string>
+    <string name="several_bikes">REau conserva l\'abbinamento di ogni moto, anche di due con lo stesso tipo di pannello. In Dati della moto ne scegli una o ne aggiungi un\'altra (ha 30 minuti per connettersi), e REau si connette solo a quella scelta, anche con un\'altra vicina; con la proiezione attiva, il cambio aspetta che tu la disattivi. Disattivato, REau usa solo un Dash e un Pod, e gli altri abbinamenti restano salvati; questa è una prova e può essere tolta in una versione successiva.</string>
     <string name="trial_video_numbers_title">Numerazione continua del video (sperimentale)</string>
     <string name="trial_video_numbers_sub">Quando il video riparte, il conteggio prosegue da dove era, per non perdere la prima immagine</string>
     <string name="trial_closing_picture_title">Ultima immagine prima (sperimentale)</string>
@@ -363,6 +366,7 @@
     <string name="panel_dash_line">Pannello tondo con una mappa. Android Auto appare sul pannello.</string>
     <string name="panel_pod_line">Piccolo display con le frecce. Android Auto appare sul telefono, in verticale.</string>
     <string name="panel_ask_title">Che pannello ha la tua moto?</string>
+    <string name="panel_ask_other">Che pannello ha l\'altra moto?</string>
     <string name="panel_ask_sub">Scegli una volta. Puoi cambiarlo dopo nelle Impostazioni.</string>
     <string name="panel_ask_continue_dash">Continua con il Tripper Dash</string>
     <string name="panel_ask_continue_pod">Continua con il Tripper Pod</string>
@@ -1855,7 +1859,6 @@
     <string name="moto_current">Moto attuale</string>
     <string name="moto_new_hint">Una moto nuova compare qui quando REau si connette a essa.</string>
     <string name="moto_mode_later">Il pannello cambia quando disattivi la proiezione.</string>
-    <string name="moto_view_only">Questa viene da una copia. Il pannello non cambia.</string>
     <string name="moto_loose">Tragitti senza moto</string>
     <string name="moto_loose_none">Nessun tragitto senza moto</string>
     <string name="moto_loose_all">Seleziona tutti</string>
@@ -1911,7 +1914,22 @@
         <item quantity="other">Elimina %1$d tragitti, di tutte le moto e ricevuti, le zone nascoste e i punti di “Dove ho parcheggiato”. L\'operazione non si può annullare.</item>
     </plurals>
     <string name="moto_still_paired">REau si connette ancora alla moto associata, %1$s. Per usare questa, scegli %1$s, dimentica il suo pannello e poi associa questa.</string>
+    <string name="moto_add">Aggiungi un\'altra moto</string>
+    <string name="moto_add_sub">Si abbina senza dimenticare quelle che hai già</string>
+    <string name="moto_add_running">Disattiva la proiezione per aggiungerne un\'altra</string>
+    <string name="moto_adding">Aggiunta di un\'altra moto: con il suo quadro acceso, attiva la proiezione entro 30 minuti. Finché non si connette, REau non si connette alle altre.</string>
+    <string name="moto_adding_short">Aggiunta di un\'altra moto</string>
+    <string name="moto_add_stop">Interrompi l\'aggiunta</string>
+    <string name="moto_add_stop_sub">Se interrompi, REau torna alla moto attuale</string>
+    <string name="moto_pair_again">Questa moto non è abbinata a questo telefono: REau si connette all\'altra, %1$s. Per usare questa, aggiungila di nuovo in Le mie moto.</string>
     <string name="moto_trip_change">Cambia la moto di questo tragitto</string>
+    <string name="moto_delete">Elimina moto</string>
+    <string name="moto_delete_running">Disattiva la proiezione per eliminare questa moto</string>
+    <string name="moto_delete_ask">Eliminare la moto %1$s?</string>
+    <string name="moto_delete_text">Vengono eliminati il soprannome, i dati del pannello, il luogo dove era parcheggiata e l\'abbinamento. I suoi tragitti restano salvati, senza moto. Una vecchia copia dei tragitti può riportare la moto. L\'operazione non si può annullare.</string>
+    <string name="moto_delete_failed">Impossibile eliminare la moto. Riprova.</string>
+    <string name="moto_delete_later">La moto non è ancora eliminata del tutto. REau finisce quando viene spento o riaperto.</string>
+    <string name="moto_connects_other">REau si connette all\'altra moto, %1$s. Per connettersi a questa, toccala in Le mie moto.</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">C\'è %1$d tragitto senza moto in Dati della moto, in “Cambia moto”.</item>
         <item quantity="many">Ci sono %1$d di tragitti senza moto in Dati della moto, in “Cambia moto”.</item>

@@ -175,6 +175,7 @@ class AndroidPodTransport(
         val now = clockMs()
         val device = result.device
         val key = device.address
+        if (key in PodPassOver.addresses()) return
         val firstOther = picker.offer(key, result.scanRecord?.deviceName, device, now)
         observer?.onOthersSeen(picker.othersSeen)
         if (firstOther) handler.postDelayed({ settle(clockMs()) }, PodGatt.OTHERS_GRACE_MS)

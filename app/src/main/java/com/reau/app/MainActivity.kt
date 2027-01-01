@@ -25,6 +25,8 @@ import com.reau.app.aa.AndroidAuto
 import com.reau.app.card.CardName
 import com.reau.app.dash.DashName
 import com.reau.app.dash.DashPairing
+import com.reau.app.bikes.BikeLinks
+import com.reau.app.bikes.forgets
 import com.reau.app.dash.DashWifiManager
 import com.reau.app.dash.DashWifiSuggestions
 import com.reau.app.data.DetailedLog
@@ -399,7 +401,8 @@ class MainActivity : ComponentActivity() {
             val watch = pairingStore.watch { runOnUiThread { pairingChanged() } }
             onDispose { watch.close() }
         }
-        com.reau.app.ui.BatteryWatch.Follow(this) { battery = it }
+        // Another motorcycle's pairing is in use, or none for the one being added: what is on the screen looks for the dash again, as after it was forgotten.
+        com.reau.app.ui.FollowBikeSwaps { dashSearch.again() }; com.reau.app.ui.BatteryWatch.Follow(this) { battery = it }
         // The server is switched on by hand, so Android Auto's settings open by themselves, once for each projection.
         var aaSettingsOpened by remember(startedAt) { mutableStateOf(false) }
         androidx.compose.runtime.LaunchedEffect(projection.androidAuto, startedAt, onScreen, androidAutoVersion) {
@@ -472,7 +475,8 @@ class MainActivity : ComponentActivity() {
             if (ProjectionService.projection.value.phase == Phase.STOPPED) {
                 forgotten(setPairing, forgetDash(this, pairingStore))
             } else {
-                ProjectionService.stop(this)
+                // A motorcycle chosen meanwhile waits for the forgetting: it is this one's dash that goes.
+                BikeLinks.of(this).holdForForget(); ProjectionService.stop(this)
                 // The app's own scope, not the screen's: the rider confirmed, and turning the phone or leaving the app during the
                 // wait must not cancel the forgetting (the projection would be off and the dash still paired).
                 val app = applicationContext
@@ -867,7 +871,7 @@ class MainActivity : ComponentActivity() {
             if (SidesChoice.podModeOf(this)) return@thread
             // Opened here, not on the main thread: it reads the keystore-backed preferences.
             val pairing = DashPairing.open(this)
-            DashName.Learner({ pairing.ssid }, { pairing.ssidPrefix }, wifi::findDashSsid, { pairing.ssid = it }).learn()?.let {
+            DashName.Learner({ pairing.ssid }, { pairing.ssidPrefix }, wifi::findDashSsid, { BikeLinks.of(this).learned(pairing, it) }).learn()?.let {
                 RideDiagnostics.log("wifi", "the dash's whole name found by the search on screen")
                 DashWifiSuggestions.sync(this)
                 runOnUiThread { pairingVersion++ }
@@ -957,6 +961,7 @@ private fun copyAddress(context: android.content.Context, url: String) {
 /** The rider forgot the dash: the pairing goes, and the bike Wi-Fi suggestion with it (off the main thread). */
 private fun forgetDash(context: android.content.Context, pairingStore: DashPairing): DashPairing {
     RideDiagnostics.log("ui", "the rider forgot the dash")
+    BikeLinks.of(context).forgets(com.reau.app.settings.PanelType.DASH)
     val name = pairingStore.ssid
     pairingStore.forget()
     // What that dash said (its identity among it) goes too, that motorcycle's alone: it is not the next dash's.

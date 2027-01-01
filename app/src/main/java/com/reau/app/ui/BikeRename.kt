@@ -1,7 +1,12 @@
 package com.reau.app.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -31,9 +36,9 @@ import com.reau.app.ui.theme.REauTheme
 @Composable
 internal fun DialogTheme(content: @Composable () -> Unit) = REauTheme(dark = LocalREauNight.current, content = content)
 
-/** Asks the nickname of [bike]; an empty one takes it away. */
+/** Asks the nickname of [bike]; an empty one takes it away. Under it, the button that deletes the motorcycle: what [onDelete] does first is to ask. With the projection on ([canDelete] false) it says to turn that off. */
 @Composable
-internal fun BikeRenameDialog(bike: BikeShown, onCancel: () -> Unit, onSave: (String) -> Unit) {
+internal fun BikeRenameDialog(bike: BikeShown, canDelete: Boolean, onDelete: () -> Unit, onCancel: () -> Unit, onSave: (String) -> Unit) {
     DialogTheme {
         var typed by rememberSaveable(bike.number) { mutableStateOf(bike.nickname) }
         val colors = MaterialTheme.colorScheme
@@ -42,10 +47,13 @@ internal fun BikeRenameDialog(bike: BikeShown, onCancel: () -> Unit, onSave: (St
             modifier = Modifier.countsAsTouch(),
             title = { Text(stringResource(R.string.moto_rename_title), style = MaterialTheme.typography.titleLarge) },
             text = {
-                OutlinedTextField(
-                    typed, { typed = it.take(NICKNAME_MOST) }, Modifier.testTag("moto_nickname"), singleLine = true,
-                    label = { Text(stringResource(R.string.moto_nickname)) },
-                )
+                Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        typed, { typed = it.take(NICKNAME_MOST) }, Modifier.fillMaxWidth().testTag("moto_nickname"), singleLine = true,
+                        label = { Text(stringResource(R.string.moto_nickname)) },
+                    )
+                    BikeDeleteButton(canDelete, onDelete)
+                }
             },
             confirmButton = {
                 Button({ onSave(typed) }, Modifier.heightIn(min = REauSpace.touch).testTag("moto_nickname_save"), shape = MaterialTheme.shapes.small) {
