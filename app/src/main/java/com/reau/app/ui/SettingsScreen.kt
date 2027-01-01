@@ -96,6 +96,7 @@ fun SettingsScreen(
                                 SettingsSection.SCREEN_KEEP -> ScreenKeepGroup(settings, change)
                                 SettingsSection.LANGUAGE -> LanguageGroup(actions.onLanguage)
                                 SettingsSection.MAP -> MapGroup(settings, change)
+                                SettingsSection.HOME -> HomeGroup(settings, change)
                                 SettingsSection.ON_DASH -> OnDashGroup(settings, change, pod)
                                 SettingsSection.JOYSTICK -> JoystickGroup(settings, change, onOpenJoystick)
                                 SettingsSection.VOICE -> VoiceGroup(settings, change)

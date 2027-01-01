@@ -406,6 +406,7 @@ class SettingsStore(
             noTimeTrial = prefs.getString(Advanced.NO_TIME, null).let { stored -> NoTimeTrial.entries.find { it.key == stored } ?: NoTimeTrial.AS_NOW },
             tripHistory = prefs.getBoolean(KEY_TRIP_HISTORY, defaults.tripHistory),
             tripHistoryAnswered = prefs.getBoolean(KEY_TRIP_HISTORY_ANSWERED, defaults.tripHistoryAnswered),
+            parkedPlace = prefs.getBoolean(KEY_PARKED_PLACE, defaults.parkedPlace),
         ).sanitized(debugBuild)
     }
 
@@ -515,6 +516,7 @@ class SettingsStore(
             putString(Advanced.NO_TIME, s.noTimeTrial.key)
             putBoolean(KEY_TRIP_HISTORY, s.tripHistory)
             putBoolean(KEY_TRIP_HISTORY_ANSWERED, s.tripHistoryAnswered)
+            putBoolean(KEY_PARKED_PLACE, s.parkedPlace)
             putBoolean(KEY_GOOGLE_HEAD_UNIT, s.googleHeadUnit)
             putString(KEY_AA_VEHICLE, s.aaVehicle.name)
             putBoolean(KEY_TRIPPER_POD, s.tripperPod)
@@ -705,6 +707,7 @@ class SettingsStore(
         private const val OLD_KEY_BAR_MAP = "barMapOn"
         private const val OLD_KEY_BAR_MAP_FIRST = "bar_map"
         private const val KEY_DASH_WEATHER = "dash_weather"
+        private const val KEY_PARKED_PLACE = "parked_place"
         private const val KEY_INFO_RING = "info_ring"
         private const val KEY_INFO_RING_DATA = "info_ring_data"
         private const val KEY_RING_CARDS = "info_ring_cards_20261112"

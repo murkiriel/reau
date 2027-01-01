@@ -352,7 +352,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Libraries and fonts</string>
     <string name="permissions_ask_all_note">Asks at once for the permissions Android prompts for; battery has its own button on its row. If Android doesn’t show the request (you declined before), use \"Open REau’s permissions in Android\".</string>
-    <string name="use_location">On by default, for the sun theme, the wallpaper and the weather, but it only works with Android’s location permission. Your position is rounded to about 11 km, leaves the phone only for the weather service, never goes to the log and is forgotten when this is off. With \"Record trips\" on (it comes off), REau also keeps your exact path, on this phone only.</string>
+    <string name="use_location">On by default, for the sun theme, the wallpaper and the weather, but it only works with Android’s location permission. Your position is rounded to about 11 km, leaves the phone only for the weather service, never goes to the log and is forgotten when this is off. With \"Record trips\" on, REau also keeps your exact path, on this phone only.</string>
     <string name="log_keep_days">Automatically deletes the log and recordings older than the chosen time (applies right away when you choose, and again when you open the app and with each new file). Past %1$d MB, the oldest logs go first whatever you choose; recordings have their own ceiling, %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d day</item>
@@ -1091,6 +1091,10 @@
     <string name="trips_switch_sub_off">Off: nothing new is recorded. The ones already saved stay here</string>
     <string name="trips_switch_info">When the dash or the Pod connects, REau keeps your path from where you set off, with times, speed and altitude, by the phone’s GPS, which may use more battery. If the connection drops, it records until a stop of more than 5 minutes; with the Pod on its clock (no route), while REau is on, even if you leave in another vehicle. It stays on this phone until you delete it, uninstall REau or change phones, and only leaves if you share, save or tap “Where I parked”: nothing goes to the internet, the log or Android’s backup.</string>
     <string name="trips_parked">Where I parked</string>
+    <string name="group_home">Home screen</string>
+    <string name="parked_switch_sub">Where the bike is, how far and which way</string>
+    <string name="parked_switch_needs">Shows only with “Record trips” on</string>
+    <string name="parked_switch_info">On by default. With “Record trips” also on, REau keeps the place where the bike was left and shows it on the home screen. Turn this off and the card goes, and the place kept is erased; your trips stay as they are.</string>
     <string name="trips_parked_no_app">No map app on this phone</string>
     <string name="parked_auto">Updating by itself</string>
     <string name="parked_looking">Looking for the GPS…</string>

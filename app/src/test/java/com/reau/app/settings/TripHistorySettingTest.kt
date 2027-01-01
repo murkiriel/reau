@@ -56,6 +56,25 @@ class TripHistorySettingTest {
     }
 
     @Test
+    fun `where the bike was left has a switch of its own, on from the factory, which counts only with the trips recorded`() {
+        for (debug in listOf(true, false)) {
+            assertTrue(REauSettings.defaultsOf(debug).parkedPlace)
+            assertTrue("whoever updates has it on", SettingsStore(used("trip_history" to true), debugBuild = debug).load().keepsParked)
+            for (wanted in listOf(true, false)) {
+                val prefs = KeystoreBackedPrefsTest.FakePrefs()
+                SettingsStore(prefs, debugBuild = debug).save(on.copy(parkedPlace = wanted))
+                assertEquals(wanted, prefs.map["parked_place"])
+                val loaded = SettingsStore(prefs, debugBuild = debug).load()
+                assertEquals(wanted, loaded.parkedPlace)
+                assertEquals(wanted, loaded.keepsParked)
+                assertTrue("the trips are recorded all the same", loaded.recordsTrips)
+            }
+        }
+        assertFalse("not before the answer", REauSettings().keepsParked)
+        assertFalse(on.copy(tripHistory = false).keepsParked)
+    }
+
+    @Test
     fun `whoever turned it on before the notice has answered it`() {
         val loaded = SettingsStore(used("trip_history" to true)).load()
         assertTrue(loaded.recordsTrips)

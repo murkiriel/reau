@@ -116,7 +116,7 @@ internal object TripWatch {
 
     /** The settings are now [now]: at the app's start and at each change of them. On the main thread. */
     fun follow(context: Context, now: REauSettings) {
-        val was = settings.recordsTrips
+        val was = settings.keepsParked
         settings = now
         val app = context.applicationContext
         // Once, at the first news of the settings: the choice of an earlier version goes, whether the trips are on or not.
@@ -124,8 +124,8 @@ internal object TripWatch {
         val all = runs ?: TripRuns(ProjectionService.projection, ProjectionService.startedAt, scope) { open(app) }
         runs = all
         all.follow(now)
-        // With the switch off REau no longer knows where the bike is, also when nothing was being recorded.
-        if (was && !now.recordsTrips) scope.launch { change(app) { it.parked.forget() } }
+        // With the trips off, or "Onde estacionei" off, REau no longer knows where the bike is, also when nothing was being recorded.
+        if (was && !now.keepsParked) scope.launch { change(app) { it.parked.forget() } }
     }
 
     /**

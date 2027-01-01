@@ -33,6 +33,7 @@ internal enum class SettingsSection(val serves: Serves) {
     SCREEN_KEEP(Serves.DASH),
     LANGUAGE(Serves.BOTH),
     MAP(Serves.BOTH),
+    HOME(Serves.BOTH),
     ON_DASH(Serves.BOTH),
     JOYSTICK(Serves.DASH),
     VOICE(Serves.POD),

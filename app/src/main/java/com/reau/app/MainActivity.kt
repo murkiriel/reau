@@ -532,7 +532,7 @@ class MainActivity : ComponentActivity() {
             wifiRadioOff = wifiRadioOff,
             alertLevel = alertLevel,
             alertRoute = alertRoute, headsetNotice = PermissionRows.headsetNotice(permissionRows, settings.gemini),
-            weatherOn = settings.dashWeather, tripsOn = settings.recordsTrips, podDistanceUnit = settings.podDistanceUnit,
+            weatherOn = settings.dashWeather, tripsOn = settings.recordsTrips, parkedOn = settings.keepsParked, podDistanceUnit = settings.podDistanceUnit,
             aaUpdatedServerOff = aaUpdatedServerOff,
             lockModeOn = settings.lockMode, useLocation = settings.useLocation,
             podBluetoothOff = podBackHost.bluetooth.off, podPermissionMissing = podBackHost.bluetooth.permissionMissing,

@@ -310,7 +310,7 @@
     <string name="credits_dash">Painel Tripper</string>
     <string name="credits_libraries">Bibliotecas e fontes</string>
     <string name="permissions_ask_all_note">Pede de uma vez as que o Android pergunta; a bateria tem o botão na própria linha. Se o Android não mostrar o pedido (você recusou antes), use \"Abrir as permissões do REau no Android\".</string>
-    <string name="use_location">Ligada por padrão, para o tema pelo sol, o wallpaper e o clima, mas só funciona com a permissão de localização do Android. A posição é arredondada a uns 11 km, só sai do celular para o serviço de clima, nunca vai ao registro e é esquecida ao desligar isto. Com \"Gravar os trajetos\" ligado (vem desligado), o REau também guarda o caminho exato, só neste celular.</string>
+    <string name="use_location">Ligada por padrão, para o tema pelo sol, o wallpaper e o clima, mas só funciona com a permissão de localização do Android. A posição é arredondada a uns 11 km, só sai do celular para o serviço de clima, nunca vai ao registro e é esquecida ao desligar isto. Com \"Gravar os trajetos\" ligado, o REau também guarda o caminho exato, só neste celular.</string>
     <string name="log_keep_days">Apaga sozinho o registro e as gravações mais velhos que o prazo escolhido (vale na hora ao escolher e, de novo, ao abrir o app e a cada arquivo novo). Passando de %1$d MB, os registros mais antigos saem primeiro, qualquer que seja o prazo; as gravações têm o teto delas, de %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d dia</item>
@@ -1051,6 +1051,10 @@
     <string name="trips_switch_sub_off">Desligado: nada novo é gravado. Os já guardados continuam aqui</string>
     <string name="trips_switch_info">Quando o painel ou o Pod conecta, o REau guarda o caminho desde a saída, com horários, velocidade e altitude, pelo GPS do celular, e pode gastar mais bateria. Se a conexão cair, grava até uma parada de mais de 5 minutos; com o Pod no relógio (sem rota), enquanto o REau estiver ligado, mesmo que você saia em outro veículo. Tudo fica neste celular até você apagar, desinstalar o REau ou trocar de celular, e só sai daqui se você compartilhar, salvar ou tocar em “Onde estacionei”: nada vai à internet, ao registro nem ao backup do Android.</string>
     <string name="trips_parked">Onde estacionei</string>
+    <string name="group_home">Tela inicial</string>
+    <string name="parked_switch_sub">Onde a moto ficou, a distância e a direção</string>
+    <string name="parked_switch_needs">Só aparece com “Gravar os trajetos” ligado</string>
+    <string name="parked_switch_info">Vem ligada. Com “Gravar os trajetos” também ligado, o REau guarda o lugar onde a moto ficou e o mostra na tela inicial. Ao desligar, o cartão some e o lugar guardado é apagado; os trajetos ficam como estão.</string>
     <string name="trips_parked_no_app">Nenhum app de mapas neste celular</string>
     <string name="parked_auto">Atualizando sozinha</string>
     <string name="parked_looking">Procurando o GPS…</string>

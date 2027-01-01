@@ -304,7 +304,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Bibliotheken und Schriften</string>
     <string name="permissions_ask_all_note">Fragt auf einmal die Berechtigungen ab, die Android abfragt; der Akku hat in seiner Zeile einen eigenen Button. Zeigt Android die Anfrage nicht (du hast früher abgelehnt), nutze \"Berechtigungen von REau in Android öffnen\".</string>
-    <string name="use_location">Standardmäßig an, für das Sonnen-Design, das Hintergrundbild und das Wetter, wirkt aber erst mit der Standortberechtigung von Android. Deine Position wird auf etwa 11 km gerundet, verlässt das Handy nur zum Wetterdienst, kommt nie ins Protokoll und wird vergessen, wenn dies aus ist. Ist „Fahrten aufzeichnen“ an (standardmäßig aus), speichert REau auch deine genaue Strecke, nur auf diesem Handy.</string>
+    <string name="use_location">Standardmäßig an, für das Sonnen-Design, das Hintergrundbild und das Wetter, wirkt aber erst mit der Standortberechtigung von Android. Deine Position wird auf etwa 11 km gerundet, verlässt das Handy nur zum Wetterdienst, kommt nie ins Protokoll und wird vergessen, wenn dies aus ist. Ist „Fahrten aufzeichnen“ an, speichert REau auch deine genaue Strecke, nur auf diesem Handy.</string>
     <string name="log_keep_days">Löscht automatisch das Protokoll und die Aufnahmen, die älter als die gewählte Zeit sind (gilt sofort bei der Auswahl und erneut beim Öffnen der App und mit jeder neuen Datei). Ab %1$d MB gehen die ältesten Protokolle zuerst, egal was du wählst; Aufnahmen haben ihre eigene Obergrenze, %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d Tag</item>
@@ -1028,6 +1028,10 @@
     <string name="trips_switch_sub_off">Aus: Nichts Neues wird aufgezeichnet. Die gespeicherten bleiben hier</string>
     <string name="trips_switch_info">Sobald das Dashboard oder der Pod verbunden ist, speichert REau mit dem GPS des Handys deine Strecke ab der Abfahrt, mit Zeiten, Tempo und Höhe, was mehr Akku verbrauchen kann. Bricht die Verbindung ab, zeichnet er bis zu einem Halt über 5 Minuten auf; zeigt der Pod seine Uhr (keine Route), solange REau an ist, auch in einem anderen Fahrzeug. Alles bleibt auf diesem Handy, bis du es löschst, REau deinstallierst oder das Handy wechselst, und verlässt es nur beim Teilen, Speichern oder Tippen auf „Wo ich geparkt habe“: Nichts geht ins Internet, ins Protokoll oder ins Android-Backup.</string>
     <string name="trips_parked">Wo ich geparkt habe</string>
+    <string name="group_home">Startbildschirm</string>
+    <string name="parked_switch_sub">Wo das Motorrad steht, wie weit weg und in welcher Richtung</string>
+    <string name="parked_switch_needs">Erscheint nur, wenn „Fahrten aufzeichnen“ an ist</string>
+    <string name="parked_switch_info">Ab Werk an. Ist auch „Fahrten aufzeichnen“ an, merkt sich REau, wo das Motorrad steht, und zeigt es auf dem Startbildschirm. Schaltest du es aus, verschwindet die Karte und der gemerkte Ort wird gelöscht; deine Fahrten bleiben, wie sie sind.</string>
     <string name="trips_parked_no_app">Keine Karten-App auf diesem Telefon</string>
     <string name="parked_auto">Aktualisiert sich von selbst</string>
     <string name="parked_looking">GPS wird gesucht…</string>

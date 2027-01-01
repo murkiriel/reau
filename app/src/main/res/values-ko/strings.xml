@@ -302,7 +302,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">라이브러리 및 글꼴</string>
     <string name="permissions_ask_all_note">Android가 묻는 권한을 한 번에 요청합니다. 배터리는 해당 줄에 자체 버튼이 있습니다. Android가 요청을 보여 주지 않으면(전에 거부한 경우) \"Android에서 REau 권한 열기\"를 사용하세요.</string>
-    <string name="use_location">태양 테마, 배경화면, 날씨를 위해 기본으로 켜져 있지만 Android의 위치 권한이 있어야 작동합니다. 위치는 약 11 km 단위로 반올림해 날씨 서비스로만 나가고, 로그에는 절대 남지 않으며, 이 설정을 끄면 지워집니다. \"주행 기록하기\"를 켜면(기본은 꺼짐) REau가 정확한 경로도 이 휴대전화에만 저장합니다.</string>
+    <string name="use_location">태양 테마, 배경화면, 날씨를 위해 기본으로 켜져 있지만 Android의 위치 권한이 있어야 작동합니다. 위치는 약 11 km 단위로 반올림해 날씨 서비스로만 나가고, 로그에는 절대 남지 않으며, 이 설정을 끄면 지워집니다. \"주행 기록하기\"를 켜면 REau가 정확한 경로도 이 휴대전화에만 저장합니다.</string>
     <string name="log_keep_days">선택한 기간보다 오래된 로그와 녹화본을 자동으로 삭제합니다(선택하는 즉시, 그리고 앱을 열 때와 새 파일마다 적용). %1$d MB를 넘으면 선택과 관계없이 가장 오래된 로그부터 지워집니다. 녹화본의 한도는 별도로 %2$d MB입니다.</string>
     <plurals name="log_keep_days_n">
         <item quantity="other">%1$d일</item>
@@ -1022,6 +1022,10 @@
     <string name="trips_switch_sub_off">꺼짐: 새로 기록되지 않습니다. 이미 저장된 기록은 여기에 남아 있습니다</string>
     <string name="trips_switch_info">계기판이나 Pod이 연결되면 REau가 휴대전화의 GPS로 출발한 곳부터의 경로를 시간, 속도, 고도와 함께 저장하며, 배터리를 더 쓸 수 있습니다. 연결이 끊기면 5분 넘게 멈출 때까지 기록하고, Pod이 시계를 표시 중이면(경로 없음) REau가 켜져 있는 동안 다른 차량으로 이동해도 계속 기록합니다. 인터넷, 로그, Android 백업에는 아무것도 들어가지 않고 모두 이 휴대전화에만 남으며, 주행을 공유하거나 저장할 때, 또는 “주차한 곳”을 누를 때만 밖으로 나가고, 기록을 삭제하거나 REau를 제거하거나 휴대전화를 바꾸면 사라집니다.</string>
     <string name="trips_parked">주차한 곳</string>
+    <string name="group_home">홈 화면</string>
+    <string name="parked_switch_sub">오토바이가 있는 곳, 거리와 방향</string>
+    <string name="parked_switch_needs">“주행 기록하기”가 켜져 있을 때만 표시됩니다</string>
+    <string name="parked_switch_info">기본으로 켜져 있습니다. “주행 기록하기”도 켜져 있으면 REau가 오토바이를 세워 둔 곳을 저장해 홈 화면에 보여 줍니다. 끄면 카드가 사라지고 저장된 위치도 지워지며, 주행 기록은 그대로 남습니다.</string>
     <string name="trips_parked_no_app">이 휴대전화에 지도 앱이 없습니다</string>
     <string name="parked_auto">자동으로 업데이트 중</string>
     <string name="parked_looking">GPS를 찾는 중…</string>

@@ -43,6 +43,8 @@ data class MainUiState(
     val weatherOn: Boolean = false,
     /** The switch "Gravar os trajetos", for the trips' shortcut; null draws none, as in a preview. */
     val tripsOn: Boolean? = null,
+    /** The card "Onde estacionei" has its place on the main screen ([com.reau.app.settings.REauSettings.keepsParked]). */
+    val parkedOn: Boolean = false,
     /** The switch "Usar a localização": with it off, the card "Onde estacionei" reads no place. */
     val useLocation: Boolean = true,
     /** The unit of distance chosen for the Pod, which what the main screen says of a trip goes by in the pod mode. */

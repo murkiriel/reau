@@ -104,6 +104,7 @@ internal class AndroidTripPhone(
             return TripFacts(
                 wanted = settings.recordsTrips,
                 useLocation = settings.useLocation,
+                keepsSpot = settings.parkedPlace,
                 place = when {
                     granted(Manifest.permission.ACCESS_FINE_LOCATION) -> PlaceAccess.PRECISE
                     granted(Manifest.permission.ACCESS_COARSE_LOCATION) -> PlaceAccess.APPROXIMATE

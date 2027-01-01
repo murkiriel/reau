@@ -28,7 +28,7 @@ class SettingsByPanelTest {
         assertEquals(
             listOf(
                 SettingsSection.NOW_STRIP, SettingsSection.PANEL_TYPE, SettingsSection.SCREEN_KEEP, SettingsSection.LANGUAGE, SettingsSection.MAP,
-                SettingsSection.ON_DASH, SettingsSection.JOYSTICK, SettingsSection.VIDEO_PROFILES, SettingsSection.ADVANCED, SettingsSection.DEBUG,
+                SettingsSection.HOME, SettingsSection.ON_DASH, SettingsSection.JOYSTICK, SettingsSection.VIDEO_PROFILES, SettingsSection.ADVANCED, SettingsSection.DEBUG,
                 SettingsSection.UPDATE,
             ),
             SettingsSection.of(pod = false),
@@ -39,7 +39,7 @@ class SettingsByPanelTest {
     fun `the pod mode has no lock mode and encoder, no joystick, no video profiles and no wallpaper, and has the voice`() {
         assertEquals(
             listOf(
-                SettingsSection.NOW_STRIP, SettingsSection.PANEL_TYPE, SettingsSection.LANGUAGE, SettingsSection.MAP, SettingsSection.ON_DASH,
+                SettingsSection.NOW_STRIP, SettingsSection.PANEL_TYPE, SettingsSection.LANGUAGE, SettingsSection.MAP, SettingsSection.HOME, SettingsSection.ON_DASH,
                 SettingsSection.VOICE, SettingsSection.ADVANCED, SettingsSection.DEBUG, SettingsSection.UPDATE,
             ),
             SettingsSection.of(pod = true),
@@ -62,7 +62,7 @@ class SettingsByPanelTest {
         assertTrue(screen.contains("for (section in SettingsSection.of(pod)) {"))
         val calls = listOf(
             "NowStrip(pod)", "PanelTypeGroup(settings, change, projectionOn)", "ScreenKeepGroup(settings, change)",
-            "LanguageGroup(actions.onLanguage)", "MapGroup(settings, change)", "OnDashGroup(settings, change, pod)", "JoystickGroup(settings, change, onOpenJoystick)",
+            "LanguageGroup(actions.onLanguage)", "MapGroup(settings, change)", "HomeGroup(settings, change)", "OnDashGroup(settings, change, pod)", "JoystickGroup(settings, change, onOpenJoystick)",
             "VoiceGroup(settings, change)", "VideoProfilesGroup(settings, change)", "AdvancedGroup(settings, change, pod = pod)",
             "DebugGroup(settings, change, actions, say, pod)", "UpdateGroup(settings, change)",
         )
@@ -88,6 +88,14 @@ class SettingsByPanelTest {
         assertTrue(screen.contains("sub = stringResource(PodCardsLook.callerSub(pod)),"))
         assertTrue(screen.contains("if (pod) R.string.spoken_alerts_pod else R.string.spoken_alerts, s.spokenAlerts,"))
         assertTrue(screen.contains("val title = if (pod) R.string.group_on_pod else R.string.group_on_dash"))
+    }
+
+    @Test
+    fun `the main screen's group has the switch of where the bike was left, in both modes, and says what it needs with the trips off`() {
+        val group = File(src, "java/com/reau/app/ui/SettingsHome.kt").readText()
+        assertTrue("title, s.parkedPlace, { change(s.copy(parkedPlace = it)) }, \"parked_place\", now = true," in group)
+        assertTrue("if (s.recordsTrips) R.string.parked_switch_sub else R.string.parked_switch_needs" in group)
+        assertEquals(Serves.BOTH, SettingsSection.HOME.serves)
     }
 
     @Test

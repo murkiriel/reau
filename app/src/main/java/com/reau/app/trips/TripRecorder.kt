@@ -96,6 +96,9 @@ internal class TripRecorder(
     /** The rider erased the trip under way: nothing of where the bike is is kept until another begins. */
     private var spotErased = false
 
+    /** "Onde estacionei" was off at the last look: no place is kept, and the one there was is gone. */
+    private var spotOff = false
+
     /**
      * When the bike was last seen covering ground ([TripGround]), on the phone's clock ([TripClock.sinceStartMs]); null while it was not, since Ligar. What moves is the bike for as long as its way is written ([TripBoundary]),
      * and always with the Pod on its clock, when there is no telling. Read from other threads.
@@ -123,6 +126,9 @@ internal class TripRecorder(
                 signMs = now
             }
             panel = TripPanel.of(facts, panelSeen)
+            // On this thread, the one that writes it, so that no reading on its way puts it back. Turned on again, the next good reading is written at once.
+            if (facts.keepsSpot) atOnce = atOnce || spotOff else dropSpot()
+            spotOff = !facts.keepsSpot
             if (panel != TripPanel.HERE) keepSpot()
             heed(now)
             phone.riderSignMs()?.let { signMs = maxOf(signMs, it) }
@@ -175,8 +181,8 @@ internal class TripRecorder(
         ended = true
         runCatching {
             if (listening) letGo()
-            // Before the trip is closed, and with the switch off none of it stays.
-            if (phone.facts().wanted) keepSpot() else dropSpot()
+            // Before the trip is closed, and with either switch off none of it stays.
+            if (phone.facts().let { it.wanted && it.keepsSpot }) keepSpot() else dropSpot()
             writer.finish()
         }.onFailure {
             writer.abandon()
@@ -234,7 +240,7 @@ internal class TripRecorder(
     /** A good reading: it is where the bike is, with the panel there. At once to its file when it is the first after a new connection, or the bike [stopped], so that it is there when the phone ends REau afterwards. */
     private fun markSpot(fix: TripFix, stopped: Boolean) {
         if (writer.current != null) spotErased = false
-        if (panel == TripPanel.HERE && !spotErased) spot = fix
+        if (panel == TripPanel.HERE && !spotErased && !spotOff) spot = fix
         if (stopped || atOnce) keepSpot()
     }
 

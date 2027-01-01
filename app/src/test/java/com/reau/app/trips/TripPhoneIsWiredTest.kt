@@ -29,6 +29,13 @@ class TripPhoneIsWiredTest {
     }
 
     @Test
+    fun `the switch of where the bike was left reaches the recorder, and turned off takes the place away also with nothing being recorded`() {
+        assertTrue("keepsSpot = settings.parkedPlace," in phone)
+        assertTrue("val was = settings.keepsParked\n        settings = now\n" in watch)
+        assertTrue("if (was && !now.keepsParked) scope.launch { change(app) { it.parked.forget() } }" in watch)
+    }
+
+    @Test
     fun `the signs of the Pod's rider are never made here`() {
         assertFalse("PodRiderSigns.shared.touched" in all)
     }

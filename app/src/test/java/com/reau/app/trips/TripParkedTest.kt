@@ -282,6 +282,52 @@ class TripParkedTest {
     }
 
     @Test
+    fun `its own switch turned off takes the place at once, and no reading brings it back while it is off`() {
+        rideAndStop()
+        rig.now(TripRig.DASH_LOST)
+        assertNotNull(kept())
+        val before = rig.status.value.changes
+        rig.phone.settings = TripFacts(wanted = true, keepsSpot = false)
+        rig.recorder.look()
+        assertNull(kept())
+        assertEquals("the screens hear of it", before + 1, rig.status.value.changes)
+        rig.now(TripRig.DASH).ride(120).stand(20)
+        assertNull("the panel is back and the bike rode and stopped", kept())
+        rig.turnOff()
+        assertNull(kept())
+        assertTrue("the trips go on being recorded", store.ids().isNotEmpty())
+    }
+
+    @Test
+    fun `its own switch off before Desligar leaves no place, also when nobody looked in between`() {
+        rideAndStop()
+        rig.phone.settings = TripFacts(wanted = true, keepsSpot = false)
+        rig.recorder.end()
+        assertNull(kept())
+    }
+
+    @Test
+    fun `it takes what was marked by hand too, as the trips' switch does`() {
+        rig.turnOn(TripRig.DASH_LOST)
+        store.parked.keep(TripParked.of(rig.reading(), rig.clock.wallMs(), -180, byHand = true))
+        rig.phone.settings = TripFacts(wanted = true, keepsSpot = false)
+        rig.recorder.look()
+        assertNull(kept())
+    }
+
+    @Test
+    fun `its own switch turned on again with the panel there, the next good reading is written at once`() {
+        rig.phone.settings = TripFacts(wanted = true, keepsSpot = false)
+        rideAndStop()
+        rig.ride(30)
+        rig.phone.settings = TripFacts(wanted = true)
+        rig.recorder.look()
+        assertNull("no reading since", kept())
+        rig.ride(1)
+        assertNotNull(kept())
+    }
+
+    @Test
     fun `erasing the trip it is of takes it, and no older one stands in`() {
         trip()
         val older = store.ids().single()

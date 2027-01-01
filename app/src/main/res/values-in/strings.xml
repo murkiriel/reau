@@ -302,7 +302,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Pustaka dan font</string>
     <string name="permissions_ask_all_note">Meminta sekaligus izin yang diminta Android; baterai punya tombol sendiri di barisnya. Jika Android tidak menampilkan permintaan (Anda pernah menolak), gunakan \"Buka izin REau di Android\".</string>
-    <string name="use_location">Aktif secara default, untuk tema matahari, wallpaper, dan cuaca, tetapi hanya berfungsi dengan izin lokasi Android. Posisi Anda dibulatkan ke sekitar 11 km, hanya keluar dari ponsel untuk layanan cuaca, tidak pernah masuk ke log, dan dilupakan saat ini dimatikan. Jika \"Rekam perjalanan\" aktif (secara default mati), REau juga menyimpan jalur persis Anda, hanya di ponsel ini.</string>
+    <string name="use_location">Aktif secara default, untuk tema matahari, wallpaper, dan cuaca, tetapi hanya berfungsi dengan izin lokasi Android. Posisi Anda dibulatkan ke sekitar 11 km, hanya keluar dari ponsel untuk layanan cuaca, tidak pernah masuk ke log, dan dilupakan saat ini dimatikan. Jika \"Rekam perjalanan\" aktif, REau juga menyimpan jalur persis Anda, hanya di ponsel ini.</string>
     <string name="log_keep_days">Menghapus otomatis log dan rekaman yang lebih lama dari waktu yang dipilih (berlaku langsung saat Anda memilih, dan lagi saat membuka aplikasi dan setiap file baru). Di atas %1$d MB, log tertua dihapus lebih dulu apa pun pilihan Anda; rekaman punya batas sendiri, %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="other">%1$d hari</item>
@@ -1022,6 +1022,10 @@
     <string name="trips_switch_sub_off">Mati: tidak ada yang baru direkam. Yang sudah tersimpan tetap di sini</string>
     <string name="trips_switch_info">Saat dasbor atau Pod terhubung, REau menyimpan jalur Anda sejak berangkat, dengan waktu, kecepatan, dan ketinggian, lewat GPS ponsel, yang bisa memakai lebih banyak baterai. Jika koneksi terputus, REau merekam sampai motor berhenti lebih dari 5 menit; saat Pod menampilkan jam (tanpa rute), selama REau aktif, walaupun Anda pergi dengan kendaraan lain. Semuanya tetap di ponsel ini sampai Anda menghapus perjalanan, mencopot REau, atau mengganti ponsel, dan hanya keluar jika Anda membagikan atau menyimpan perjalanan, atau mengetuk “Tempat saya parkir”: tidak ada yang masuk ke internet, ke log, atau ke cadangan Android.</string>
     <string name="trips_parked">Tempat saya parkir</string>
+    <string name="group_home">Layar utama</string>
+    <string name="parked_switch_sub">Letak motor, jarak, dan arahnya</string>
+    <string name="parked_switch_needs">Hanya muncul jika “Rekam perjalanan” aktif</string>
+    <string name="parked_switch_info">Aktif secara bawaan. Jika “Rekam perjalanan” juga aktif, REau menyimpan tempat motor ditinggalkan dan menampilkannya di layar utama. Jika dimatikan, kartunya hilang dan tempat yang disimpan dihapus; perjalanan Anda tetap seperti semula.</string>
     <string name="trips_parked_no_app">Tidak ada aplikasi peta di ponsel ini</string>
     <string name="parked_auto">Diperbarui otomatis</string>
     <string name="parked_looking">Mencari GPS…</string>

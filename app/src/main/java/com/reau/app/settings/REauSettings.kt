@@ -377,6 +377,8 @@ data class REauSettings(
     val tripHistory: Boolean = true,
     /** The rider answered the notice of the trips, or turned their switch: until then nothing is recorded. */
     val tripHistoryAnswered: Boolean = false,
+    /** "Onde estacionei" (the owner's choice of 31/12/2026: on by default, with no notice): the card of the main screen and the place it shows. It counts with the trips recorded ([keepsParked]). */
+    val parkedPlace: Boolean = true,
     /**
      * The trials of the dash, one switch each, marked experimental, in the group "Avançado" of the debug build only ([com.reau.app.dash.DashTrial]): all off until the rider turns one on, in the Dev build too (unlike its other
      * experiments, which start on there). A release reads, logs and stores them off. What is in force is [com.reau.app.dash.DashTrials], told at the start of the process and at each save.
@@ -403,6 +405,9 @@ data class REauSettings(
 
     /** Whether the trips are recorded: wanted, and the rider was asked. */
     val recordsTrips: Boolean get() = tripHistory && tripHistoryAnswered
+
+    /** Where the bike was left is kept and shown: it comes of the trips' recording, and has a switch of its own ([parkedPlace]). */
+    val keepsParked: Boolean get() = recordsTrips && parkedPlace
 
     /** Whether the Tripper Pod is the panel in force: the rider's choice ([tripperPod]) in a build that has the choice of the panel ([PanelChoice.enabled]: every build since 18/12/2026; the Dash until the rider chooses the Pod). */
     fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod

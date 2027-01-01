@@ -306,7 +306,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Bibliothèques et polices</string>
     <string name="permissions_ask_all_note">Demande en une fois les autorisations qu\'Android réclame ; la batterie a son propre bouton sur sa ligne. Si Android n\'affiche pas la demande (vous avez refusé avant), utilisez \"Ouvrir les autorisations de REau dans Android\".</string>
-    <string name="use_location">Activé par défaut, pour le thème du soleil, le fond d\'écran et la météo, mais ne fonctionne qu\'avec l\'autorisation de position d\'Android. Votre position est arrondie à environ 11 km, ne quitte le téléphone que pour le service météo, n\'entre jamais dans le journal et est oubliée quand ce réglage est désactivé. Avec « Enregistrer les trajets » activé (désactivé par défaut), REau garde aussi votre parcours exact, sur ce téléphone seulement.</string>
+    <string name="use_location">Activé par défaut, pour le thème du soleil, le fond d\'écran et la météo, mais ne fonctionne qu\'avec l\'autorisation de position d\'Android. Votre position est arrondie à environ 11 km, ne quitte le téléphone que pour le service météo, n\'entre jamais dans le journal et est oubliée quand ce réglage est désactivé. Avec « Enregistrer les trajets » activé, REau garde aussi votre parcours exact, sur ce téléphone seulement.</string>
     <string name="log_keep_days">Supprime automatiquement le journal et les enregistrements plus anciens que la durée choisie (s\'applique tout de suite au choix, puis à l\'ouverture de l\'appli et à chaque nouveau fichier). Au-delà de %1$d Mo, les journaux les plus anciens partent d\'abord, quoi que vous choisissiez ; les enregistrements ont leur propre plafond, %2$d Mo.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d jour</item>
@@ -1034,6 +1034,10 @@
     <string name="trips_switch_sub_off">Désactivé : rien de nouveau n\'est enregistré. Ceux déjà gardés restent ici</string>
     <string name="trips_switch_info">Quand le tableau de bord ou le Pod se connecte, REau garde votre parcours depuis le départ, avec horaires, vitesse et altitude, par le GPS du téléphone, et peut consommer plus de batterie. Si la connexion se perd, il enregistre jusqu\'à un arrêt de plus de 5 minutes ; avec le Pod sur son horloge (sans itinéraire), tant que REau est activé, même dans un autre véhicule. Tout reste sur ce téléphone jusqu\'à ce que vous le supprimiez, désinstalliez REau ou changiez d\'appareil, et n\'en sort que par partage, export ou « Où je me suis garé » : rien sur internet, dans le journal ni dans la sauvegarde d\'Android.</string>
     <string name="trips_parked">Où je me suis garé</string>
+    <string name="group_home">Écran d\'accueil</string>
+    <string name="parked_switch_sub">Où est la moto, à quelle distance et dans quelle direction</string>
+    <string name="parked_switch_needs">Visible seulement avec « Enregistrer les trajets » activé</string>
+    <string name="parked_switch_info">Activé par défaut. Avec « Enregistrer les trajets » aussi activé, REau garde l\'endroit où la moto est restée et le montre sur l\'écran d\'accueil. Si vous le désactivez, la carte disparaît et l\'endroit gardé est effacé ; les trajets restent tels quels.</string>
     <string name="trips_parked_no_app">Aucune appli de cartes sur ce téléphone</string>
     <string name="parked_auto">Se met à jour toute seule</string>
     <string name="parked_looking">Recherche du GPS…</string>

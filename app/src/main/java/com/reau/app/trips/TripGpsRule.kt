@@ -68,6 +68,8 @@ internal data class TripFacts(
     val linked: Boolean = false,
     /** The Pod went back to its clock for lack of a route, which is also what it does when the bike is switched off. */
     val podOnClock: Boolean = false,
+    /** "Onde estacionei" is on: where the bike is left is kept. */
+    val keepsSpot: Boolean = true,
 ) {
     /** These facts with what [state] says of the projection. */
     fun with(state: Projection): TripFacts = copy(

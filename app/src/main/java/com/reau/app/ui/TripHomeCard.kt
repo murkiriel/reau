@@ -29,10 +29,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Over the shortcuts: where the bike was left, with the trips being recorded, and their name. */
+/** Over the shortcuts: where the bike was left, with the trips being recorded and its own switch on, and their name. */
 @Composable
 internal fun ShortcutsHead(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState) {
-    if (state.tripsOn == true) TripHomeCard(state, extras, snackbar)
+    if (state.parkedOn) TripHomeCard(state, extras, snackbar)
     GroupLabel(null, stringResource(R.string.shortcuts_label))
 }
 
