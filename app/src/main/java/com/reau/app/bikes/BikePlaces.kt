@@ -1,0 +1,74 @@
+package com.reau.app.bikes
+
+import com.reau.app.settings.PanelType
+
+/** What the connection finds this motorcycle by: the dash's Wi-Fi name, or the Pod's address; empty when this phone has none. */
+internal val Bike.panelId: String get() = if (type == PanelType.DASH) key.name else key.address
+
+/**
+ * What is in the place of each kind of panel ([slots]), and how the pairing of a motorcycle goes in and comes out of it: what is there is kept under its own motorcycle first ([kept]), and only then written over.
+ * [swapped] hears each time that it was. Not thread safe ([BikeLinks]).
+ */
+internal class BikePlaces(
+    private val book: BikeBook, private val kept: BikeLinkStore, val slots: Map<PanelType, LinkSlot>, private val swapped: (PanelType) -> Unit,
+) {
+    /**
+     * The motorcycle whose pairing is in use; null with none, and for one that the book does not have: a dash's name typed or found that never connected. A Pod that took the PIN is the rider's, also one that never said its
+     * serial, and is put in the book.
+     */
+    fun owner(type: PanelType): Bike? = slots.getValue(type).read()?.let { ownerOf(type, it) }
+
+    private fun ownerOf(type: PanelType, held: BikeLink): Bike? = when {
+        type == PanelType.DASH -> book.dashNamed(held.id)
+        held.proven -> book.ensurePod(held.id)
+        else -> book.podAt(held.id)
+    }
+
+    /** Puts the pairing of [bike] in use, when it has one. False when that has to be tried again: what is there could not be kept, or the new one written. */
+    fun put(bike: Bike): Boolean {
+        val link = link(bike) ?: return true
+        val slot = slots.getValue(bike.type)
+        val held = slot.read()
+        return when {
+            slot.unreadable -> false
+            // There already, unless it is only its name that is, typed, and what is kept did connect. Written again for a writing that failed.
+            held?.id == link.id && (held.proven || !link.proven) -> slot.write(held)
+            held == null || park(bike.type, held) -> slot.write(link).also { swapped(bike.type) }
+            else -> false
+        }
+    }
+
+    /** Leaves none in use, as "Esquecer" does, with what was there kept under its motorcycle. False when that was not done whole. */
+    fun clear(type: PanelType): Boolean {
+        val slot = slots.getValue(type)
+        val held = slot.read()
+        return (held == null || park(type, held)) && slot.write(null).also { swapped(type) }
+    }
+
+    /** What is in use goes under its motorcycle. One of none is let go; and a name typed that never connected like that does not take the place of a pairing that did. */
+    private fun park(type: PanelType, held: BikeLink): Boolean {
+        val owner = ownerOf(type, held) ?: return type == PanelType.DASH || !held.proven
+        return !held.proven && kept.has(owner.number) || kept.keep(owner.number, held)
+    }
+
+    /** The pairing of [bike]: as it is kept, as it is in use, or, for one paired before there was where to keep it, made of what the book has; null when this phone has none. */
+    private fun link(bike: Bike): BikeLink? {
+        val id = bike.panelId.ifEmpty { return null }
+        val slot = slots.getValue(bike.type)
+        return kept.of(bike.number)?.takeIf { it.id == id } ?: slot.read()?.takeIf { it.id == id } ?: BikeLink(id, proven = slot.joined(id))
+    }
+
+    /** What [bike] is in use with is kept, as it is now. */
+    fun keep(bike: Bike) {
+        val held = slots.getValue(bike.type).read()?.takeIf { it.id == bike.panelId } ?: return
+        if (kept.of(bike.number) != held) kept.keep(bike.number, held)
+    }
+
+    /** Each motorcycle paired here gets its pairing kept, for the ones from before there was where. One that is kept and cannot be read now stays. */
+    fun keepAll() {
+        for (bike in book.all()) if (bike.here && !kept.has(bike.number)) link(bike)?.let { kept.keep(bike.number, it) }
+    }
+
+    /** [bike] is paired here, and there is nothing at all in the place of its panel. */
+    fun missing(bike: Bike): Boolean = bike.panelId.isNotEmpty() && slots.getValue(bike.type).let { !it.unreadable && it.read() == null }
+}

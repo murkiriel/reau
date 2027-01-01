@@ -1,0 +1,116 @@
+package com.reau.app.bikes
+
+import com.reau.app.settings.PanelType
+
+/** What [BikeSwap] asks of the running app. */
+internal class SwapWorld(
+    /** No projection is on, being turned on or being turned off: only then does what the connection reads change. */
+    val idle: () -> Boolean,
+    /** The phone's clock: an addition may outlive the process. */
+    val wallMs: () -> Long,
+)
+
+/**
+ * Which motorcycle the connection goes to, with the switch "Parear mais de uma moto" on. The connection reads one pairing for each kind of panel, where it always was ([BikePlaces]); the one of the motorcycle that the rider
+ * chose takes that place, and only with nothing on. What is to be done is written before it is begun and stays written until it is done ([kept]), so that a process that ends in the middle does it at its next start.
+ * It never chooses by itself: a dash's name typed or found by a search stays where it is, and so does the motorcycle chosen with another one near. Not thread safe ([BikeLinks]).
+ */
+internal class BikeSwap(private val book: BikeBook, private val kept: BikeLinkStore, private val places: BikePlaces, private val world: SwapWorld) {
+    /** Nothing is on, and the book is whole: what the connection reads may change. */
+    private val ready: Boolean get() = world.idle() && !book.waits && book.migrated
+
+    /** The rider chose the motorcycle [number], and [become] makes it the current one: the connection goes to it now, or when what is on ends. An addition is given up. */
+    fun choose(number: Int, become: () -> Unit) {
+        kept.wanted = number
+        giveUp()
+        become()
+        settle(on = true)
+    }
+
+    /**
+     * With nothing on: an addition that is over is undone, and the motorcycle chosen takes its place. With the switch off ([on] false) there is no choice to follow and no addition: what is in use stays, and one left open is
+     * undone.
+     */
+    fun settle(on: Boolean) {
+        if (!on) {
+            giveUp()
+            kept.wanted = null
+        }
+        if (!ready) return
+        val addition = kept.adding
+        if (addition != null && !over(addition) || !on) return
+        val bike = (kept.wanted ?: book.current)?.let(book::of)
+        when {
+            // None, or one that cannot be read now: it is tried again.
+            bike == null -> if (kept.wanted?.let(book::has) == false) kept.wanted = null
+            // Nothing was chosen: only an empty place is filled, by the current one. A name typed and erased, or an addition cut as it began.
+            kept.wanted == null -> if (places.missing(bike)) places.put(bike)
+            // Another one connected since, and is the current one: it stays.
+            bike.number != book.current || places.put(bike) -> kept.wanted = null
+        }
+    }
+
+    /** Ends [addition] when it is over: it has its motorcycle, or what was in use before is put back. False while it goes on, and when that has to be tried again. */
+    private fun over(addition: BikeAddition): Boolean {
+        val slot = places.slots.getValue(addition.type)
+        // The one that connected is told by its connection ([came]), but for a Pod that said no serial, or a process that ended just then.
+        val new = if (slot.read()?.proven == true && !addition.givenUp) places.owner(addition.type) else null
+        return when {
+            slot.unreadable -> false
+            new != null && new.number != addition.back -> {
+                book.current = new.number
+                came(new)
+                true
+            }
+            addition.live(world.wallMs()) -> false
+            else -> (book.of(addition.back)?.let(places::put) ?: !book.has(addition.back)) && kept.add(null)
+        }
+    }
+
+    /** The rider adds a motorcycle with the panel [type]: its place is left empty for the next one found, and what was there is kept under its own. False when it cannot be done now: nothing changed. */
+    fun add(type: PanelType): Boolean {
+        giveUp()
+        settle(on = true)
+        val can = ready && kept.adding == null && !places.slots.getValue(type).unreadable
+        val back = if (can) places.owner(type) else null
+        val begun = can && places.clear(type) && kept.add(BikeAddition(type, back?.number ?: 0, world.wallMs()))
+        if (can && !begun) {
+            kept.add(null)
+            back?.let(places::put)
+        }
+        return begun
+    }
+
+    /** The addition that goes on is given up: what was in use before comes back at the next [settle]. */
+    fun giveUp() {
+        kept.adding?.takeUnless { it.givenUp }?.let { kept.add(it.copy(sinceMs = 0)) }
+    }
+
+    /** [bike] connected and is the current one: its pairing is kept as it is now, and an addition of its kind of panel has its motorcycle. */
+    fun came(bike: Bike) {
+        if (kept.adding?.type == bike.type) kept.add(null)
+        places.keep(bike)
+    }
+
+    /** The rider forgot the motorcycle [number]: its pairing is kept no more. */
+    fun forget(number: Int) {
+        kept.drop(number)
+        if (kept.wanted == number) kept.wanted = null
+    }
+
+    /** The motorcycle [from] turned out to be [into]: its pairing is that one's, unless it has its own. False when not all of it went. */
+    fun join(from: Int, into: Int): Boolean {
+        val link = kept.of(from)
+        return (link == null || kept.has(into) || kept.keep(into, link)) && kept.drop(from)
+    }
+
+    /** The kind of panel of the motorcycle being added; null with none. */
+    val adding: PanelType? get() = kept.adding?.takeIf { it.live(world.wallMs()) }?.type
+
+    /** What a search with no name passes over, by the kind of panel: while a motorcycle is added, the ones already paired with it. */
+    val passedOver: Map<PanelType, Set<String>>
+        get() {
+            val type = adding ?: return emptyMap()
+            return mapOf(type to book.all().filter { it.type == type && it.panelId.isNotEmpty() }.mapTo(HashSet()) { it.panelId })
+        }
+}

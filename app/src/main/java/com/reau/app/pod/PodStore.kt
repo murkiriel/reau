@@ -1,5 +1,6 @@
 package com.reau.app.pod
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
@@ -53,6 +54,14 @@ class PodStore(private val prefs: SharedPreferences, private val onKept: (Boolea
             remove(KEY_PAIRED)
         }
         onKept(false)
+    }
+
+    /** Another pod of the rider's in the place of this one, in one writing, with whether it took the PIN; null: none, as after [forget]. False when it did not go to the disk. */
+    @SuppressLint("ApplySharedPref", "UseKtx") // what is written is asked whether it was: the KTX edit does not say
+    fun swap(address: String?, paired: Boolean): Boolean {
+        val edit = prefs.edit()
+        if (address == null) edit.remove(KEY_ADDRESS).remove(KEY_PAIRED) else edit.putString(KEY_ADDRESS, address).putBoolean(KEY_PAIRED, paired)
+        return edit.commit().also { onKept(hasPod) }
     }
 
     /** What a log line or a screen may say of the pod: never the address. */
