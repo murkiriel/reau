@@ -61,7 +61,7 @@ class SettingsByPanelTest {
         val screen = File(src, "java/com/reau/app/ui/SettingsScreen.kt").readText()
         assertTrue(screen.contains("for (section in SettingsSection.of(pod)) {"))
         val calls = listOf(
-            "NowStrip(pod)", "PanelTypeGroup(settings, change, projectionOn)", "ScreenKeepGroup(settings, change)",
+            "NowStrip(pod)", "PanelTypeGroup(settings, change, projectionOn, moto)", "ScreenKeepGroup(settings, change)",
             "LanguageGroup(actions.onLanguage)", "MapGroup(settings, change)", "HomeGroup(settings, change)", "OnDashGroup(settings, change, pod)", "JoystickGroup(settings, change, onOpenJoystick)",
             "VoiceGroup(settings, change)", "VideoProfilesGroup(settings, change)", "AdvancedGroup(settings, change, pod = pod)",
             "DebugGroup(settings, change, actions, say, pod)", "UpdateGroup(settings, change)",

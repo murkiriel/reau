@@ -1921,6 +1921,9 @@
     <string name="moto_adding_short">Ajout d\'une autre moto</string>
     <string name="moto_add_stop">Arrêter l\'ajout</string>
     <string name="moto_add_stop_sub">Si vous arrêtez, REau revient à la moto actuelle</string>
+    <string name="group_bike_panel">Moto et afficheur</string>
+    <string name="moto_tap_to_change">Touchez pour changer de moto</string>
+    <string name="moto_connect_with">Connecter une moto avec %1$s</string>
     <string name="moto_pair_again">Cette moto n\'est pas associée à ce téléphone : REau se connecte à l\'autre, %1$s. Pour utiliser celle-ci, ajoutez-la de nouveau dans Mes motos.</string>
     <string name="moto_trip_change">Changer la moto de ce trajet</string>
     <string name="moto_delete">Supprimer la moto</string>

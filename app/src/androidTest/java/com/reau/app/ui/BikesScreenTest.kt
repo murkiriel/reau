@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -17,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reau.app.bikes.BikeShown
 import com.reau.app.bikes.BikesShown
 import com.reau.app.settings.PanelType
+import com.reau.app.settings.REauSettings
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripTotals
 import java.util.Locale
@@ -31,7 +33,7 @@ class BikesScreenTest {
     @get:Rule val compose = createComposeRule()
 
     private val done = mutableListOf<String>()
-    private val one = BikeShown(1, PanelType.DASH, "Road", "RE_ZZ99_000130")
+    private val one = BikeShown(1, PanelType.DASH, "Red", "RE_ZZ99_000130")
     private val two = BikeShown(2, PanelType.POD, "", "ZQ7K4XW9P")
 
     @Test
@@ -108,6 +110,47 @@ class BikesScreenTest {
         bikes = bikes.copy(adding = PanelType.DASH)
         compose.onNodeWithTag("moto_add_stop").performScrollTo().performClick()
         assertEquals(listOf("add DASH", "stop"), done)
+    }
+
+    @Test
+    fun theSettingsSayTheCurrentMotorcycleInThePlaceOfTheChoiceOfThePanel() {
+        var moto by mutableStateOf<PanelBike?>(PanelBike(one) { done += "list" })
+        compose.setContent { AppTheme { Column { PanelTypeGroup(REauSettings(), {}, projectionOn = true, moto = moto) } } }
+        compose.onNodeWithText("Red").assertIsDisplayed()
+        compose.onNodeWithTag("panel_type_dash").assertDoesNotExist()
+        compose.onNodeWithTag("panel_type_pod").assertDoesNotExist()
+        compose.onNodeWithTag("panel_bike").performClick()
+        assertEquals(listOf("list"), done)
+        moto = null
+        compose.onNodeWithTag("panel_bike").assertDoesNotExist()
+        compose.onNodeWithTag("panel_type_dash").assertIsDisplayed()
+    }
+
+    @Test
+    fun withOneMotorcycleAloneTheCardLeadsToTheListAndWithTwoItChanges() {
+        var several by mutableStateOf(false)
+        var toList by mutableStateOf(false)
+        compose.setContent { AppTheme { BikeCard(one, several, null, {}, { done += "list" }, toList = toList) } }
+        compose.onNodeWithTag("moto_change").assertDoesNotExist()
+        toList = true
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        compose.onNodeWithText(context.getString(com.reau.app.R.string.moto_list)).performClick()
+        several = true
+        compose.onNodeWithText(context.getString(com.reau.app.R.string.moto_change)).performClick()
+        assertEquals(listOf("list", "list"), done)
+    }
+
+    @Test
+    fun theListConnectsTheFirstMotorcycleOfTheOtherPanelOnlyWithTheProjectionOff() {
+        var stopped by mutableStateOf(false)
+        compose.setContent {
+            val bikes = BikesShown(listOf(one), current = 1)
+            BikesPage(bikes, 0, BikesActions(connect = bikeConnect(bikes, stopped) { done += "connect $it" }))
+        }
+        compose.onNodeWithTag("moto_connect").performScrollTo().assertIsNotEnabled()
+        stopped = true
+        compose.onNodeWithTag("moto_connect").performClick()
+        assertEquals(listOf("connect POD"), done)
     }
 
     @Test

@@ -1881,6 +1881,9 @@
     <string name="moto_adding_short">Menambahkan motor lain</string>
     <string name="moto_add_stop">Berhenti menambahkan</string>
     <string name="moto_add_stop_sub">Jika berhenti, REau kembali ke motor saat ini</string>
+    <string name="group_bike_panel">Motor dan panel</string>
+    <string name="moto_tap_to_change">Ketuk untuk ganti motor</string>
+    <string name="moto_connect_with">Sambungkan motor dengan %1$s</string>
     <string name="moto_pair_again">Motor ini belum dipasangkan dengan ponsel ini: REau tersambung ke yang lain, %1$s. Untuk memakai yang ini, tambahkan lagi di Motor saya.</string>
     <string name="moto_trip_change">Ubah motor perjalanan ini</string>
     <string name="moto_delete">Hapus motor</string>

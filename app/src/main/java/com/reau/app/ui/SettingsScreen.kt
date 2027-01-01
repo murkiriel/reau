@@ -62,7 +62,7 @@ import kotlinx.coroutines.launch
  * The settings: the "NA HORA" strip, the groups of every day (the dash, Waze's map, what the dash shows, the joystick,
  * Android Auto; the wallpaper has a screen of its own, [WallpaperScreen]), "Depuração" folded, and the credits at the end. Each switch's long text of before is whole
  * behind its (i); the titles and lines are short. [pod] is the pod side ([PodLook.podSide]): the pod mode draws the groups and lines that serve the Tripper Pod ([Serves], [SettingsSection]),
- * the dash mode (the default) exactly what it always drew.
+ * the dash mode (the default) exactly what it always drew. [moto] is the current motorcycle, said in the place of the choice of the panel ([PanelTypeGroup]).
  */
 @Composable
 fun SettingsScreen(
@@ -71,6 +71,7 @@ fun SettingsScreen(
     onOpenJoystick: () -> Unit = {},
     projectionOn: Boolean = false,
     pod: Boolean = false,
+    moto: PanelBike? = null,
 ) {
     val change: (REauSettings) -> Unit = { actions.onSettings(it.sanitized()) }
     val snackbar = remember { SnackbarHostState() }
@@ -91,7 +92,7 @@ fun SettingsScreen(
                             when (section) {
                                 SettingsSection.NOW_STRIP -> NowStrip(pod)
                                 // The type of the panel on the motorcycle (the Tripper Dash or the Tripper Pod), the first group (PanelChoice: every build has it).
-                                SettingsSection.PANEL_TYPE -> PanelTypeGroup(settings, change, projectionOn)
+                                SettingsSection.PANEL_TYPE -> PanelTypeGroup(settings, change, projectionOn, moto)
                                 // Then REau's lock mode and the video's encoder: the two most important settings together (the lock mode first since 0.4.1, an official feature now).
                                 SettingsSection.SCREEN_KEEP -> ScreenKeepGroup(settings, change)
                                 SettingsSection.LANGUAGE -> LanguageGroup(actions.onLanguage)
