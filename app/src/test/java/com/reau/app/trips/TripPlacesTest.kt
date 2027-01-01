@@ -184,13 +184,64 @@ class TripPlacesTest {
         assertEquals(listOf(mark), store.marksOf(trip.id))
     }
 
-    @Test
-    fun `a trip too short to be kept takes its marks with it`() {
+    /** A ride of less than what is kept, with a place marked on it; its id. */
+    private fun short(): Long {
         rig.turnOn(TripRig.DASH).ride(8)
         assertEquals(TripMarked.MARKED, rig.recorder.mark().how)
         rig.turnOff()
-        assertTrue(rig.trips.isEmpty())
+        return rig.trips.single().also { assertTrue("${it.totals.meters}", it.totals.meters < TripRules.LEAST_TRIP_M) }.id
+    }
+
+    @Test
+    fun `a trip too short to be kept is kept with a place marked on it, and so is the next one not`() {
+        val id = short()
+        assertEquals(1, store.marksOf(id).size)
+        assertTrue("its file is done with", store.isSettled(id))
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        rig.turnOn(TripRig.DASH).ride(8).turnOff()
+        assertEquals(listOf(id), store.ids())
+        assertEquals(listOf(id), rig.trips.map { it.id })
+    }
+
+    @Test
+    fun `a short one with a place marked stays also when the phone ended REau in the middle of it`() {
+        rig.turnOn(TripRig.DASH).ride(8)
+        rig.recorder.mark()
+        rig.ride(2).killed()
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        rig.turnOn(TripRig.DASH)
+        assertEquals(1, store.marksOf(rig.trips.single().id).size)
+        assertTrue(store.isSettled(rig.trips.single().id))
+    }
+
+    @Test
+    fun `a copy brings the short one with its place, and not one with none or one received`() {
+        val id = short()
+        val bytes = copy()
+        val none = zip(entries(bytes).filterNot { it.first == "reau/places.mark" })
+        val received = zip(listOf("reau/$id${TripOrigins.RECEIVED}" to ByteArray(0)) + entries(bytes))
+        for (bad in listOf(none, received)) {
+            assertEquals(TripsLack.SHORT, bring(bad).why)
+            assertTrue(other.ids().isEmpty())
+        }
+        assertFalse(bring(bytes).lacking)
+        assertEquals(listOf(id), other.entries().map { it.id })
+        assertEquals(store.marks.all(), other.marksOf(id))
+    }
+
+    @Test
+    fun `with the last trip erased, nothing more is marked in it, its file closed or not`() {
+        rig.turnOn(TripRig.DASH).ride(60).turnOff()
+        val id = store.ids().single()
+        rig.turnOn(TripRig.DASH).stand(5)
+        assertEquals("it may still go on", id, rig.status.value.markable)
+        assertTrue(rig.recorder.erase(id))
+        assertNull(rig.status.value.markable)
+        assertEquals(TripMarked.NO_TRIP, rig.recorder.mark().how)
         assertFalse(file.exists())
+        rig.ride(60)
+        assertEquals(TripMarked.MARKED, rig.recorder.mark().how)
+        assertTrue("another trip", store.ids().single() > id)
     }
 
     // Whose each is.

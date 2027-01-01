@@ -1,7 +1,6 @@
 package com.reau.app.stream
 
 import android.graphics.Color
-import android.os.Build
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -453,8 +452,8 @@ class VideoLoopTest {
     /**
      * A moving source at 4 frames a second with an interval of one second asked for: a keyframe about every second on the video clock
      * (never every frame, never every two seconds), and the 5 s window line counts about five of them in its `idr=`.
-     * Android 10's software encoder marks no keyframe at its interval: the loop finds out after two of them and asks by the clock from then on, so there the
-     * first gap is the finding out, and the line read is the second window's.
+     * Some encoders mark no keyframe at their interval (Android 10's software one, and one seen on 11): the loop finds out after two of them and asks by the clock
+     * from then on, so there the first gap is the finding out, and the line read is the second window's.
      */
     private fun assertAKeyframeEverySecond(settings: VideoLoop.Settings) {
         val l = newLoop(settings)
@@ -462,7 +461,7 @@ class VideoLoopTest {
         assertTrue("the loop did not start: $log", l.start())
         val all = awaitUnits("7 keyframes", timeoutMs = 40_000) { sent -> sent.count { it.isKeyframeBundle } >= 7 }
         val every = stepsMs(all.filter { it.isKeyframeBundle })
-        val learnt = Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && every.first() > 1500L
+        val learnt = every.first() > 1500L
         if (learnt) assertTrue("the missing keyframe is asked for after two intervals, got $every ms", every.first() <= 2750L)
         val gaps = if (learnt) every.drop(1) else every
         val window = if (learnt) 1 else 0

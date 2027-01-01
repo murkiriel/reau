@@ -87,6 +87,9 @@ internal class TripStore(
     /** Which were opened from a file of someone else, and which of those had no times. */
     val origins = TripOrigins(dir)
 
+    /** The waypoints that came with the trips of an opened file. */
+    val pins = TripPins(dir) { fileOf(it).isFile }
+
     /** What the trips that were made of others are made of. */
     val seams = TripSeams(dir)
 
@@ -116,7 +119,7 @@ internal class TripStore(
     /** The places that the rider marked. */
     val marks = TripMarksFile(dir)
 
-    /** The trips, the newest first; the ones too short to be kept are left out. With years of them only the new and the changed files are opened again. */
+    /** The trips, the newest first; the ones too short to be kept ([isKept]) are left out. With years of them only the new and the changed files are opened again. */
     @Synchronized
     fun entries(): List<TripEntry> {
         val before = seen
@@ -125,7 +128,10 @@ internal class TripStore(
             val stamp = file.length() to file.lastModified()
             before[id]?.takeIf { it.first == stamp } ?: (stamp to entry(id))
         }
-        val kept = seen.values.mapNotNull { it.second }.filter { !it.readable || it.totals.meters >= TripRules.LEAST_TRIP_M }
+        // With the notes of trips that are gone, which the first reading of them takes away.
+        pins.tidy()
+        val marked by lazy { marks.all() }
+        val kept = seen.values.mapNotNull { it.second }.filter { !it.readable || isKept(it.id, it.totals.meters) { marked } }
         return kept.map { it.copy(note = notes.of(it.id) ?: it.note, bike = bikes.of(it.id)) }
     }
 
@@ -192,7 +198,7 @@ internal class TripStore(
         // What it was made of goes first: it has its way.
         val apart = seams.erase(id)
         if (!fileOf(id).vanish()) return false
-        val gone = listOf(apart, notes.erase(id), cuts.erase(id), partials.erase(id), origins.erase(id), bikes.erase(id)).all { it }
+        val gone = listOf(apart, notes.erase(id), cuts.erase(id), partials.erase(id), origins.erase(id), pins.erase(id), bikes.erase(id)).all { it }
         // What a full disk did not let be written may be, now that the trip has left its room.
         val whole = (handed || handOn()) && gone
         journal.finish()
@@ -204,7 +210,7 @@ internal class TripStore(
     fun eraseAll(): Boolean {
         emptied++
         // Each is done, whatever the other said.
-        val forgotten = listOf(forgetParked(), marks.forget()).all { it }
+        val forgotten = listOf(forgetParked(), marks.forget(), pins.eraseAll()).all { it }
         val apart = journal.erase() && seams.eraseAll()
         return apart &&
             (ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll() + partials.eraseAll() + origins.eraseAll() + bikes.eraseAll()).all { it } &&
@@ -213,7 +219,8 @@ internal class TripStore(
 
     /** What the trips take on the phone, with their notes and what they were made of. */
     fun bytes(): Long =
-        ids().sumOf { fileOf(it).length() } + notes.bytes() + cuts.bytes() + partials.bytes() + origins.bytes() + seams.bytes() + marks.bytes() + bikes.bytes()
+        ids().sumOf { fileOf(it).length() } + notes.bytes() + cuts.bytes() + partials.bytes() + origins.bytes() + seams.bytes() + marks.bytes() + pins.bytes() +
+            bikes.bytes()
 
     fun fileOf(id: Long): File = File(dir, "$id$EXTENSION")
 

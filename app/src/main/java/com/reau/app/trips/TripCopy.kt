@@ -84,6 +84,9 @@ private fun marksIn(bytes: ByteArray, over: () -> Unit): List<TripPlaceMark> {
 /** Keeps what the trip [id] of [store] was made of; false when it could not. One that was erased as soon as it came is given nothing. */
 private fun keepSeam(store: TripStore, id: Long, bytes: ByteArray): Boolean = synchronized(store) { !store.fileOf(id).isFile || store.seams.write(id, bytes) }
 
+/** Keeps the waypoints of the trip [id]; as [keepSeam]. */
+private fun keepPins(store: TripStore, id: Long, pins: List<TripPin>): Boolean = synchronized(store) { !store.fileOf(id).isFile || store.pins.write(id, pins) }
+
 /**
  * All the trips of [store] in one file for the rider to keep, and back from it, since a new phone and an REau installed again have none: a zip with a GPX file of each trip, whole, that maps and other apps read, and in
  * the folder `reau` REau's own part, the file of each trip and beside it those of its name, note and hidden places, as they are here. That part is what brings the trips back, exactly; the zips of before have it
@@ -141,6 +144,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         if (!trip.note.isEmpty) add(NOTE to trip.note.content().toByteArray())
         val hidden = store.cuts.of(trip.id)
         if (hidden.isNotEmpty()) add(TripCuts.EXTENSION to hidden.joinToString("\n") { it.line() }.toByteArray())
+        TripPins.content(store.pins.of(trip.id))?.let { add(TripPins.EXTENSION to it) }
         store.partials.of(trip.id)?.let { add(TripPartials.EXTENSION to it.content().toByteArray()) }
         for (mark in store.origins.of(trip.id)) add(mark to ByteArray(0))
         store.bikes.label(trip.id).bytes()?.let { add(TripBikes.EXTENSION to it) }
@@ -184,7 +188,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                     if (entry.name == "$OWN${TripMarksFile.NAME}") {
                         if (places == null) {
                             places = runCatching { marksIn(zip.all(TripMarksFile.MOST_BYTES)) { got.lack(TripsLack.LIMIT) } }
-                                .onFailure { got.lack(TripsLack.LIMIT) }.getOrDefault(emptyList())
+                                .onFailure { got.lack(TripsLack.LIMIT) }.getOrDefault(emptyList()).also { got.places = it }
                         }
                         return@eachEntry
                     }
@@ -217,6 +221,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             TripBikes.EXTENSION -> got.bikes.wait(id, zip.all(MOST_BOOK), EACH)
             TripCuts.EXTENSION -> got.hide(id, TripCut.read(zip.all(TripNote.BYTES_KEPT).decodeToString()))
             TripSeams.EXTENSION -> got.seam = id to zip.all(MOST_SEAM)
+            TripPins.EXTENSION -> got.pins = id to TripPins.read(zip.all(TripPins.MOST_BYTES))
             TripOrigins.RECEIVED, TripOrigins.UNTIMED -> got.origin(id, extension)
             BARE -> {
                 got.origin(id, TripOrigins.UNTIMED)
@@ -342,8 +347,14 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             origins[id] = had + mark
         }
 
+        /** The places marked that the copy has, which come before the trips: one too short is taken with a place marked on it ([isKept]). */
+        var places: List<TripPlaceMark> = emptyList()
+
         /** What the trip that comes next was made of. Only one waits, so it takes no more room however many the copy has. */
         var seam: Pair<Long, ByteArray>? = null
+
+        /** And the waypoints of it: one waits too. */
+        var pins: Pair<Long, List<TripPin>>? = null
 
         /** Of a trip that was here, what is hidden is this phone's own, save when the whole trip of the copy takes its place. */
         fun hide(id: Long, cuts: List<TripCut>) {
@@ -411,6 +422,9 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             val made = seam?.takeIf { it.first == id && id in added }?.second
             seam = null
             if (made != null && !keepSeam(store, id, made)) lack(TripsLack.ROOM)
+            val pinned = pins?.takeIf { it.first == id && id in added }?.second
+            pins = null
+            if (pinned != null && !keepPins(store, id, pinned)) lack(TripsLack.ROOM)
             done(added.size + had)
         }
 
@@ -435,7 +449,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             // What is hidden comes first: a trip is never here without it.
             val kept = store.cuts.add(id, hiding, ahead = true) && (came == null || store.partials.mark(id, came)) &&
                 arrived.marks.all { store.origins.mark(id, it) } && bikes.keep(id, label)
-            val why = if (kept) keep(id, bytes, written) else TripsLack.ROOM
+            val why = if (kept) keep(id, bytes, written, if (TripOrigins.RECEIVED in arrived.marks) emptyList() else places) else TripsLack.ROOM
             if (why == null) {
                 added += id
                 if (parts.isNotEmpty()) marked.removeAll { it.id in parts }
@@ -459,14 +473,14 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
 
     private fun sizeOf(note: TripNote?) = if (note == null) 0 else note.content().length + EACH
 
-    /** Keeps the trip whose file has these [bytes], with its [note]; null when it did, else why not. */
-    private fun keep(id: Long, bytes: ByteArray, note: TripNote?): TripsLack? {
+    /** Keeps the trip whose file has these [bytes], with its [note]; null when it did, else why not. [places] are those that may have been marked on it. */
+    private fun keep(id: Long, bytes: ByteArray, note: TripNote?, places: List<TripPlaceMark>): TripsLack? {
         val records = (bytes.size - TripFormat.HEADER_BYTES) / TripFormat.RECORD_BYTES
         val trip = if (records > 0 && !TripFormat.isNewer(bytes)) readingIn(id, bytes).entry(store.offsetMin) else null
         return when {
             TripFormat.isNewer(bytes) -> TripsLack.NEWER
             trip == null -> TripsLack.BROKEN
-            trip.totals.meters < TripRules.LEAST_TRIP_M -> TripsLack.SHORT
+            trip.totals.meters < TripRules.LEAST_TRIP_M && places.none { it.atMs in id..trip.endMs + TripRules.PAUSE_MS } -> TripsLack.SHORT
             put(trip, bytes, records * TripFormat.RECORD_BYTES, note) -> null
             else -> TripsLack.ROOM
         }

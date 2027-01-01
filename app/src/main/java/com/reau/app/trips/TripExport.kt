@@ -26,6 +26,7 @@ internal class TripExport(
         TripGpx(text).apply {
             begin()
             places(named(sent))
+            pins(sent?.pins.orEmpty())
             sent?.let { track(it.name, trip.id, it.seen, !it.untimed) }
             end()
         }
@@ -51,8 +52,9 @@ internal class TripExport(
             if (several) {
                 // The places go before every track: the trips that have any are gone through once for them first. In this one file they are numbered on from trip to trip.
                 val marked = numbered(oldest.filter { store.marksOf(it.id, marks).isNotEmpty() }.flatMap { sentOf(it, plan, marks)?.places.orEmpty() })
+                val pinned = oldest.filter { store.pins.of(it.id).isNotEmpty() }.flatMap { sentOf(it, plan, marks)?.pins.orEmpty() }
                 val all = oldest.asSequence().mapIndexedNotNull { at, trip -> sentOf(trip, plan, marks)?.let { it to trip.id }.also { gone(at + 1) } }
-                zip.writeTogether(together, all, marked)
+                zip.writeTogether(together, all, marked, pinned)
             }
             for ((at, trip) in oldest.withIndex()) {
                 val sent = sentOf(trip, plan, marks)
@@ -70,7 +72,7 @@ internal class TripExport(
     private fun marksToGo(): List<TripPlaceMark> = if (placeName == null) emptyList() else store.marks.all()
 
     private fun sentOf(trip: TripEntry, plan: TripHidingPlan, marks: List<TripPlaceMark>): TripSent? =
-        read(trip)?.let { TripSent.of(trip, it, plan.hiding, store.marksOf(trip.id, marks)) }
+        read(trip)?.let { TripSent.of(trip, it, plan.hiding, store.marksOf(trip.id, marks), store.pins.of(trip.id)) }
 
     private fun named(sent: TripSent?): List<Pair<TripPlaceMark, String>> = numbered(sent?.places.orEmpty())
 
@@ -103,6 +105,7 @@ internal fun ZipOutputStream.writeGpx(sent: TripSent, startMs: Long, places: Lis
     TripGpx(text).apply {
         begin()
         places(places)
+        pins(sent.pins)
         track(sent.name, startMs, sent.seen, !sent.untimed)
         end()
     }
@@ -116,13 +119,16 @@ internal const val ALL_TRIPS = "All trips"
  * The GPX file of all the [trips], each with when it began, as a track each in the order they come, as the next entry of this zip, which stays open. One trip at a time is read and written: years of them are not held
  * at once.
  */
-internal fun ZipOutputStream.writeTogether(name: String, trips: Sequence<Pair<TripSent, Long>>, places: List<Pair<TripPlaceMark, String>> = emptyList()) {
+internal fun ZipOutputStream.writeTogether(
+    name: String, trips: Sequence<Pair<TripSent, Long>>, places: List<Pair<TripPlaceMark, String>> = emptyList(), pins: List<TripPin> = emptyList(),
+) {
     putNextEntry(ZipEntry("$name.gpx"))
     val text = writer()
     val gpx = TripGpx(text)
     gpx.begin()
     gpx.together()
     gpx.places(places)
+    gpx.pins(pins)
     for ((sent, startMs) in trips) {
         gpx.track(sent.name, startMs, sent.seen, !sent.untimed)
         text.flush()

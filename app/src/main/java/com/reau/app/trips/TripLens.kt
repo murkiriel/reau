@@ -17,14 +17,17 @@ internal class TripDot {
  * How a [TripSolid] is seen by a [TripView] in an area of [wide] by [high] pixels, with [margin] left around it: in perspective, from a distance of some times its size. It fits the area whole at any turn, so that it
  * does not grow and shrink while a finger turns it.
  */
-internal class TripLens(solid: TripSolid, view: TripView, wide: Float, high: Float, margin: Float) {
+internal class TripLens(solid: TripSolid, view: TripView, wide: Float, high: Float, margin: Float, reach: Float = 0f) {
     private val turnCos = cos(Math.toRadians(view.yaw.toDouble())).toFloat()
     private val turnSin = sin(Math.toRadians(view.yaw.toDouble())).toFloat()
     private val downCos = cos(Math.toRadians(view.pitch.toDouble())).toFloat()
     private val downSin = sin(Math.toRadians(view.pitch.toDouble())).toFloat()
 
+    /** The circle of the ground that fits: the path's, or wider when what stands beside it is [reach] from the middle. */
+    private val round = max(solid.radius, reach)
+
     /** How far the eye is from the middle of the drawing. */
-    val distance: Float = max(solid.radius, solid.top) * DISTANCE
+    val distance: Float = max(round, solid.top) * DISTANCE
     /** How many pixels a metre takes in the middle of the drawing. */
     var scale = 1f
         private set
@@ -39,8 +42,8 @@ internal class TripLens(solid: TripSolid, view: TripView, wide: Float, high: Flo
         var over = 0f
         for (i in 0 until ROUND) {
             val angle = i * 2 * Math.PI / ROUND
-            val east = solid.radius * cos(angle).toFloat()
-            val north = solid.radius * sin(angle).toFloat()
+            val east = round * cos(angle).toFloat()
+            val north = round * sin(angle).toFloat()
             for (up in listOf(0f, solid.top)) {
                 project(east, north, up, dot)
                 side = max(side, dot.x)

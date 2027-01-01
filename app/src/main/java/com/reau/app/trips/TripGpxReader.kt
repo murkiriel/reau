@@ -30,9 +30,11 @@ internal class TripGpxTrack(val startMs: Long, val name: String, val records: By
 
 /**
  * What a file had besides the tracks given: points with no time, which a trip cannot do without, or a part too long or too big to be a trip; [passed]: nothing of it was read, as asked; [loose]: it had points that are
- * of no way (`wpt`).
+ * of no way (`wpt`), and [pins] are those, as far as they are taken (only with `takeUntimed`, and no more than [TripPins.MOST_OF_FILE]).
  */
-internal class TripGpxRead(val untimed: Boolean, val lacking: Boolean, val passed: Boolean = false, val loose: Boolean = false)
+internal class TripGpxRead(
+    val untimed: Boolean, val lacking: Boolean, val passed: Boolean = false, val loose: Boolean = false, val pins: List<TripPin> = emptyList(),
+)
 
 /**
  * Reads a GPX file, which may be anybody's: each of its tracks that has places with their times is given to [onTrack], one at a time, and no more than one is in memory. A segment after the first begins where nobody saw
@@ -63,6 +65,10 @@ internal class TripGpxReader(
     private var untimed = false
     private var lacking = false
     private var loose = false
+    private val pins = ArrayList<TripPin>()
+
+    /** The waypoints read so far: when a file fails in the middle, those before that hold, as its tracks do. */
+    val pinsRead: List<TripPin> get() = pins
 
     /** The first element was `gpx`: what fails before that is no GPX file at all. */
     var sawGpx = false
@@ -90,7 +96,7 @@ internal class TripGpxReader(
             return TripGpxRead(untimed = false, lacking = false, passed = true)
         }
         check(sawGpx)
-        return TripGpxRead(untimed, lacking, loose = loose)
+        return TripGpxRead(untimed, lacking, loose = loose, pins = pins)
     }
 
     /** The text of the file, in one of the encodings that are read ([READ]); a byte that is none of its characters ends the reading, and no name comes in spoilt. */
@@ -178,6 +184,9 @@ internal class TripGpxReader(
         private var height: Double? = null
         private var time: Long? = null
 
+        /** The `wpt` that is being read. */
+        private var pin: ReadingPin? = null
+
         override fun startDTD(name: String?, publicId: String?, systemId: String?) = throw SAXException()
 
         override fun resolveEntity(publicId: String?, systemId: String?): InputSource = InputSource(StringReader(""))
@@ -204,7 +213,12 @@ internal class TripGpxReader(
                     point()
                     place(attributes)
                 }
-                "wpt" -> loose = true
+                "wpt" -> {
+                    loose = true
+                    // Its own, right under the root: one written within a track or a route is of no form.
+                    fun said(name: String) = number(attributes.getValue(name))
+                    pin = if (takeUntimed && path.size == TRACK_DEPTH) ReadingPin(said("lat"), said("lon")) else null
+                }
             }
         }
 
@@ -234,6 +248,8 @@ internal class TripGpxReader(
                 localName == "keywords" && under == "metadata" -> if (passTogether && text == TripGpx.TOGETHER) throw Passed()
                 localName == "name" && (under == "trk" || under == "rte") -> track?.name = text
                 under == "trkpt" || under == "rtept" -> told(localName, text)
+                under == "wpt" -> pin?.told(localName, text)
+                localName == "wpt" -> pin = pin?.let { pinned(it.made()) }.let { null }
                 localName == "trkpt" || localName == "rtept" || localName == "rpt" -> point()
                 localName == "trk" || localName == "rte" -> {
                     track?.end()
@@ -258,6 +274,19 @@ internal class TripGpxReader(
             lat = null
             of.take(time, north, east, height)
         }
+    }
+
+    /** A `wpt` while it is read: it says the same as a point of a way, and is none. */
+    private class ReadingPin(private val lat: Double?, private val lon: Double?) {
+        private var name = ""
+        private var time: Long? = null
+
+        fun told(what: String, text: String) {
+            if (what == "name") name = text
+            if (what == "time") time = timeOf(text)
+        }
+
+        fun made(): TripPin? = TripPin.of(lat, lon, time, name)
     }
 
     private inner class Track {
@@ -345,6 +374,16 @@ internal class TripGpxReader(
                 return
             }
             onTrack(TripGpxTrack(startMs, if (DATE_ALONE.matches(name)) "" else name, records.toByteArray()))
+        }
+    }
+
+    /** One waypoint more, [made] of what the file said, as far as there is room for it. */
+    private fun pinned(made: TripPin?) {
+        if (made == null || pins.size >= TripPins.MOST_OF_FILE) {
+            lacking = true
+        } else {
+            spend()
+            pins += made
         }
     }
 

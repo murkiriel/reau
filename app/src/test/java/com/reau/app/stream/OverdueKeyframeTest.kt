@@ -20,8 +20,8 @@ class OverdueKeyframeTest {
      */
     private fun still(
         fps: Int, ownEvery: Int, answers: Boolean = true, seconds: Int = 60, keyframeSec: Int = 1, lightFps: Int = fps,
-        moving: Boolean = false, android10: Boolean = true, pollMs: Long = 250L, own: (frame: Int, sinceKey: Int) -> Boolean = { _, sinceKey -> sinceKey >= ownEvery },
-        g: StreamGovernor = StreamGovernor(fps, keyframeSec = keyframeSec, lightScreenFps = lightFps).also { it.asksMissedKeyframes = android10 },
+        moving: Boolean = false, pollMs: Long = 250L, own: (frame: Int, sinceKey: Int) -> Boolean = { _, sinceKey -> sinceKey >= ownEvery },
+        g: StreamGovernor = StreamGovernor(fps, keyframeSec = keyframeSec, lightScreenFps = lightFps),
     ): Run {
         g.start(0)
         val (activeMs, stillMs) = DashLogic.frameIntervalsMsForFps(fps)
@@ -100,23 +100,15 @@ class OverdueKeyframeTest {
     }
 
     @Test
-    fun `off Android 10 every request still waits for two intervals`() {
-        val run = still(4, ownEvery = 1_000, moving = true, android10 = false)
-        val gaps = run.keys.zipWithNext { a, b -> b - a }
-        assertTrue("$gaps", gaps.size > 20 && gaps.all { it in 2_000L..2_500L })
-    }
-
-    @Test
-    fun `only Android 10 asks by the clock, and the loop's governor is told so`() {
-        for (sdk in 29..37) {
-            assertEquals("$sdk", sdk == 29, DashLogic.asksMissedKeyframes(sdk))
-            assertEquals("$sdk", sdk == 29, VideoLoop.governorFor(VideoLoop.Settings(), 0, sdk).asksMissedKeyframes)
-        }
+    fun `it is so on every Android, in the loop's own governor`() {
+        val gaps = still(6, ownEvery = 1_000, moving = true, g = VideoLoop.governorFor(VideoLoop.Settings(), 0)).keys.zipWithNext { a, b -> b - a }
+        assertTrue("$gaps", gaps.size > 40 && gaps.drop(1).all { it in 500L..1_250L })
+        for (file in listOf("DashLogic", "StreamGovernor")) assertFalse(file, "SDK_INT" in File("src/main/java/com/reau/app/stream/$file.kt").readText())
     }
 
     @Test
     fun `a new stream waits for the miss again`() {
-        val g = StreamGovernor(4, keyframeSec = 1, lightScreenFps = 4).also { it.asksMissedKeyframes = true }
+        val g = StreamGovernor(4, keyframeSec = 1, lightScreenFps = 4)
         still(4, ownEvery = 1_000, moving = true, g = g)
         assertEquals(emptyList<Pair<Long, String>>(), still(4, ownEvery = 4, moving = true, g = g).overdue())
         val again = still(4, ownEvery = 1_000, moving = true, g = g)
@@ -137,10 +129,30 @@ class OverdueKeyframeTest {
     }
 
     @Test
-    fun `one that answers no request is asked once in two intervals and no more, and the pace stays`() {
+    fun `on a still picture one that missed its own is asked where they would be, every two seconds`() {
+        for (fps in listOf(4, 6)) {
+            val gaps = still(fps, ownEvery = 1_000).keys.zipWithNext { a, b -> b - a }
+            assertTrue("$fps fps: $gaps", gaps.size > 20 && gaps.drop(1).all { it in 1_750L..2_250L })
+        }
+    }
+
+    @Test
+    fun `a request of someone else puts off the clock's, once the miss is known`() {
+        val g = StreamGovernor(6)
+        still(6, ownEvery = 1_000, moving = true, seconds = 20, g = g)
+        g.syncRequested("stream restart", 20_100)
+        fun asks(now: Long) = g.onPoll(
+            StreamGovernor.Poll(now, DashCompositor.Stats(1, 1, 1, 0L), framesOut = 1, bytesOut = 1_000, lateFrames = 0, encodeNs = 0, dashAcks = 0, firstFrameConfirmed = true),
+        ).filterIsInstance<StreamGovernor.Action.RequestSync>()
+        for (now in listOf(20_250L, 20_500L, 20_750L)) assertTrue("$now", asks(now).isEmpty())
+        assertEquals(listOf("overdue"), asks(21_000).map { it.reason })
+    }
+
+    @Test
+    fun `one that answers no request is asked once in an interval and no more, and the pace stays`() {
         val run = still(6, ownEvery = Int.MAX_VALUE, answers = false)
         val gaps = run.asked.zipWithNext { a, b -> b.first - a.first }
-        assertTrue("${run.asked}", gaps.isNotEmpty() && gaps.all { it >= 3_750 })
+        assertTrue("${run.asked}", gaps.isNotEmpty() && gaps.all { it >= 1_500 })
     }
 
     @Test

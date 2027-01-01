@@ -1297,6 +1297,13 @@
     <string name="trip_open_no">Non importare</string>
     <string name="trip_open_yes">Importa</string>
     <string name="trip_open_yes_many">Importa %1$d</string>
+    <string name="trip_share_places">Mostra i luoghi segnati</string>
+    <string name="trip_share_signs">Mostra i punti da controllare</string>
+    <plurals name="trip_open_waypoints">
+        <item quantity="one">%1$d waypoint</item>
+        <item quantity="many">%1$d di waypoint</item>
+        <item quantity="other">%1$d waypoint</item>
+    </plurals>
     <string name="trip_open_incomplete">Una parte di questo file non è leggibile</string>
     <string name="trip_open_done">Importato</string>
     <string name="trip_open_had">Già importato</string>

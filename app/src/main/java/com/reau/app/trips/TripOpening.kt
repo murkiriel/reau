@@ -13,7 +13,11 @@ internal enum class TripRefusal { NOT_GPX, BROKEN, TOO_LARGE, POINTS_ONLY, NO_PA
  * One trip of a file that was opened, not kept: its [records] as a trip's file has them after its header, the line it would have in the list ([entry], its id the hour it began or, untimed, one of when it was opened)
  * and its drawing. Nothing of it is in any text.
  */
-internal class TripOffer(val records: ByteArray, val entry: TripEntry, val shape: TripShape?) {
+internal class TripOffer(
+    val records: ByteArray, val entry: TripEntry, val shape: TripShape?,
+    /** The waypoints of the file that are nearer to this trip than to any other of it. */
+    val pins: List<TripPin> = emptyList(),
+) {
     /** The records taken in, with their points: made again at each call, so that a file with many trips does not hold them all. */
     fun reading(): TripReading = readingIn(entry.id, ByteArray(TripFormat.HEADER_BYTES) + records, keepPoints = true)
 
@@ -56,7 +60,15 @@ internal fun openGpx(
         else -> TripRefusal.NO_PATH
     }
     if (refused != null) return TripOpened(emptyList(), refused = refused)
-    return TripOpened(offers, incomplete = failure != null || read.getOrNull()?.lacking == true)
+    return TripOpened(withPins(offers, reader.pinsRead, alive), incomplete = failure != null || read.getOrNull()?.lacking == true)
+}
+
+/** Each of [offers] with its waypoints among [pins]. */
+private fun withPins(offers: List<TripOffer>, pins: List<TripPin>, alive: () -> Unit): List<TripOffer> {
+    if (pins.isEmpty()) return offers
+    // With one trip alone its path is not looked at.
+    val paths = offers.map { offer -> if (offers.size == 1) emptyList() else offer.reading().points.also { alive() } }
+    return offers.zip(pinsByPath(pins, paths)) { offer, its -> TripOffer(offer.records, offer.entry, offer.shape, its) }
 }
 
 /** Null when what was read before the failure can be shown, incomplete. */

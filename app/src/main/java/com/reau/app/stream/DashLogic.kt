@@ -1,6 +1,5 @@
 package com.reau.app.stream
 
-import android.os.Build
 import com.reau.app.dash.DashConfig
 
 /**
@@ -78,15 +77,12 @@ internal object DashLogic {
     internal fun keyframeOverdue(framesSinceKey: Int, encoderFps: Int, encoderKeyframeSec: Int): Boolean =
         framesSinceKey >= OVERDUE_INTERVALS * encoderFps * encoderKeyframeSec
 
-    /** The intervals with no keyframe before one is asked for: the slack over the encoder's own, and the limit of the requests to one that does not answer. */
+    /** The intervals with no keyframe before one is asked for: the slack over the encoder's own. Once they have gone by, the next ones are asked for at the interval. */
     internal const val OVERDUE_INTERVALS = 2
     internal const val OVERDUE = "overdue"
 
     /** How much before the interval an encoder that missed its own keyframes is asked: one poll of the loop, about what the answer takes. */
     internal const val MISSED_ASK_LEAD_MS = 250L
-
-    /** Whether an encoder that missed its own keyframes is asked by the clock: on Android 10 ([sdk] 29) only, where the software one marks no keyframe at its interval; elsewhere only [keyframeOverdue] asks. */
-    internal fun asksMissedKeyframes(sdk: Int): Boolean = sdk == Build.VERSION_CODES.Q
 
     /** An [OVERDUE] keyframe is not asked while the picture comes in a part at a time: it would be the big one that this avoids, and the refresh ends with a sync frame of its own. */
     internal fun syncWaits(reason: String, gradualOn: Boolean): Boolean = gradualOn && reason == OVERDUE
@@ -130,7 +126,7 @@ internal object DashLogic {
     internal const val ASK_ANSWER_MS = 2_000L
 
     /**
-     * Whether the loop asks for a keyframe by the clock now (R59), below the encoder's own pace: the rider's interval ([intervalMs]) after the last keyframe that came out, of
+     * Whether the loop asks for a keyframe by the clock now (R59), below the encoder's own pace, or at it with one that missed its own: the rider's interval ([intervalMs]) after the last keyframe that came out, of
      * either kind and whoever it answers ([lastKeyMs], the poll that saw it, -1 for none yet), or after the loop's own last request ([lastAskMs]) when that is later, so that a
      * codec that ignores the request is asked once an interval. A codec that does count its interval (at 3 fps it comes to one every 2 s with the count made for 6 fps) gets the
      * request only for the seconds it leaves bare, never a second keyframe on top of its own (36 to 44 % of the frames at 3 fps were keyframes, 1.1 to 1.3 of them a second,

@@ -1272,6 +1272,12 @@
     <string name="trip_open_no">इंपोर्ट न करें</string>
     <string name="trip_open_yes">इंपोर्ट करें</string>
     <string name="trip_open_yes_many">%1$d इंपोर्ट करें</string>
+    <string name="trip_share_places">निशान लगाई जगहें दिखाएँ</string>
+    <string name="trip_share_signs">ध्यान देने की जगहें दिखाएँ</string>
+    <plurals name="trip_open_waypoints">
+        <item quantity="one">%1$d वेपॉइंट</item>
+        <item quantity="other">%1$d वेपॉइंट</item>
+    </plurals>
     <string name="trip_open_incomplete">इस फ़ाइल का एक हिस्सा पढ़ा नहीं जा सका</string>
     <string name="trip_open_done">इंपोर्ट हो गया</string>
     <string name="trip_open_had">पहले से इंपोर्ट है</string>

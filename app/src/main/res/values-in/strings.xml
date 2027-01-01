@@ -1277,6 +1277,11 @@
     <string name="trip_open_no">Jangan impor</string>
     <string name="trip_open_yes">Impor</string>
     <string name="trip_open_yes_many">Impor %1$d</string>
+    <string name="trip_share_places">Tampilkan tempat yang ditandai</string>
+    <string name="trip_share_signs">Tampilkan titik yang perlu dicek</string>
+    <plurals name="trip_open_waypoints">
+        <item quantity="other">%1$d waypoint</item>
+    </plurals>
     <string name="trip_open_incomplete">Sebagian file ini tidak dapat dibaca</string>
     <string name="trip_open_done">Sudah diimpor</string>
     <string name="trip_open_had">Sudah pernah diimpor</string>

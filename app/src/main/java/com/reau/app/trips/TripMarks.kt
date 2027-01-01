@@ -143,6 +143,10 @@ internal fun TripStore.marksOf(id: Long, among: List<TripPlaceMark> = marks.all(
     return since.filter { it.atMs in moments }
 }
 
+/** Whether the trip [id], of so many [meters], is one to keep: a short one is too when the rider marked a place on it. [among] as in [marksOf], asked for only then. */
+internal fun TripStore.isKept(id: Long, meters: Int, among: () -> List<TripPlaceMark> = marks::all): Boolean =
+    meters >= TripRules.LEAST_TRIP_M || marksOf(id, among()).isNotEmpty()
+
 /** Takes away what was marked on the trip [id], before it is erased; true when none is left. */
 internal fun TripStore.dropMarksOf(id: Long): Boolean = marksOf(id).let { of -> of.isEmpty() || marks.remove(of.map { it.atMs }) }
 

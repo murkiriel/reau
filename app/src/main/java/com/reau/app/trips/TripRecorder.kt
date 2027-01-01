@@ -236,11 +236,10 @@ internal class TripRecorder(
 
     /** The rider erases the trip [id], or all of them (null), also the one being recorded: the next movement begins another. True when all that was to go is gone. */
     fun erase(id: Long?): Boolean {
+        // Also one with its file closed that might still go on: nothing more is marked in it, nor written to it.
         if (id == null || id == writer.latest) {
             spot = null
             spotErased = true
-        }
-        if (id == null || id == writer.current) {
             writer.forget()
             boundary.forget()
         }

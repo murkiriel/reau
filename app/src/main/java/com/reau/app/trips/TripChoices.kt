@@ -22,6 +22,16 @@ internal class TripChoices(private val dir: File) {
         get() = File(dir, FULL).isFile
         set(value) = keep(FULL, value)
 
+    /** Whether the places marked and the waypoints go in the picture and the video: they do until it is turned off. */
+    var places: Boolean
+        get() = !File(dir, NO_PLACES).isFile
+        set(value) = keep(NO_PLACES, !value)
+
+    /** Whether the points of attention do, which the Dev build alone has: they do not until it is chosen. */
+    var signs: Boolean
+        get() = File(dir, SIGNS).isFile
+        set(value) = keep(SIGNS, value)
+
     /** Whether the picture and the video are light: they are dark until it is chosen, whatever the phone's theme. */
     var light: Boolean
         get() = File(dir, LIGHT).isFile
@@ -61,6 +71,8 @@ internal class TripChoices(private val dir: File) {
         const val STILL = "still.view"
         const val FULL = "full.video"
         const val LIGHT = "light.share"
+        const val NO_PLACES = "noplaces.share"
+        const val SIGNS = "signs.share"
         const val PICTURE_NUMBERS = "picture.numbers"
         const val VIDEO_NUMBERS = "video.numbers"
     }

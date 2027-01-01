@@ -50,11 +50,11 @@ import com.reau.app.ui.components.StatusKind
 import com.reau.app.ui.components.textColor
 
 /** What the file of a trip said, for its page: the path, null when there are too few points for one, whether some of it could not be read, and what its replay needs, null when there is nothing to see again. */
-internal class TripPath(val shape: TripShape?, val damaged: Boolean = false, val ride: TripRide? = null) {
+internal class TripPath(val shape: TripShape?, val damaged: Boolean = false, val ride: TripRide? = null, val points: List<TripPoint> = emptyList()) {
     companion object {
         fun of(reading: TripReading?): TripPath {
             val shape = reading?.let { TripShape.of(it.points) }
-            return TripPath(shape, reading?.damaged ?: false, shape?.let { TripRide.of(reading, it) })
+            return TripPath(shape, reading?.damaged ?: false, shape?.let { TripRide.of(reading, it) }, reading?.points.orEmpty())
         }
     }
 }
@@ -71,6 +71,8 @@ internal data class TripUi(
     val logShown: Boolean = com.reau.app.BuildConfig.DEBUG,
     /** The places marked on the way, each a flag on the drawing. */
     val places: List<TripPlaceMark> = emptyList(),
+    /** Those of the waypoints that the trip came with that are near its path, in every build: flags too. Found off the screen's thread. */
+    val pins: List<TripPoint> = emptyList(),
 )
 
 /** How the trip is being looked at: where its replay is, and the drawing. */
@@ -175,7 +177,8 @@ private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, se
             val points = remember(ui.log, ui.logShown) { shownSigns(ui.log, ui.logShown) }
             val signs = remember(shape, points) { points.map(shape::placeOf) }
             val spots = remember(ui.places, ui.trip.id) { ui.places.map { it.point((it.atMs - ui.trip.id).toInt()) } }
-            val marked = remember(shape, spots) { spots.map(shape::placeOf) }
+            val flags = remember(spots, ui.pins) { spots + ui.pins }
+            val marked = remember(shape, flags) { flags.map(shape::placeOf) }
             // Being recorded, its end is only where the bike is: no arrival is marked.
             val arrived = !ui.current
             val end = stringResource(if (arrived) R.string.trip_end else R.string.trip_now)
@@ -184,7 +187,7 @@ private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, se
             val flat: @Composable () -> Unit = {
                 TripDrawing(shape, arrived, said, ui.numbers, highest, signs, marked) { ride?.let { player.scene(it.replay) } }
             }
-            val beside = TripBeside(points, spots)
+            val beside = TripBeside(points, flags)
             if (ride == null) flat() else TripStage(ride, TripSketch(end, arrived, distance, hours, highest, beside), seeing.viewer, player, flat)
         }
         if (ride != null) add {

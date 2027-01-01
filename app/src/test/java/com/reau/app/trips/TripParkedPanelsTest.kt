@@ -1,5 +1,6 @@
 package com.reau.app.trips
 
+import com.reau.app.service.Projection
 import java.io.File
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -38,6 +39,18 @@ class TripParkedPanelsTest {
         rig.turnOn(TripRig.POD).ride(60).turnOff()
         assertNotNull(store.parkedPod.read())
         assertTrue(store.parkedPod.read()!!.atMs > old().atMs)
+        assertArrayEquals(before, dash.readBytes())
+    }
+
+    @Test
+    fun `the panel is that of the session also when the recorder looks between Desligar and its end`() {
+        store.parked.keep(old())
+        val before = dash.readBytes()
+        // Past a tick, which writes what there is: the last readings wait.
+        rig.turnOn(TripRig.POD).ride(65)
+        val written = store.parkedPod.read()!!
+        rig.now(Projection(stopping = true)).turnOff()
+        assertTrue(store.parkedPod.read()!!.atMs > written.atMs)
         assertArrayEquals(before, dash.readBytes())
     }
 
