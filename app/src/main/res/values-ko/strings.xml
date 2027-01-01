@@ -329,7 +329,7 @@
     <string name="key_insist">켤 때 계기판이 응답하지 않으면 REau는 몇 초 뒤에 다시 시도합니다. 끄면 기다리기만 합니다. 테스트이며 이후 버전에서 없어질 수 있습니다.</string>
     <string name="several_bikes_title">오토바이 여러 대 페어링 (실험)</string>
     <string name="several_bikes_sub">같은 종류의 패널을 쓰는 오토바이 두 대: 내 오토바이에서 REau가 연결할 오토바이를 고릅니다</string>
-    <string name="several_bikes">REau는 같은 종류의 패널을 쓰는 두 대를 포함해 오토바이마다 페어링을 보관합니다. 오토바이 정보에서 한 대를 고르거나 다른 오토바이를 추가하면 REau는 다른 오토바이가 가까이 있어도 고른 오토바이에만 연결되며, 프로젝션이 켜져 있으면 끌 때까지 변경을 미룹니다. 이 설정을 끄면 Dash 하나와 Pod 하나만 보관합니다. 이 기능은 테스트이며 이후 버전에서 없어질 수 있습니다.</string>
+    <string name="several_bikes">REau는 같은 종류의 패널을 쓰는 두 대를 포함해 오토바이마다 페어링을 보관합니다. 오토바이 정보에서 한 대를 고르거나 다른 오토바이를 추가하면(30분 안에 연결해야 합니다) REau는 다른 오토바이가 가까이 있어도 고른 오토바이에만 연결되며, 프로젝션이 켜져 있으면 끌 때까지 변경을 미룹니다. 이 설정을 끄면 REau는 Dash 하나와 Pod 하나만 사용하고 나머지 페어링은 그대로 보관합니다(이 기능은 테스트이며 이후 버전에서 없어질 수 있습니다).</string>
     <string name="trial_video_numbers_title">연속 영상 번호 (실험)</string>
     <string name="trial_video_numbers_sub">영상이 다시 시작될 때 이전 번호를 이어 가서 첫 화면이 사라지지 않게 합니다</string>
     <string name="trial_closing_picture_title">마지막 화면을 더 일찍 (실험)</string>
@@ -1864,7 +1864,7 @@
     <string name="moto_add">다른 오토바이 추가</string>
     <string name="moto_add_sub">이미 있는 오토바이를 삭제하지 않고 페어링합니다</string>
     <string name="moto_add_running">다른 오토바이를 추가하려면 프로젝션을 끄세요</string>
-    <string name="moto_adding">다른 오토바이를 추가하는 중입니다. 그 오토바이의 시동 키를 켜고 프로젝션을 켜세요. 연결될 때까지 REau는 다른 오토바이에 연결되지 않습니다.</string>
+    <string name="moto_adding">다른 오토바이를 추가하는 중입니다. 30분 안에 그 오토바이의 시동 키를 켜고 프로젝션을 켜세요. 연결될 때까지 REau는 다른 오토바이에 연결되지 않습니다.</string>
     <string name="moto_adding_short">다른 오토바이 추가 중</string>
     <string name="moto_add_stop">추가 중지</string>
     <string name="moto_add_stop_sub">중지하면 REau가 현재 오토바이로 돌아갑니다</string>

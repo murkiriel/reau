@@ -335,7 +335,7 @@
     <string name="key_insist">Quando il cruscotto non risponde all\'accensione, REau riprova dopo alcuni secondi. Disattivato, aspetta e basta. Questa è una prova e può essere tolta in una versione successiva.</string>
     <string name="several_bikes_title">Abbinare più di una moto (sperimentale)</string>
     <string name="several_bikes_sub">Due moto con lo stesso tipo di pannello: in Le mie moto scegli a quale si connette REau</string>
-    <string name="several_bikes">REau conserva l\'abbinamento di ogni moto, anche di due con lo stesso tipo di pannello. In Dati della moto ne scegli una o ne aggiungi un\'altra, e REau si connette solo a quella scelta, anche con un\'altra vicina; con la proiezione attiva, il cambio aspetta che tu la disattivi. Disattivato, REau conserva un Dash e un Pod; questa è una prova e può essere tolta in una versione successiva.</string>
+    <string name="several_bikes">REau conserva l\'abbinamento di ogni moto, anche di due con lo stesso tipo di pannello. In Dati della moto ne scegli una o ne aggiungi un\'altra (ha 30 minuti per connettersi), e REau si connette solo a quella scelta, anche con un\'altra vicina; con la proiezione attiva, il cambio aspetta che tu la disattivi. Disattivato, REau usa solo un Dash e un Pod, e gli altri abbinamenti restano salvati; questa è una prova e può essere tolta in una versione successiva.</string>
     <string name="trial_video_numbers_title">Numerazione continua del video (sperimentale)</string>
     <string name="trial_video_numbers_sub">Quando il video riparte, il conteggio prosegue da dove era, per non perdere la prima immagine</string>
     <string name="trial_closing_picture_title">Ultima immagine prima (sperimentale)</string>
@@ -1904,7 +1904,7 @@
     <string name="moto_add">Aggiungi un\'altra moto</string>
     <string name="moto_add_sub">Si abbina senza dimenticare quelle che hai già</string>
     <string name="moto_add_running">Disattiva la proiezione per aggiungerne un\'altra</string>
-    <string name="moto_adding">Aggiunta di un\'altra moto: con il suo quadro acceso, attiva la proiezione. Finché non si connette, REau non si connette alle altre.</string>
+    <string name="moto_adding">Aggiunta di un\'altra moto: con il suo quadro acceso, attiva la proiezione entro 30 minuti. Finché non si connette, REau non si connette alle altre.</string>
     <string name="moto_adding_short">Aggiunta di un\'altra moto</string>
     <string name="moto_add_stop">Interrompi l\'aggiunta</string>
     <string name="moto_add_stop_sub">Se interrompi, REau torna alla moto attuale</string>

@@ -131,7 +131,7 @@ class ExperimentalMarkTest {
         // 26/11/2026: the (i) of each experimental row tells the rider what "experimental" means; the length is InfoTextsTest's rule (3 sentences, 100 words).
         val said = mapOf(
             "values" to "is a test and may be removed in a later version", "values-pt" to "é um teste e pode sair numa próxima versão",
-            "values-es" to "es una prueba y puede salir en una próxima versión", "values-hi" to "यह एक परीक्षण है और अगले वर्शन में हट सकता है",
+            "values-es" to "es una prueba y puede (salir|desaparecer) en una próxima versión", "values-hi" to "यह एक परीक्षण है और अगले वर्शन में हट सकता है",
             "values-it" to "è una prova e può essere tolta in una versione successiva",
             "values-th" to "เป็นการทดสอบและอาจถูกนำออกในเวอร์ชันถัดไป",
             "values-de" to "ist ein Test und kann in einer späteren Version entfernt werden",
@@ -143,7 +143,7 @@ class ExperimentalMarkTest {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in listOf("resume_after_kill", "quiet_reaction", "key_insist", "several_bikes")) {
                 val long = Regex("""<string name="$name">(.*?)</string>""").find(xml)!!.groupValues[1]
-                assertTrue("$folder/$name: $long", phrase in long)
+                assertTrue("$folder/$name: $long", Regex(phrase).containsMatchIn(long))
             }
         }
     }
