@@ -1855,6 +1855,7 @@
     <string name="moto_delete_ask">ลบรถ %1$s ไหม</string>
     <string name="moto_delete_text">ลบชื่อเล่น ข้อมูลของจอแสดงผล จุดที่จอดรถคันนี้ไว้ และการจับคู่ การเดินทางของรถคันนี้ยังอยู่ โดยไม่ระบุรถ สำเนาการเดินทางเก่าอาจนำรถคันนี้กลับมา ย้อนกลับไม่ได้</string>
     <string name="moto_delete_failed">ลบรถไม่ได้ ลองอีกครั้ง</string>
+    <string name="moto_connects_other">REau เชื่อมต่อกับรถอีกคัน คือ %1$s หากต้องการเชื่อมต่อกับคันนี้ ให้แตะคันนี้ในรถของฉัน</string>
     <plurals name="moto_empty_loose">
         <item quantity="other">มีการเดินทางที่ไม่ระบุรถ %1$d ครั้ง ใน ข้อมูลมอเตอร์ไซค์ ที่ “เปลี่ยนรถ”</item>
     </plurals>

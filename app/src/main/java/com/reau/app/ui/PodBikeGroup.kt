@@ -29,9 +29,14 @@ internal fun bikeGroups(card: PanelType?, podMode: Boolean): BikeGroups = when (
 }
 
 /** "Esquecer o Pod" forgets the one that is paired: under another motorcycle's card it is not offered. With none known to be paired it is, since a Pod may be paired whose serial was never said. */
-internal fun forgetPodShown(bikes: BikesShown?): Boolean {
+internal fun forgetPodShown(bikes: BikesShown?): Boolean = forgetShown(bikes, PanelType.POD)
+
+/** The same for the dash's "Esquecer": under the card of another motorcycle it would forget one that is not being looked at. A name typed that is of none known can be forgotten. */
+internal fun forgetDashShown(bikes: BikesShown?): Boolean = forgetShown(bikes, PanelType.DASH)
+
+private fun forgetShown(bikes: BikesShown?, type: PanelType): Boolean {
     val bike = bikes?.takeIf { it.several }?.shown ?: return true
-    val paired = bikes.paired[PanelType.POD]
+    val paired = bikes.paired[type]
     return paired == null || bike.number == paired
 }
 

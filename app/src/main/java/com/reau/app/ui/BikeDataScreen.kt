@@ -110,7 +110,7 @@ private fun bikeNote(bikes: BikesShown?, waiting: Int?): String? {
         bikes.adding != null -> stringResource(R.string.moto_adding)
         shown == null -> null
         waiting == shown.number || bikes.pending -> stringResource(R.string.moto_mode_later)
-        paired != null && bikes.linked -> if (shown.here) null else stringResource(R.string.moto_pair_again, paired)
+        paired != null && bikes.linked -> stringResource(if (shown.here) R.string.moto_connects_other else R.string.moto_pair_again, paired)
         paired != null -> stringResource(R.string.moto_still_paired, paired)
         else -> null
     }

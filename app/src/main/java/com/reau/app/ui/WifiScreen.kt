@@ -84,7 +84,8 @@ internal fun WifiScreen(
                     }
                     BikeGroups.POD_KEPT -> bike?.let { PodBikeGroup(it) }
                     BikeGroups.DASH -> {
-                        WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel, locationOff)
+                        val canForget = forgetDashShown(motos?.bikes)
+                        WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel, locationOff, canForget)
                         // Everything the dash says goes on this screen.
                         BikeDataGroups(other)
                     }
@@ -98,12 +99,12 @@ internal fun WifiScreen(
 /**
  * The dash known, or not yet: then (as after a clean install) how REau finds it, while it cannot see the Wi-Fi list
  * ([scanAllowed] false), with the way to allow the location (only for that list), and a field for the name; with the permission but the
- * phone's Location off ([locationOff]), how to switch it on, and the same field ([DashFindingLook]).
+ * phone's Location off ([locationOff]), how to switch it on, and the same field ([DashFindingLook]). Without [canForget] the dash known is another motorcycle's, and it is not forgotten from here.
  */
 @Composable
 private fun WifiGroup(
     s: REauSettings, pairing: PairingUi, actions: SettingsActions, scanAllowed: Boolean, projectionRunning: Boolean,
-    wifiRadioOff: Boolean, onOpenWifiPanel: () -> Unit, locationOff: Boolean,
+    wifiRadioOff: Boolean, onOpenWifiPanel: () -> Unit, locationOff: Boolean, canForget: Boolean,
 ) {
     val known = pairing.ssid.isNotBlank()
     // Forgetting the dash with the projection on cuts it mid-reconnection: it asks first.
@@ -111,7 +112,8 @@ private fun WifiGroup(
     // What the rider types stays on screen while they type (the name is known from the first letter on), and goes with the dash: left in the field, it looked still kept.
     var typed by rememberSaveable { mutableStateOf("") }
     val forget = { typed = ""; actions.onForgetDash() }
-    if (confirmForget) ForgetDashDialog({ confirmForget = false }) { confirmForget = false; forget() }
+    // The connection may have gone to another motorcycle with the question open.
+    if (confirmForget && canForget) ForgetDashDialog({ confirmForget = false }) { confirmForget = false; forget() }
     // The name hidden until the rider asks to see it.
     var shown by rememberSaveable { mutableStateOf(false) }
     val look = DashFindingLook.of(known, scanAllowed, locationOff, wifiRadioOff)
@@ -145,11 +147,11 @@ private fun WifiGroup(
                 ) { shown = !shown }
                 ActionsRow(
                     stringResource(R.string.pairing_known_title),
-                    listOf(
+                    listOfNotNull(
                         show,
                         RowAction(stringResource(R.string.action_forget), "forget_dash") {
                             if (projectionRunning) confirmForget = true else forget()
-                        },
+                        }.takeIf { canForget },
                     ),
                     sub = if (shown) pairing.ssid else SsidMask.of(pairing.ssid), tag = "ssid_known",
                     info = Info(stringResource(R.string.pairing_known_title), stringResource(R.string.pairing_known_info)),

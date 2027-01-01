@@ -124,7 +124,7 @@ class BikeScreensWiredTest {
         val note = screen.substringAfter("private fun bikeNote(").substringBefore("\n}\n")
         val order = listOf(
             "bikes == null -> null", "bikes.adding != null -> stringResource(R.string.moto_adding)", "waiting == shown.number || bikes.pending -> stringResource(R.string.moto_mode_later)",
-            "paired != null && bikes.linked -> if (shown.here) null else stringResource(R.string.moto_pair_again, paired)",
+            "paired != null && bikes.linked -> stringResource(if (shown.here) R.string.moto_connects_other else R.string.moto_pair_again, paired)",
             "paired != null -> stringResource(R.string.moto_still_paired, paired)",
         ).map { note.indexOf(it) }
         assertTrue("$order", order.all { it >= 0 } && order == order.sorted())

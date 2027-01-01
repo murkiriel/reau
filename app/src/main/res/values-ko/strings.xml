@@ -1874,6 +1874,7 @@
     <string name="moto_delete_ask">%1$s 오토바이를 삭제할까요?</string>
     <string name="moto_delete_text">별명, 패널 데이터, 주차한 위치, 페어링을 삭제합니다. 이 오토바이의 주행은 오토바이가 지정되지 않은 채로 그대로 남습니다. 주행의 오래된 사본이 이 오토바이를 다시 가져올 수 있습니다. 되돌릴 수 없습니다.</string>
     <string name="moto_delete_failed">오토바이를 삭제하지 못했습니다. 다시 시도하세요.</string>
+    <string name="moto_connects_other">REau는 다른 오토바이 %1$s에 연결됩니다. 이 오토바이에 연결하려면 내 오토바이에서 이 오토바이를 누르세요.</string>
     <plurals name="moto_empty_loose">
         <item quantity="other">오토바이가 지정되지 않은 주행 %1$d개가 오토바이 정보의 “오토바이 바꾸기”에 있습니다.</item>
     </plurals>

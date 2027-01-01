@@ -68,7 +68,8 @@ class PodDataTest {
                     }
                     BikeGroups.POD_KEPT -> bike?.let { PodBikeGroup(it) }
                     BikeGroups.DASH -> {
-                        WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel, locationOff)
+                        val canForget = forgetDashShown(motos?.bikes)
+                        WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel, locationOff, canForget)
                         // Everything the dash says goes on this screen.
                         BikeDataGroups(other)
                     }
@@ -119,7 +120,7 @@ class PodDataTest {
         val rows = File("src/main/java/com/reau/app/ui/MainShortcutRows.kt").readText()
         assertTrue("enabled = podData.on, reason = podData.sub, onUnavailable = { why -> say(\"\$title: \${why.lowercase()}.\") }, tag = \"tile_wifi\"," in rows)
         val parts = File("src/main/java/com/reau/app/ui/PodDataTile.kt").readText()
-        assertTrue("PodLook.DataTile.SILENT -> PodDataTile(false, stringResource(R.string.pod_data_tile_silent))" in parts)
+        assertTrue("PodLook.DataTile.SILENT -> PodDataTile(podDataOpens(BikeWatch.shown.collectAsStateWithLifecycle().value), stringResource(R.string.pod_data_tile_silent))" in parts)
         assertTrue("PodLook.DataTile.KEPT -> PodDataTile(true, stringResource(R.string.pod_data_tile_kept))" in parts)
         assertTrue("PodLook.DataTile.ANSWERED -> PodDataTile(true, stringResource(R.string.pod_data_tile_answered))" in parts)
         assertTrue("PodLook.DataTile.VERSION -> PodDataTile(true, stringResource(R.string.pod_data_tile_version, facts.version.orEmpty()))" in parts)

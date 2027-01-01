@@ -7,7 +7,9 @@ import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripTotals
 import com.reau.app.ui.BikeGroups
 import com.reau.app.ui.bikeGroups
+import com.reau.app.ui.forgetDashShown
 import com.reau.app.ui.forgetPodShown
+import com.reau.app.ui.podDataOpens
 import com.reau.app.ui.stillPaired
 import com.reau.app.ui.tripMayMove
 import org.junit.Assert.assertEquals
@@ -140,6 +142,14 @@ class BikeScreensTest {
     }
 
     @Test
+    fun `with a Pod that said nothing the page opens when there is any motorcycle to choose or delete`() {
+        assertFalse(podDataOpens(null))
+        assertFalse("a new install", podDataOpens(BikesShown()))
+        book.connectedDash(name, 1)
+        assertTrue(podDataOpens(book.snapshot(null)))
+    }
+
+    @Test
     fun `one left alone is said apart only with trips of one that was deleted`() {
         book.connectedDash(name, 1)
         assertFalse(book.snapshot(null).several)
@@ -180,6 +190,18 @@ class BikeScreensTest {
         assertTrue(forgetPodShown(two.copy(current = 1, paired = emptyMap())))
         assertTrue("one alone is as before", forgetPodShown(BikesShown(listOf(pod), current = 2)))
         assertTrue(forgetPodShown(null))
+    }
+
+    @Test
+    fun `under another motorcycle's card the dash is not offered to be forgotten, also when both are paired`() {
+        val two = BikesShown(listOf(dash, pod, BikeShown(3, PanelType.DASH)), current = 3, paired = mapOf(PanelType.DASH to 1, PanelType.POD to 2), linked = true)
+        assertFalse("the one connected would go, and the one on the card stay", forgetDashShown(two))
+        assertFalse("also without the switch", forgetDashShown(two.copy(linked = false)))
+        assertFalse("while the choice waits for the projection to stop", forgetDashShown(two.copy(pending = true)))
+        assertTrue(forgetDashShown(two.copy(current = 1)))
+        assertTrue("a name typed that is of none known", forgetDashShown(two.copy(paired = mapOf(PanelType.POD to 2))))
+        assertTrue("one alone is as before", forgetDashShown(BikesShown(listOf(dash), current = 1)))
+        assertTrue(forgetDashShown(null))
     }
 
     @Test

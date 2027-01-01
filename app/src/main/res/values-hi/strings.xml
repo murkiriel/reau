@@ -1883,6 +1883,7 @@
     <string name="moto_delete_ask">बाइक %1$s मिटाएँ?</string>
     <string name="moto_delete_text">इसका उपनाम, पैनल का डेटा, इसे खड़ी करने की जगह और पेयरिंग मिट जाएगी। इसके सफ़र बिना बाइक के सहेजे रहेंगे। सफ़र की पुरानी कॉपी इस बाइक को वापस ला सकती है। इसे वापस नहीं किया जा सकता।</string>
     <string name="moto_delete_failed">बाइक मिटाई नहीं जा सकी। फिर कोशिश करें।</string>
+    <string name="moto_connects_other">REau दूसरी बाइक %1$s से जुड़ता है। इस बाइक से जुड़ने के लिए मेरी बाइकें में इस पर टैप करें।</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">बाइक डेटा में “बाइक बदलें” के अंदर बिना बाइक वाला %1$d सफ़र है।</item>
         <item quantity="other">बाइक डेटा में “बाइक बदलें” के अंदर बिना बाइक वाले %1$d सफ़र हैं।</item>
