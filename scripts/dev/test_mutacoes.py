@@ -16,7 +16,7 @@ import run_unit  # noqa: E402
 
 
 class ListaTest(unittest.TestCase):
-    # The list had 13,081 entries on 31/12/2026 and 13,571 on 01/01/2027. A merge of an old copy of mutacoes.py had taken some 300 out in one commit (8bff2eb83) and nothing said so: every
+    # The list had 13,081 entries on 31/12/2026 and 13,573 on 01/01/2027. A merge of an old copy of mutacoes.py had taken some 300 out in one commit (8bff2eb83) and nothing said so: every
     # other test here looks at what is in the list, not at what left it. So the list may not fall under this floor. Taking a mutation out with the code it was of is
     # normal; when that brings the count under the floor, lower it in the same commit, saying why.
     FEWEST = 13_600
