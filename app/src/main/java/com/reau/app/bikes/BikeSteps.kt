@@ -45,7 +45,7 @@ internal class BikeSteps(private val book: BikeBook, private val shelf: BikeShel
     /** [bike] is connected: whatever turns out to be the same is made one with it, and the first of its type takes what was kept while none was known. */
     fun found(bike: Bike) {
         book.joinTwins(bike, shelf::move)
-        if (book.all().count { it.type == bike.type } == 1) shelf.adopt(bike)
+        if (!book.waits && book.all().count { it.type == bike.type } == 1) shelf.adopt(bike)
         if (bike.type == PanelType.DASH) shelf.useReadings(bike.number, connected = false)
     }
 

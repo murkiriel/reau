@@ -8,7 +8,7 @@ import com.reau.app.trips.ownIds
 import com.reau.app.trips.set
 
 /** What an install without the book knows of the rider's motorcycles: the dash's name, the Pod's address and the panel chosen. */
-internal class BikeKnown(val dashName: String, val podAddress: String?, val panel: PanelType) {
+internal class BikeKnown(val dashName: String, val podAddress: String?, val panel: PanelType, val unsure: Boolean = false) {
     override fun toString(): String = "BikeKnown"
 }
 
@@ -19,11 +19,13 @@ internal class BikeKnown(val dashName: String, val podAddress: String?, val pane
  */
 internal class BikeMigration(private val book: BikeBook, private val store: TripStore, private val adopt: (Bike) -> Boolean) {
     fun run(known: BikeKnown) {
-        if (book.migrated) return
+        if (book.migrated || book.waits) return
         val bikes = made(known) ?: return
         if (book.current == null) book.current = (bikes.firstOrNull { it.type == known.panel } ?: bikes.firstOrNull())?.number
-        val plan = book.plan ?: BikePlan(bikes.singleOrNull()?.number ?: 0, store.ids().firstOrNull() ?: 0).also { book.plan = it }
-        if (book.plan != plan) return
+        // Unsure (something was never read): there may be another motorcycle, so the trips are of none.
+        val one = bikes.singleOrNull()?.takeIf { !known.unsure }?.number ?: 0
+        val plan = book.plan ?: BikePlan(one, store.ids().firstOrNull() ?: 0)
+        if (!book.keepPlan(plan)) return
         val adopted = bikes.map(adopt).all { it }
         val marked = mark(plan)
         if (adopted && marked) book.migrated = true

@@ -74,9 +74,11 @@ class BikeMigrationTest {
     fun `ended after any of its writings it is done again with nothing lost and nothing twice`() {
         for (writings in 0..4) {
             prefs.map.clear()
+            prefs.left = Int.MAX_VALUE
             store.ids().forEach { store.bikes.erase(it) }
             prefs.left = writings
             migrate()
+            prefs.restart()
             prefs.left = Int.MAX_VALUE
             migrate()
             assertEquals("after $writings writings", listOf(1, 1, 1), bikes)
@@ -105,6 +107,69 @@ class BikeMigrationTest {
         adopts = true
         migrate()
         assertEquals(listOf(null, 1, 1, 1), bikes)
+    }
+
+    @Test
+    fun `a plan that did not reach the disk marks no trip, also when it reads as written`() {
+        // The two writings of the Dash's motorcycle and of which is current go.
+        prefs.left = 2
+        migrate()
+        migrate()
+        assertEquals(listOf(null, null, null), bikes)
+        assertTrue(!book.migrated || prefs.left > 0)
+    }
+
+    @Test
+    fun `while the book waits for what it cannot read nothing is migrated, and given up it gives the trips to none`() {
+        book.heedStart(broken = true)
+        migrate()
+        assertEquals(listOf(null, null, null), bikes)
+        assertTrue(book.all().isEmpty() && !book.migrated)
+        repeat(5) { book.heedStart(broken = true) }
+        BikeMigration(book, store) { true }.run(BikeKnown(name, null, PanelType.DASH, unsure = true))
+        assertEquals(listOf(null, null, null), bikes)
+        assertEquals(1, book.all().size)
+        assertTrue(book.migrated)
+    }
+
+    @Test
+    fun `a trip whose motorcycle could not be written leaves the migration to be done again`() {
+        val dir = File(folder.root, "trips")
+        dir.setWritable(false)
+        try {
+            migrate()
+            assertTrue(!book.migrated)
+        } finally {
+            dir.setWritable(true)
+        }
+        migrate()
+        assertEquals(listOf(1, 1, 1), bikes)
+        assertTrue(book.migrated)
+    }
+
+    @Test
+    fun `a place that could not be renamed, or readings that could not be written, leave it to be done again`() {
+        store.parked.keep(com.reau.app.trips.TripParked(5, -180, 10_000_000, 20_000_000))
+        val dir = File(folder.root, "trips")
+        dir.setWritable(false)
+        try {
+            migrate(pod = address)
+            assertTrue(!book.migrated)
+        } finally {
+            dir.setWritable(true)
+        }
+        assertEquals(5L, store.parked.read()!!.atMs)
+        migrate(pod = address)
+        assertEquals(5L, store.bikeSpots.of(1).read()!!.atMs)
+        assertTrue(book.migrated)
+
+        val readings = FailingPrefs()
+        val kept = com.reau.app.dash.DashReadingsStore(readings)
+        kept.save(mapOf("0C07" to com.reau.app.dash.DashReading("14", 1, 1)))
+        readings.left = 0
+        assertTrue(!kept.adopt(1))
+        readings.restart()
+        assertEquals("14", kept.load(null).getValue("0C07").hex)
     }
 
     @Test

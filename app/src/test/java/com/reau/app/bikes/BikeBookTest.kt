@@ -153,7 +153,51 @@ class BikeBookTest {
         prefs.left = 0
         assertNull(failing.connectedDash("RE_ZZ99_000222", 2))
         assertNull(failing.connectedDash(name, 3))
+        prefs.restart()
         assertEquals(1L, failing.of(kept.number)!!.seenAtMs)
+        assertEquals(1, failing.all().size)
+    }
+
+    @Test
+    fun `with something unreadable no motorcycle is made for a panel, for five starts, and then it is made beside it`() {
+        book.connectedDash(name, 1)
+        val kept = raw.map["bike.1"]
+        raw.map["bike.1"] = "v1:damaged"
+        assertTrue(book.unreadable)
+        repeat(5) {
+            book.heedStart(book.unreadable)
+            assertTrue(book.waits)
+            assertNull(book.connectedDash(name, 2))
+            assertNull(book.connectedPod(serial, address, 2))
+            assertNull(book.ensurePod(address))
+        }
+        book.heedStart(book.unreadable)
+        assertFalse(book.waits)
+        assertEquals(2, book.connectedDash(name, 3)!!.number)
+        assertEquals("nothing is erased", "v1:damaged", raw.map["bike.1"])
+        raw.map["bike.1"] = kept
+        book.heedStart(book.unreadable)
+        assertFalse(book.waits)
+        assertTrue(raw.map.keys.none { it.startsWith("unread.") })
+    }
+
+    @Test
+    fun `a name or an address that is kept and cannot be read is told apart from none`() {
+        val prefs = FakePrefs()
+        com.reau.app.dash.DashPairing(KeystoreBackedPrefs(prefs, SoftCipher())).ssid = name
+        com.reau.app.pod.PodStore(KeystoreBackedPrefs(prefs, SoftCipher())).remember(address)
+        val lost = KeystoreBackedPrefs(prefs, SoftCipher(2))
+        assertTrue(com.reau.app.dash.DashPairing(lost).ssidUnreadable)
+        assertTrue(com.reau.app.pod.PodStore(lost).addressUnreadable)
+        assertFalse(com.reau.app.dash.DashPairing(FakePrefs()).ssidUnreadable)
+        assertFalse(com.reau.app.pod.PodStore(KeystoreBackedPrefs(prefs, SoftCipher())).addressUnreadable)
+    }
+
+    @Test
+    fun `a book begun anew gives no number that trips, places or readings have`() {
+        book.floor = { 7 }
+        assertEquals(8, book.connectedDash(name, 1)!!.number)
+        assertEquals(9, book.connectedDash("RE_ZZ99_000222", 2)!!.number)
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.reau.app.settings.PanelType
 import com.reau.app.settings.REauSettings
 import com.reau.app.trips.TripWatch
 import com.reau.app.trips.adoptParked
+import com.reau.app.trips.highestBike
 import com.reau.app.trips.joinBikes
 import com.reau.app.trips.shareOutPlace
 import java.util.concurrent.Executors
@@ -44,6 +45,8 @@ internal object BikeWatch {
         scope.launch {
             if (rides != null) return@launch
             val book = BikeBook.open(app)
+            book.floor = { maxOf(TripWatch.store(app).highestBike, DashReadingsStore.open(app).highest()) }
+            runCatching { book.heedStart(unreadable(app, book)) }
             val steps = BikeSteps(book, shelf(app))
             steps.start { migrate(app, book, settings, steps) }
             val all = BikeRides(book, sources(app, steps)).also { rides = it }
@@ -52,13 +55,16 @@ internal object BikeWatch {
         }
     }
 
+    private fun unreadable(app: Context, book: BikeBook): Boolean = book.unreadable || DashPairing.open(app).ssidUnreadable || PodStore.open(app).addressUnreadable
+
     private fun migrate(app: Context, book: BikeBook, settings: REauSettings, steps: BikeSteps) {
         if (book.migrated) return
         shareOutPlace(app, settings)
         val store = TripWatch.store(app)
         val panel = com.reau.app.settings.PanelChoice.inUse(settings)
-        val known = BikeKnown(DashPairing.open(app).ssid, PodStore.open(app).address, panel)
-        BikeMigration(book, store) { shelf(app).adopt(it) }.run(known)
+        // Still unreadable here: it was given up on.
+        val known = BikeKnown(DashPairing.open(app).ssid, PodStore.open(app).address, panel, unreadable(app, book))
+        BikeMigration(book, store, shelf(app)::adopt).run(known)
     }
 
     private fun shelf(app: Context) = object : BikeShelf {

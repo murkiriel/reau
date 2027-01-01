@@ -19,6 +19,30 @@ internal class BikeBook(private val prefs: SharedPreferences) {
 
     fun <T> locked(step: () -> T): T = synchronized(lock) { step() }
 
+    /** The highest number that anything kept outside the book has: a book begun anew gives none of those again. */
+    var floor: () -> Int = { 0 }
+
+    /** Something kept cannot be read in this start ([heedStart]): no motorcycle is made for a panel, since it may be one of those. */
+    @Volatile var waits = false
+        private set
+
+    /** One of the motorcycles is there and cannot be read now. */
+    val unreadable: Boolean get() = (1..MOST_NUMBERS).any { prefs.contains("$ONE$it") && prefs.getString("$ONE$it", null) == null }
+
+    /**
+     * At each start, with whether something could not be read ([broken]: the book, the dash's name or the Pod's address). The Keystore may answer the next time, so nothing is made or moved while it does not, and
+     * nothing is erased. After [MOST_STARTS] starts in a row like that it is taken for lost, and REau goes on with new motorcycles beside what it cannot read. The count is in the names of the keys, which need no
+     * reading.
+     */
+    fun heedStart(broken: Boolean) {
+        val strikes = (1..MOST_STARTS).count { prefs.contains("$STRIKE$it") }
+        val edit = prefs.edit()
+        if (!broken) (1..MOST_STARTS).forEach { edit.remove("$STRIKE$it") }
+        if (broken && strikes < MOST_STARTS) edit.putBoolean("$STRIKE${strikes + 1}", true)
+        edit.commit()
+        waits = broken && strikes < MOST_STARTS
+    }
+
     /** All of them, by their numbers. */
     fun all(): List<Bike> = prefs.all.mapNotNull { (key, value) ->
         val number = key.removePrefix(ONE).takeIf { key.startsWith(ONE) }?.toIntOrNull()
@@ -36,7 +60,7 @@ internal class BikeBook(private val prefs: SharedPreferences) {
 
     /** Keeps [bike] under a number of its own, whatever the one it came with; null when it could not be written. */
     fun add(bike: Bike): Bike? = locked {
-        var number = maxOf(prefs.getInt(NEXT, 1), (all().lastOrNull()?.number ?: 0) + 1)
+        var number = maxOf(prefs.getInt(NEXT, 1), (all().lastOrNull()?.number ?: 0) + 1, floor() + 1)
         while (prefs.contains("$ONE$number")) number++
         val kept = bike.copy(number = number)
         kept.takeIf { prefs.edit().putInt(NEXT, number + 1).putString("$ONE$number", kept.record()).commit() }
@@ -63,11 +87,11 @@ internal class BikeBook(private val prefs: SharedPreferences) {
             prefs.edit().putBoolean(MIGRATED, value).commit()
         }
 
-    var plan: BikePlan?
+    val plan: BikePlan?
         get() = prefs.getString(PLAN, null)?.split(' ')?.takeIf { it.size == 2 }?.let { BikePlan(it[0].toInt(), it[1].toLong()) }
-        set(value) {
-            value?.let { prefs.edit().putString(PLAN, "${it.bike} ${it.upTo}").commit() }
-        }
+
+    /** Writes what was decided, also when it reads as written already: a writing that failed leaves it in memory alone. False when it did not go. */
+    fun keepPlan(plan: BikePlan): Boolean = prefs.edit().putString(PLAN, "${plan.bike} ${plan.upTo}").commit()
 
     companion object {
         private const val FILE = "bike_book"
@@ -77,6 +101,9 @@ internal class BikeBook(private val prefs: SharedPreferences) {
         private const val MIGRATED = "migrated"
         private const val PLAN = "plan"
         private const val SALT = "salt"
+        private const val STRIKE = "unread."
+        private const val MOST_STARTS = 5
+        private const val MOST_NUMBERS = 500
         private val shared = Once<BikeBook>()
 
         fun open(context: Context): BikeBook = shared.get { BikeBook(KeystoreBackedPrefs.open(context.applicationContext, FILE)) }

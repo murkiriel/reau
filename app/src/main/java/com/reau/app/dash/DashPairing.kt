@@ -27,6 +27,9 @@ class DashPairing(private val prefs: SharedPreferences) : JoinMemory {
         get() = prefs.getString(KEY_SSID, null).orEmpty()
         set(v) = prefs.edit { putString(KEY_SSID, v.trim()) }
 
+    /** A name is kept and cannot be read now (the Keystore): not the same as none. */
+    val ssidUnreadable: Boolean get() = prefs.contains(KEY_SSID) && prefs.getString(KEY_SSID, null) == null
+
     /** Kept exactly as typed: a passphrase may begin or end with a space. */
     var password: String
         get() = prefs.getString(KEY_PASSWORD, null).let { if (it.isNullOrEmpty()) DEFAULT_PASSWORD else it }

@@ -77,6 +77,9 @@ internal class TripBikes(private val dir: File) {
 
     fun bytes(): Long = files().sumOf { it.length() }
 
+    /** The highest number of a motorcycle that a trip, or a piece of one, has; 0 with none. */
+    val highest: Int @Synchronized get() = read().values.flatMap { listOfNotNull(it.bike) + it.pieces.values.filterNotNull() }.maxOrNull() ?: 0
+
     private fun fileOf(id: Long) = File(dir, "$id$EXTENSION")
 
     private fun files(): List<File> = dir.listFiles { file -> EXTENSION in file.name }.orEmpty().toList()

@@ -3,9 +3,18 @@ package com.reau.app.bikes
 import android.content.SharedPreferences
 import com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs
 
-/** A store whose writings stop going after [left] of them, as when the app ends or the disk is full. */
+/**
+ * A store whose writings stop reaching the disk after [left] of them. As Android's, a writing that fails is in memory all the same, and the next one that goes takes it along; [restart] is the app ended: what the disk
+ * has is what there is.
+ */
 internal class FailingPrefs(private val real: FakePrefs = FakePrefs(), var left: Int = Int.MAX_VALUE) : SharedPreferences by real {
     val map get() = real.map
+    private val disk = LinkedHashMap<String, Any?>()
+
+    fun restart() {
+        real.map.clear()
+        real.map.putAll(disk)
+    }
 
     override fun edit(): SharedPreferences.Editor {
         val editor = real.edit()
@@ -17,10 +26,17 @@ internal class FailingPrefs(private val real: FakePrefs = FakePrefs(), var left:
             override fun putBoolean(key: String, value: Boolean) = self.also { editor.putBoolean(key, value) }
             override fun remove(key: String) = self.also { editor.remove(key) }
 
+            override fun apply() {
+                commit()
+            }
+
             override fun commit(): Boolean {
+                editor.commit()
                 if (left <= 0) return false
                 left--
-                return editor.commit()
+                disk.clear()
+                disk.putAll(real.map)
+                return true
             }
         }
     }

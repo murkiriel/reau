@@ -20,6 +20,9 @@ class PodStore(private val prefs: SharedPreferences, private val onKept: (Boolea
     val address: String?
         get() = prefs.getString(KEY_ADDRESS, null)?.takeIf { isAddress(it) }
 
+    /** An address is kept and cannot be read now (the Keystore): not the same as none. */
+    val addressUnreadable: Boolean get() = prefs.contains(KEY_ADDRESS) && prefs.getString(KEY_ADDRESS, null) == null
+
     /** Whether the pod at [address] took the PIN: only then is the connection a resumed one (`21 00`) and not a new one (`21 01`). */
     val paired: Boolean
         get() = address != null && prefs.getBoolean(KEY_PAIRED, false)

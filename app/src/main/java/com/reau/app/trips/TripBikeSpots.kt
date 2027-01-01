@@ -23,7 +23,12 @@ internal class TripBikeSpots(private val dir: File) {
     }
 
     /** The ones that there are. */
-    fun all(): List<TripParkedFile> = dir.list().orEmpty().mapNotNull { NAME.matchEntire(it)?.groupValues?.get(1)?.toIntOrNull() }.distinct().map(::of)
+    fun all(): List<TripParkedFile> = numbers().map(::of)
+
+    /** The highest number of a motorcycle that has a file here; 0 with none. */
+    val highest: Int get() = numbers().maxOrNull() ?: 0
+
+    private fun numbers(): List<Int> = dir.list().orEmpty().mapNotNull { NAME.matchEntire(it)?.groupValues?.get(1)?.toIntOrNull() }.distinct()
 
     private companion object {
         const val BEFORE = "parked-"
@@ -31,6 +36,9 @@ internal class TripBikeSpots(private val dir: File) {
         val NAME = Regex("""$BEFORE(\d+)\$AFTER(\.new)?""")
     }
 }
+
+/** The highest number of a motorcycle that the trips or the places have. */
+internal val TripStore.highestBike: Int get() = maxOf(bikes.highest, bikeSpots.highest)
 
 /** All that the trips have of the motorcycle [from] is of [into], the place too: the two turned out to be one. */
 internal fun TripStore.joinBikes(from: Int, into: Int): Boolean = synchronized(this) {

@@ -17,7 +17,7 @@ internal fun BikeBook.connectedPod(serial: String, address: String, nowMs: Long)
         ?: podAt(address)?.takeIf { it.key.name.isEmpty() }
         ?: printed(PanelType.POD, serial)
         ?: printed(PanelType.POD, address, ofAddress = true)
-        ?: add(Bike(0, PanelType.POD))
+        ?: fresh(Bike(0, PanelType.POD))
         ?: return@locked null
     // An address is of one Pod alone. One known by it alone keeps it: it is this same Pod, and [joinTwins] makes them one.
     all().filter { it.number != known.number && it.key.name.isNotEmpty() && it.key.address == address && address.isNotEmpty() }.forEach { put(it.copy(key = it.key.copy(address = ""))) }
@@ -29,11 +29,14 @@ internal fun BikeBook.connectedPod(serial: String, address: String, nowMs: Long)
 internal fun BikeBook.ensureDash(name: String): Bike? = locked {
     dashNamed(name)
         ?: printed(PanelType.DASH, name)?.let { it.copy(key = BikeKey(name), print = null).takeIf(::put) }
-        ?: add(Bike(0, PanelType.DASH, BikeKey(name)))
+        ?: fresh(Bike(0, PanelType.DASH, BikeKey(name)))
 }
 
 /** The motorcycle of the Pod at [address], made if there is none. */
-internal fun BikeBook.ensurePod(address: String): Bike? = locked { podAt(address) ?: add(Bike(0, PanelType.POD, BikeKey(address = address))) }
+internal fun BikeBook.ensurePod(address: String): Bike? = locked { podAt(address) ?: fresh(Bike(0, PanelType.POD, BikeKey(address = address))) }
+
+/** A new motorcycle for a panel, unless the book waits for what it cannot read ([BikeBook.heedStart]). */
+private fun BikeBook.fresh(bike: Bike): Bike? = if (waits) null else add(bike)
 
 /**
  * The rider forgot the panel of the motorcycle [number]: the book keeps no more of its name, serial or address than a print, by which it is still known when it comes again. The motorcycle stays, with its nickname,
