@@ -22,6 +22,7 @@ import com.reau.app.service.ProjectionSides
 import com.reau.app.settings.PlanSettings
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
+import com.reau.app.ui.tapSwitch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -165,7 +166,8 @@ class MainActivityTest {
         // fixed: the dash's music switch stands in for them here. Declared.
         val before = SettingsStore.open(context).load().dashMusic
         tap("open_settings")
-        compose.onNodeWithTag("dash_music").performScrollTo().performClick()
+        // On its switch: on a narrow screen the middle of the row is the (i), which opens the explanation.
+        compose.onNodeWithTag("dash_music").performScrollTo().tapSwitch()
         tap("back")
 
         assertEquals(!before, SettingsStore.open(context).load().dashMusic)

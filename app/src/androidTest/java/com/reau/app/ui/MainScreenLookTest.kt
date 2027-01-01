@@ -127,24 +127,21 @@ class MainScreenLookTest {
     }
 
     /**
-     * Stopped and with nothing wrong, the first six shortcuts fit without scrolling. The
-     * permissions and the data, the last line, are a scroll away.
+     * Stopped and with nothing wrong, the first line of shortcuts is there without scrolling, on a screen of 720x1280 too. The others, in their order, are a scroll away at most: since the cards over them, not even the
+     * first six fit on every phone.
      */
     private fun shortcutsFitAndTheLastLineIsBelow(night: Boolean) {
         show(MainUiState(Projection(), androidAutoVersion = "17.9.664004-release", dashName = "RE_AB12_345678"), night = night)
-        for (tag in listOf("show_aa_screen", "open_wallpaper", "tile_weather", "tile_wifi", "open_settings", "aa_settings_shortcut")) {
-            compose.onNodeWithTag(tag).assertIsDisplayed()
-        }
-        compose.onNodeWithTag("open_permissions").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("open_about_data").performScrollTo().assertIsDisplayed()
+        for (tag in listOf("show_aa_screen", "open_wallpaper")) compose.onNodeWithTag(tag).assertIsDisplayed()
+        for (tag in listOf("tile_weather", "tile_wifi", "open_settings", "aa_settings_shortcut", "open_permissions", "open_about_data")) tile(tag)
         compose.onNodeWithTag("reau_version").performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun stoppedShortcutsFitWithoutScrollingDark() = shortcutsFitAndTheLastLineIsBelow(night = true)
+    fun stoppedTheFirstShortcutsNeedNoScrollingDark() = shortcutsFitAndTheLastLineIsBelow(night = true)
 
     @Test
-    fun stoppedShortcutsFitWithoutScrollingLight() = shortcutsFitAndTheLastLineIsBelow(night = false)
+    fun stoppedTheFirstShortcutsNeedNoScrollingLight() = shortcutsFitAndTheLastLineIsBelow(night = false)
 
     @Test
     fun theWeatherShortcutSaysItIsOffAndOpensItsScreen() {
