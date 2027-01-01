@@ -34,6 +34,10 @@ internal suspend fun followStops(app: Context) =
         } else if (BikeLinks.of(app).open) BikeWatch.refresh(app)
     }
 
+/** No projection is on, nor one that lets go of what it had, nor a Ligar that has not said yet that it is one. */
+internal fun projectionOff(app: Context): Boolean =
+    ProjectionService.projection.value.let { it.phase == Phase.STOPPED && !it.stopping } && !BikeLinks.of(app).starting
+
 private fun settleBikes(app: Context) = BikeWatch.change(app, due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }
 
 /** The switch was turned on, or off. */

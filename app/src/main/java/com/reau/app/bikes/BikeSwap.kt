@@ -25,11 +25,15 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, val
         if (!holds) settle(on)
     }
 
-    /** The switch was turned on: if what is in use is another motorcycle's than the current one, chosen when the choice did not reach the connection, now it does. */
+    /**
+     * The switch was turned on: if what is in use is another motorcycle's than the current one, chosen when the choice did not reach the connection, now it does. So too when it is only to be in use, once what is on stops: an
+     * addition that turning the switch off gave up.
+     */
     fun turnedOn() {
         begin(on = true)
         val current = book.current?.let(book::of) ?: return
-        if (places.owner(current.type).let { it != null && it.number != current.number }) choose(current.number) {}
+        val other = kept.adding?.takeIf { it.type == current.type && it.givenUp }?.back ?: places.owner(current.type)?.number
+        if (other != null && other != current.number) choose(current.number) {}
     }
 
     /** The rider chose the motorcycle [number], and [become] makes it the current one: the connection goes to it now, or when what is on ends. An addition is given up. */

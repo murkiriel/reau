@@ -451,6 +451,58 @@ class LinkedShelfTest {
     }
 
     @Test
+    fun `one chosen while it was in use and then forgotten does not come back by its name, wherever the process ends`() {
+        var gone = 0
+        for (left in 0..MOST_WRITINGS) LinkedShelfTest().run {
+            val (_, two) = twoDashes()
+            ligar()
+            steps.choose(two.number)
+            assertEquals("until the projection stops", two.number, phone.kept.wanted)
+            turns.holdForForget()
+            desligar()
+            phone.writes.left = left
+            forgetsDash()
+            val went = phone.files[1].disk("ssid") != second
+            restarts()
+            if (went) {
+                gone++
+                assertEquals("after $left writings", "", phone.dash.ssid)
+                assertFalse("after $left writings", phone.kept.has(two.number))
+            } else {
+                assertEquals("not begun, after $left writings: it is all there", BikeLink(second, "12345678", proven = true), phone.inUse[0])
+            }
+        }
+        assertTrue("$gone", gone > 1)
+    }
+
+    @Test
+    fun `chosen while another one was being added, it is the one that the connection goes to, also with the switch off and on meanwhile`() {
+        val (one, two) = twoDashes()
+        turns.add(PanelType.DASH)
+        ligar()
+        steps.choose(one.number)
+        switched = false
+        turns.switched()
+        switched = true
+        turns.switched()
+        assertEquals(one.number, phone.book.current)
+        assertEquals("it waits again, and the screen says so", one.number, shelf.chosen())
+        desligar()
+        together("once it stops", first)
+        // With none chosen, the one from before the addition comes back and nothing waits.
+        turns.add(PanelType.DASH)
+        ligar()
+        switched = false
+        turns.switched()
+        switched = true
+        turns.switched()
+        assertNull(shelf.chosen())
+        desligar()
+        together("given up", first)
+        assertTrue(phone.kept.has(two.number))
+    }
+
+    @Test
     fun `what is forgotten takes what is kept of it alone, by the panel in use, and the others wait`() {
         val (one, two) = twoDashes()
         ligar()

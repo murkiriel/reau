@@ -89,6 +89,14 @@ class BikeLinksWiredTest {
     }
 
     @Test
+    fun `a panel chosen as the projection ends does not wait for a stop that there was already`() {
+        inOrder(
+            code("bikes/BikeWatch.kt").between("fun choose(", "fun panelChosen("), "PanelWait.keep(context.applicationContext, null, wait)", "it.choose(number)", "PanelWait.keep(context.applicationContext, number, wait)",
+            "if (wait != null && projectionOff(context.applicationContext)) PanelWait.apply(context.applicationContext)",
+        )
+    }
+
+    @Test
     fun `the switch and the panel of the settings reach the pairings`() {
         assertTrue(
             "a build without the switch does not read it",
@@ -164,7 +172,8 @@ class BikeLinksWiredTest {
         inOrder(text.between("override fun released(", "internal fun finishErasing(app: Context,"), "BikeLinks.of(app).forgotten(number)", "DashReadings.use(book.shownOf(PanelType.DASH)?.number)")
         assertTrue("override val free: Boolean get() = idle && trips.restoring.get() == 0 && !erasingBike.value" in text)
         assertTrue("override val idle: Boolean get() = nothingOn(app)" in text)
-        assertTrue("also a Ligar that is beginning", "it.phase == Phase.STOPPED && !it.stopping } && !BikeLinks.of(app).starting && TripWatch.runs?.run == null" in text)
+        assertTrue("also a Ligar that is beginning", "nothingOn(app: Context): Boolean = projectionOff(app) && TripWatch.runs?.run == null" in text)
+        assertTrue("it.phase == Phase.STOPPED && !it.stopping } && !BikeLinks.of(app).starting" in code("bikes/BikeLinkSteps.kt").between("fun projectionOff(", "private fun settleBikes("))
         inOrder(text.substringAfter("internal fun eraseMotorcycle("), "waitForNothing(app)", "BikeWatch.change(app)", ".erase(number)", "if (book.leaving == number) R.string.moto_delete_later else R.string.moto_delete_failed")
         assertTrue("if (!book.waits && book.leaving != null && !BikeLinks.comesBack(app)) BikeErasing(book, bikeThings(app, book, steps)).finish()" in text)
         inOrder(text.substringAfter("internal fun finishErasingSoon("), "waitForNothing(app)", "BikeWatch.change(app, due = { BikeBook.open(app).leaving != null })", "finishErasing(app, BikeBook.open(app), it)")

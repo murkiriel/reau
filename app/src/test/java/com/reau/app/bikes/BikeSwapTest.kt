@@ -339,6 +339,34 @@ class BikeSwapTest {
     }
 
     @Test
+    fun `a password that cannot be read holds all that would keep the factory's in its stead, until it can`() {
+        val (one, two) = twoDashes()
+        phone.choose(one)
+        val dash = phone.files[1].map
+        val own = dash["password"]
+        dash["password"] = null
+        assertEquals("as the connection reads it", "12345678", phone.dash.password)
+        val whole = phone.kept.of(one.number)
+        phone.swap.came(one)
+        assertEquals("connected", whole, phone.kept.of(one.number))
+        phone.choose(two)
+        assertEquals("it is tried again", first to true, phone.dash.ssid to phone.kept.open)
+        assertEquals(whole, phone.kept.of(one.number))
+        assertFalse(phone.swap.add(PanelType.DASH))
+        phone.kept.drop(one.number)
+        phone.places.keepAll()
+        assertFalse("nor is one made of it", phone.kept.has(one.number))
+        dash["password"] = own
+        phone.swap.settle(on = true)
+        assertEquals(second, phone.dash.ssid)
+        assertEquals(BikeLink(first, "secret one", true, listOf(7, 8)), phone.kept.of(one.number))
+        // With no name it is of no dash, and holds nothing.
+        phone.dash.swap("")
+        dash["password"] = null
+        assertTrue(phone.swap.add(PanelType.DASH))
+    }
+
+    @Test
     fun `nothing is kept of a book that waits, nor made of less than what is in use`() {
         val one = phone.rideDash(first, "secret one", listOf(7))
         phone.files[3].map.clear()

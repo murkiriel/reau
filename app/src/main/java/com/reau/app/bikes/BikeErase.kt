@@ -12,8 +12,6 @@ import com.reau.app.data.RideDiagnostics
 import com.reau.app.pod.PodReadings
 import com.reau.app.pod.PodStore
 import com.reau.app.pod.leavePodCompanion
-import com.reau.app.service.Phase
-import com.reau.app.service.ProjectionService
 import com.reau.app.settings.PanelType
 import com.reau.app.trips.TripWatch
 import com.reau.app.trips.erasingBike
@@ -82,7 +80,8 @@ internal class BikeErasing(private val book: BikeBook, private val things: BikeT
         book.leaving = bike.number
         begun = false
         val gone = finish()
-        if (!gone && !again && !begun && things.trips(bike) == trips) {
+        val whole = !begun && things.trips(bike) == trips
+        if (!gone && !again && whole) {
             book.leaving = null
             book.apart = apart
         }
@@ -139,14 +138,17 @@ internal class BikeUnpairing(private val slots: Map<PanelType, LinkSlot>, privat
     )
 
     /** What the connection reads is of a panel that is not [bike]'s, or cannot be told: with none of its type left in the book, one that the book does not know. */
-    fun another(bike: Bike): Boolean = slots.getValue(bike.type).let { slot -> slot.unreadable || slot.read().let { it != null && it.id != bike.panelId } }
+    fun another(bike: Bike): Boolean = slots.getValue(bike.type).let { slot -> slot.read()?.let { it.id != bike.panelId } ?: slot.unreadable }
 
     fun unpair(bike: Bike, last: Boolean): Boolean {
         turns.holdForForget()
         val dash = bike.type == PanelType.DASH
         val slot = slots.getValue(bike.type)
-        val inUse = bike.panelId.isNotEmpty() && slot.read()?.id == bike.panelId
-        if (slot.unreadable || inUse && !slot.write(null)) return false
+        val held = slot.read()
+        val inUse = bike.panelId.isNotEmpty() && held?.id == bike.panelId
+        // A password alone that cannot be read does not hold it: whose it is is known.
+        val unknown = held == null && slot.unreadable
+        if (unknown || inUse && !slot.write(null)) return false
         if (inUse) out.emptied(bike.type)
         if (!dash) runCatching { out.leavePod(bike, last) }
         // Before the book lets go of it, or an end of the app just then would leave what is kept there for good.
@@ -225,9 +227,8 @@ private val waits = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 private const val MOST_WAIT_MS = 5_000L
 private const val LOOK_MS = 100L
 
-/** No projection, nor a Ligar that has not said yet that it is one, nor a trip being recorded. */
-private fun nothingOn(app: Context): Boolean =
-    ProjectionService.projection.value.let { it.phase == Phase.STOPPED && !it.stopping } && !BikeLinks.of(app).starting && TripWatch.runs?.run == null
+/** No projection ([projectionOff]), nor a trip being recorded. */
+private fun nothingOn(app: Context): Boolean = projectionOff(app) && TripWatch.runs?.run == null
 
 private suspend fun waitForNothing(app: Context) {
     withTimeoutOrNull(MOST_WAIT_MS) { while (!nothingOn(app)) delay(LOOK_MS) }

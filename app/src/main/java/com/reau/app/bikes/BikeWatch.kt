@@ -84,6 +84,8 @@ internal object BikeWatch {
         change(context) {
             it.choose(number)
             PanelWait.keep(context.applicationContext, number, wait)
+            // What was letting go may have ended since the choice, before this was written: no other stop would take it.
+            if (wait != null && projectionOff(context.applicationContext)) PanelWait.apply(context.applicationContext)
         }
     }
 

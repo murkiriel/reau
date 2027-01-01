@@ -35,7 +35,7 @@ internal data class BikeLink(
 
 /** Where the connection reads the pairing in use of one kind of panel: one at a time, in the file where it always was. */
 internal interface LinkSlot {
-    /** Something is there and cannot be read now (the Keystore): not the same as none. */
+    /** Something is there and cannot be read now, or not all of it (the Keystore): not the same as none. */
     val unreadable: Boolean
 
     /** The pairing in use; null with none. */
@@ -49,7 +49,8 @@ internal interface LinkSlot {
 }
 
 internal class DashSlot(private val pairing: DashPairing) : LinkSlot {
-    override val unreadable: Boolean get() = pairing.ssidUnreadable
+    // The password alone too: it reads as the factory's, which would be kept over the rider's own.
+    override val unreadable: Boolean get() = pairing.ssidUnreadable || pairing.ssid.isNotEmpty() && pairing.passwordUnreadable
 
     override fun read(): BikeLink? =
         pairing.ssid.takeIf { it.isNotEmpty() }?.let { BikeLink(it, pairing.password, proven = pairing.joinedSsid == it, pairing.joinedPoints) }

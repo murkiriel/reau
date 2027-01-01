@@ -60,7 +60,8 @@ internal class BikePlaces(
 
     /** What [bike] is in use with is kept, as it is now; but a name alone, as of a dash that the phone joined by itself, takes the place of no pairing ([park]). */
     fun keep(bike: Bike) {
-        val held = slots.getValue(bike.type).read()?.takeIf { it.id == bike.panelId } ?: return
+        val slot = slots.getValue(bike.type)
+        val held = slot.read()?.takeIf { it.id == bike.panelId && !slot.unreadable } ?: return
         if (!held.proven && kept.has(bike.number)) return
         if (kept.of(bike.number) != held) kept.keep(bike.number, held)
     }
@@ -70,7 +71,8 @@ internal class BikePlaces(
      * none is made either: the one of a process that ended in the middle of an "Esquecer" ([letGo]) would be again. It is made when it is chosen ([link]).
      */
     fun keepAll() {
-        for (bike in book.all()) if (!kept.has(bike.number) && slots.getValue(bike.type).read() != null) link(bike)?.let { kept.keep(bike.number, it) }
+        val whole = slots.filterValues { it.read() != null && !it.unreadable }
+        for (bike in book.all()) if (!kept.has(bike.number) && bike.type in whole) link(bike)?.let { kept.keep(bike.number, it) }
     }
 
     /**
@@ -88,10 +90,10 @@ internal class BikePlaces(
         }
     }
 
-    /** The rider forgets what is in use with the panel [type]: nothing of it stays kept, before it goes from its place. In the other order a process that ended between the two would find it kept, and put it back. */
+    /** The rider forgets what is in use with the panel [type]: nothing of it stays kept, nor is it chosen any more, before it goes from its place. In the other order a process that ended between the two would find it kept, and put it back. */
     fun letGo(type: PanelType) {
         val id = slots.getValue(type).read()?.id ?: return
         val bike = if (type == PanelType.DASH) book.dashNamed(id) else book.podAt(id)
-        bike?.let { kept.drop(it.number) }
+        bike?.let { kept.forget(it.number) }
     }
 }

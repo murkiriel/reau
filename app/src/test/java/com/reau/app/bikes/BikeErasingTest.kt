@@ -242,6 +242,26 @@ class BikeErasingTest {
     }
 
     @Test
+    fun `a dash whose password alone cannot be read goes, and takes what is of none as the last one does`() {
+        garage.rideDash(home, password = "home's own")
+        ride(1)
+        store.parked.keep(TripParked(5, -180, 10_000_000, 20_000_000))
+        garage.files[1].map["password"] = null
+        assertTrue(erasing().erase(1))
+        assertTrue(book.all().isEmpty())
+        assertEquals(listOf(null, null), garage.inUse)
+        assertNull(store.parked.read())
+    }
+
+    @Test
+    fun `a dash whose name cannot be read keeps the motorcycle`() {
+        garage.rideDash(home)
+        garage.files[1].map["ssid"] = null
+        assertFalse(erasing().erase(1))
+        assertTrue(book.has(1))
+    }
+
+    @Test
     fun `one that was forgotten, and one that only a copy brought, go too`() {
         garage.rideDash(home)
         garage.dash.forget()
@@ -328,8 +348,8 @@ class BikeErasingTest {
         assertFalse("it had no trip", book.apart)
     }
 
-    /** The motorcycle of [trip] cannot be written any more, until this goes: it is where the new file is made. */
-    private fun inTheWayOf(trip: Long) = File(rig.dir, "$trip.bike.new").also { it.mkdirs() }.also { File(it, "in the way").writeText("x") }
+    /** The motorcycle of [trip] cannot be written any more, until this goes, which cannot be erased. */
+    private fun inTheWayOf(trip: Long) = File(rig.dir, "$trip.bike").also { it.delete() }.also { it.mkdirs() }.also { File(it, "in the way").writeText("x") }
 
     @Test
     fun `a trip that cannot be written keeps the motorcycle, with its pairing, until it can`() {
@@ -393,6 +413,32 @@ class BikeErasingTest {
         assertFalse("$look", book.has(3))
         assertEquals("$look", 2, book.current)
         assertEquals("$look", PanelType.POD, panel)
+    }
+
+    @Test
+    fun `one with no trip that a Ligar stops halfway goes later all the same`() {
+        garage.rideDash(home)
+        looks = 1
+        assertFalse(erasing().erase(1))
+        assertEquals("its place went", 1, book.leaving)
+        looks = Int.MAX_VALUE
+        assertTrue(erasing().finish())
+        assertFalse(book.has(1))
+    }
+
+    @Test
+    fun `no other motorcycle takes its place before the book lets go of it, also one that was chosen and waits`() {
+        fill()
+        var between: BikeLink? = null
+        val late = object : BikeThings by things {
+            override fun forgetReadings(bike: Bike, last: Boolean) = things.forgetReadings(bike, last).also {
+                garage.kept.wanted = 1
+                turns.step { on -> settle(on) }
+                between = garage.inUse[0]
+            }
+        }
+        assertTrue(BikeErasing(book, late).erase(3))
+        assertNull(between)
     }
 
     @Test

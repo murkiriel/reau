@@ -56,11 +56,9 @@ internal class TripBikes(private val dir: File) {
     fun renumber(from: Int, into: Int?): Boolean = read().filterValues { it.bike == from || from in it.pieces.values }
         .map { (id, label) -> write(id, label.mapped { if (it == from) into else it }) }.all { it }
 
+    /** One that cannot go stays said, as the file has it. */
     @Synchronized
-    fun erase(id: Long): Boolean {
-        kept?.remove(id)
-        return fileOf(id).vanish()
-    }
+    fun erase(id: Long): Boolean = fileOf(id).vanish().also { if (it) kept?.remove(id) }
 
     /** All of them; true when none is left. */
     @Synchronized
