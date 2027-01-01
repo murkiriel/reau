@@ -128,7 +128,9 @@ class PodAndroidAutoScreenTurnedTest {
         // The system's Back asks.
         back()
         compose.onNodeWithTag("pod_screen_back_question").assertIsDisplayed()
-        compose.onNodeWithTag("pod_screen_back_no").let { val c = it.fetchSemanticsNode().boundsInWindow.center; tap(c.x, c.y) }
+        // The question is a dialog, a window of its own: the finger goes where its button is on the SCREEN, not in the dialog's window.
+        compose.onNodeWithTag("pod_screen_back_no").fetchSemanticsNode().let { tap(it.positionOnScreen.x + it.size.width / 2f, it.positionOnScreen.y + it.size.height / 2f) }
+        compose.onNodeWithTag("pod_screen_back_question").assertDoesNotExist()
         // The arrow leaves at once.
         val arrow = centreOf("pod_screen_back")
         tap(arrow.first, arrow.second)
