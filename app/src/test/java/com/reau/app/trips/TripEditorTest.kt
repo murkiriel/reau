@@ -321,6 +321,33 @@ class TripEditorTest {
     }
 
     @Test
+    fun `two short ones that make no trip are not offered to be joined, and one of them with a long one is`() {
+        val first = keep(1_000_000, way(4))
+        val second = keep(3_000_000, way(4, north = 60))
+        val long = keep(6_000_000, way(30, north = 120))
+        val trips = listOf(long, second, first).map { store.entry(it)!! }
+        fun beside(i: Int, held: Long? = null) = TripEditor.beside(trips[i], trips, held, store::joinMakesTrip)
+        assertNull(beside(2).after)
+        assertNull(beside(1).before)
+        assertFalse(join(first, second))
+        assertEquals("one held may still grow", true, beside(1, held = first).waits)
+        assertEquals(long, beside(1).after?.id)
+        assertTrue(join(second, long))
+        assertTrue(separate(second))
+        assertEquals(listOf(first, second, long), store.ids().reversed())
+    }
+
+    @Test
+    fun `two short ones that make a trip together are offered`() {
+        val first = keep(1_000_000, way(6))
+        val second = keep(3_000_000, way(6, north = 90))
+        val trips = listOf(second, first).map { store.entry(it)!! }
+        assertTrue(trips.all { it.totals.meters < TripRules.LEAST_TRIP_M })
+        assertEquals(first, TripEditor.beside(trips[0], trips, null, store::joinMakesTrip).before?.id)
+        assertTrue(join(first, second))
+    }
+
+    @Test
     fun `the page is given the two beside it, and none across another`() {
         fun trip(id: Long, readable: Boolean = true) = TripEntry(id * 3_600_000, 0, 0, TripTotals(meters = 900, movingMeters = 900, movingMs = 60_000), readable)
         val trips = listOf(trip(40), trip(5), trip(4, readable = false), trip(3), trip(2), trip(1))

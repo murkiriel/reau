@@ -42,6 +42,7 @@ import com.reau.app.trips.TripPlaceMark
 import com.reau.app.trips.TripWatch
 import com.reau.app.trips.mark
 import com.reau.app.trips.marksOf
+import com.reau.app.trips.unmark
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.hairline
 import kotlinx.coroutines.Dispatchers
@@ -94,7 +95,8 @@ private fun rememberMarking(snackbar: SnackbarHostState, useLocation: Boolean): 
             } else {
                 val said = resources.getString(R.string.trip_places_marked, written(mark.atMs, mark.offsetMin, "HHmm", locale))
                 if (snackbar.showSnackbar(said, undo, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
-                    if (!TripWatch.change(context) { it.marks.remove(listOf(mark.atMs)) }) snackbar.showSnackbar(notUndone)
+                    val undone = TripWatch.change(context) { it.unmark(mark.atMs, TripWatch.status.value, System.currentTimeMillis()) }
+                    if (!undone) snackbar.showSnackbar(notUndone)
                 }
             }
         }

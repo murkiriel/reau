@@ -56,7 +56,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
     fun write(out: OutputStream, together: String = ALL_TRIPS, done: (Int) -> Unit = {}): Int {
         val (edits, trips) = synchronized(store) { store.edits to store.entries() }
         val names = TripFileNames()
-        fun whole(trip: TripEntry) = store.read(trip.id)?.let { TripSent.of(trip, it, TripHiding(emptyList(), 0)) }
+        fun whole(trip: TripEntry) = store.read(trip.id)?.let { TripSent.of(trip, it, TripHiding(emptyList(), 0), pinned = store.pins.of(trip.id)) }
         val several = trips.asSequence().mapNotNull(::whole).take(2).count() > 1
         fun gone(times: Int) = done(if (several) times / 2 else times)
         ZipOutputStream(out).use { zip ->
@@ -85,7 +85,9 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                     goOn()
                     whole(trip)?.let { it to trip.id }.also { gone(trips.size + at + 1) }
                 }
-                zip.writeTogether(together, oldest)
+                // The waypoints go before every track: the trips that have any are gone through once for them first.
+                val pinned = trips.asReversed().filter { store.pins.of(it.id).isNotEmpty() }.flatMap { whole(it)?.pins.orEmpty() }
+                zip.writeTogether(together, oldest, pins = pinned)
             }
         }
         check(store.edits == edits)
@@ -155,7 +157,12 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             // After the trips that they are of, also when the reading ends in an error, with the copy cut or no room: those that came have their marks. With all of them erased meanwhile, nothing more comes. What
             // fails here does not take the place of that error.
             runCatching {
-                synchronized(store) { places?.takeIf { it.isNotEmpty() && store.emptied == emptied }?.let { store.bringMarks(it) }?.let(got::lack) }
+                synchronized(store) {
+                    val lack = places?.takeIf { it.isNotEmpty() && store.emptied == emptied }?.let { store.bringMarks(it) } ?: return@synchronized
+                    got.lack(lack)
+                    // A short one that came for its places and did not get them would be here out of the list: the copy still has it.
+                    if (got.added.removeAll { store.eraseLeftover(it, System.currentTimeMillis()) }) got.lack(TripsLack.SHORT)
+                }
             }.onFailure { why -> got.lack(lackOf(why)) }
         }
         return any

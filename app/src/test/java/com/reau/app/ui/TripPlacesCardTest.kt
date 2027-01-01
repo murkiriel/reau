@@ -60,7 +60,7 @@ class TripPlacesCardTest {
     fun `a tap says how it went, and the mark can be taken back`() {
         val card = source("ui/TripPlacesCard.kt")
         assertTrue("showSnackbar(said, undo, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed" in card)
-        assertTrue("TripWatch.change(context) { it.marks.remove(listOf(mark.atMs)) }" in card)
+        assertTrue("TripWatch.change(context) { it.unmark(mark.atMs, TripWatch.status.value, System.currentTimeMillis()) }" in card)
         assertTrue("snackbar.showSnackbar(resources.getString(tripPlaceRefusal(marking.how, blocker)))\n" in card)
         assertTrue("val blocker = parkedBlockerNow(context, useLocation)\n" in card)
         assertTrue("parkedBlocker(useLocation, TripParkedSense.fine(context), TripParkedSense.locationOn(context))\n" in source("ui/TripHomeCard.kt"))

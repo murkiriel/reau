@@ -69,6 +69,10 @@ internal class TripMarksFile(private val dir: File, private val mostBytes: Int =
         return left.size == had.size || write(left)
     }
 
+    /** Whether every line of the file can be read: else some trip may have a place that [all] does not give. */
+    @Synchronized
+    fun readsWhole(): Boolean = lines()?.all { TripPlaceMark.read(it) != null } == true
+
     /** True when there is none any more, nor anything half written of one. */
     @Synchronized
     fun forget(): Boolean = listOf(file, File(dir, "$NAME.new")).map { it.vanish() }.all { it }
@@ -149,6 +153,33 @@ internal fun TripStore.isKept(id: Long, meters: Int, among: () -> List<TripPlace
 
 /** Takes away what was marked on the trip [id], before it is erased; true when none is left. */
 internal fun TripStore.dropMarksOf(id: Long): Boolean = marksOf(id).let { of -> of.isEmpty() || marks.remove(of.map { it.atMs }) }
+
+/**
+ * Takes back the mark of the moment [atMs]; false when that could not be written. A trip that is over and was kept for that mark alone would stay on the phone out of the list, with its way: it goes too
+ * ([eraseLeftover]), unless the recorder, by its [status], still has it.
+ */
+internal fun TripStore.unmark(atMs: Long, status: TripStatus, nowMs: Long): Boolean = synchronized(this) {
+    val trip = ownIds().firstOrNull { it <= atMs }?.takeIf { id -> marksOf(id).any { it.atMs == atMs } }
+    val removed = marks.remove(listOf(atMs))
+    val recorders = trip != null && (status.mayChange(trip) || trip == status.markable)
+    if (removed && trip != null && !recorders) eraseLeftover(trip, nowMs)
+    removed
+}
+
+/**
+ * Erases the trip [id] if it is none to keep ([isKept]) and nothing else can be said for it: in doubt it stays, as one received, a part of one, one not read whole or one that REau may still go on with
+ * ([TripWriter.resume]). Where the bike was left stays: the rider did not ask for an erasing. True when it was erased.
+ */
+internal fun TripStore.eraseLeftover(id: Long, nowMs: Long): Boolean {
+    if (origins.isReceived(id) || partials.of(id) != null || !marks.readsWhole()) return false
+    val entry = entry(id)?.takeIf { it.readable && !isKept(id, it.totals.meters) } ?: return false
+    if (nowMs - entry.endMs <= TripRules.PAUSE_MS + CLOCK_LEEWAY_MS) return false
+    val whole = read(id, keepPoints = false)?.takeIf { !it.damaged && it.sum.totals.meters < TripRules.LEAST_TRIP_M }
+    return whole != null && erase(entry.id)
+}
+
+/** What the time of day may be set by between the end of a trip and now. */
+private const val CLOCK_LEEWAY_MS = 60_000L
 
 /** Keeps those of [brought], from a copy, that are of a trip that is here and are not kept yet, no more than a trip may have; null when all of them are, else why not. */
 internal fun TripStore.bringMarks(brought: List<TripPlaceMark>): TripsLack? {

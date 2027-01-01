@@ -67,7 +67,8 @@ internal fun openGpx(
 private fun withPins(offers: List<TripOffer>, pins: List<TripPin>, alive: () -> Unit): List<TripOffer> {
     if (pins.isEmpty()) return offers
     // With one trip alone its path is not looked at.
-    val paths = offers.map { offer -> if (offers.size == 1) emptyList() else offer.reading().points.also { alive() } }
+    // Of each only the points that are looked at are held: all of them, of many trips, would not fit in the memory.
+    val paths = offers.map { offer -> if (offers.size == 1) emptyList() else offer.reading().points.lookedAmong(offers.size).also { alive() } }
     return offers.zip(pinsByPath(pins, paths)) { offer, its -> TripOffer(offer.records, offer.entry, offer.shape, its) }
 }
 

@@ -244,6 +244,76 @@ class TripPlacesTest {
         assertTrue("another trip", store.ids().single() > id)
     }
 
+    // A mark taken back.
+
+    private fun unmark(id: Long, status: TripStatus = TripStatus(), afterMs: Long = TripRules.PAUSE_MS + 120_000, at: TripStore = store): Boolean =
+        at.unmark(at.marksOf(id).first().atMs, status, at.entry(id)!!.endMs + afterMs)
+
+    @Test
+    fun `a short trip that is over goes with the last of its marks taken back, and not the place where the bike was left`() {
+        val id = short()
+        val spot = store.parked.read()
+        assertTrue(unmark(id))
+        assertTrue(store.ids().isEmpty())
+        assertTrue(store.marks.all().isEmpty())
+        assertEquals(spot?.atMs, store.parked.read()?.atMs)
+    }
+
+    @Test
+    fun `it stays while the recorder has it or may go on with it`() {
+        val id = short()
+        val mark = store.marksOf(id).single()
+        val statuses = listOf(TripStatus(current = id), TripStatus(held = id), TripStatus(markable = id))
+        for (status in statuses) {
+            assertTrue(unmark(id, status))
+            assertEquals("$id", listOf(id), store.ids())
+            assertTrue(store.marks.add(listOf(mark)))
+        }
+        assertTrue("ended a moment ago, with REau off", unmark(id, afterMs = TripRules.PAUSE_MS))
+        assertEquals(listOf(id), store.ids())
+    }
+
+    @Test
+    fun `it stays with another mark, long enough, received, a part of one, damaged or with a mark that cannot be read`() {
+        val id = short()
+        val first = store.marksOf(id).single()
+        assertTrue(store.marks.add(listOf(mark(first.atMs + 1))))
+        assertTrue(unmark(id))
+        assertEquals("another mark", listOf(id), store.ids())
+        val bytes = store.fileOf(id).readBytes()
+        fun stays(what: String, spoil: () -> Unit, mend: () -> Unit) {
+            spoil()
+            assertFalse(what, store.eraseLeftover(id, Long.MAX_VALUE / 2))
+            assertEquals(what, listOf(id), store.ids())
+            mend()
+        }
+        assertTrue(store.marks.remove(listOf(first.atMs + 1)))
+        stays("received", { store.origins.mark(id, TripOrigins.RECEIVED) }, { store.origins.erase(id) })
+        stays("a part", { store.partials.mark(id, TripNote()) }, { store.partials.erase(id) })
+        stays("damaged", { store.fileOf(id).appendBytes(ByteArray(TripFormat.RECORD_BYTES) { -1 }) }, { store.fileOf(id).writeBytes(bytes) })
+        stays("of a later version", { file.appendText("9 of later\n") }, { file.delete() })
+        assertTrue("with nothing in the way", store.eraseLeftover(id, Long.MAX_VALUE / 2))
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        val long = marked()
+        assertTrue(long != id)
+        assertTrue(unmark(long))
+        assertEquals("150 m or more", listOf(long), store.ids())
+    }
+
+    @Test
+    fun `a copy whose places cannot be kept leaves no short trip out of sight`() {
+        val id = short()
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        val long = marked()
+        assertEquals(listOf(long, id), store.ids())
+        val bytes = copy()
+        File(folder.root, "another/trips/${TripMarksFile.NAME}.new").mkdirs()
+        val back = bring(bytes)
+        assertEquals(TripsLack.ROOM, back.why)
+        assertEquals(1, back.added)
+        assertEquals(listOf(long), other.ids())
+    }
+
     // Whose each is.
 
     @Test

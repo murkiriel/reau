@@ -25,6 +25,8 @@ import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripWatch
+import com.reau.app.trips.TripsBeside
+import com.reau.app.trips.joinMakesTrip
 import com.reau.app.trips.marksOf
 import com.reau.app.trips.nearPins
 import kotlinx.coroutines.CoroutineScope
@@ -76,7 +78,11 @@ internal fun TripScreen(
     val changer = TripChanger(context, rememberCoroutineScope(), snackbar)
     val unnamed = stringResource(R.string.trip_naming_failed)
     val edit = editor(changer, status.held, onOpen)
-    val beside = remember(trip, trips, status.held) { TripEditor.beside(trip, trips, status.held) }
+    // Two short trips are read to know whether they make one: off the screen's thread.
+    val besideRead by produceState<TripRead<TripsBeside>?>(null, trip, trips, status.held) {
+        value = TripRead(trip.id, withContext(Dispatchers.IO) { TripEditor.beside(trip, trips, status.held, store::joinMakesTrip) })
+    }
+    val beside = besideRead.of(trip.id) ?: TripsBeside()
     var part by remember { mutableStateOf<LogFiles.Spot?>(null) }
     var sharing by rememberSaveable(trip.id) { mutableStateOf(false) }
     val spot = part

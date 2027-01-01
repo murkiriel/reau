@@ -199,6 +199,42 @@ class TripPinsTest {
     }
 
     @Test
+    fun `the copy's GPX files have them, each and all together, and bringing it back doubles none`() {
+        val south = taken(gpx(wpt(10.001, name = "south") + track(10.0)))
+        taken(gpx(wpt(11.001, name = "north") + track(11.0, fromS = 3_600)))
+        val copy = ByteArrayOutputStream().also { TripCopy(store).write(it) }.toByteArray()
+        val files = entries(copy).filterKeys { it.endsWith(".gpx") }
+        val all = files.getValue("$ALL_TRIPS.gpx")
+        assertTrue(all, "south" in all && "north" in all && all.lastIndexOf("</wpt>") < all.indexOf("<trk>"))
+        assertEquals(2, files.filterKeys { it != "$ALL_TRIPS.gpx" }.values.count { Regex("<wpt ").findAll(it).count() == 1 })
+        val other = TripStore(folder.newFolder("other")) { -180 }
+        assertEquals(2, TripCopy(other).read({ ByteArrayInputStream(copy) }).added)
+        assertEquals(store.pins.of(south), other.pins.of(south))
+        assertEquals(0, TripCopy(other).read({ ByteArrayInputStream(copy) }).added)
+        assertEquals(1, other.pins.of(south).size)
+    }
+
+    @Test
+    fun `a waypoint of a moment that is not seen goes with no time`() {
+        val id = taken(gpx(wpt(10.001, name = "in", time = "2026-12-01T12:00:10Z") + wpt(10.2, name = "out", time = "2026-12-01T15:00:00Z") + track()))
+        val one = ByteArrayOutputStream().also { TripExport(store, 0).write(store.entry(id)!!, it) }.toString()
+        assertTrue(one, "<time>2026-12-01T12:00:10Z</time><name>in</name>" in one)
+        assertTrue(one, " <wpt lat=\"10.2000000\" lon=\"20.0000000\"><name>out</name></wpt>\n" in one)
+    }
+
+    @Test
+    fun `of several paths only the points looked at are held, and each waypoint goes where it did`() {
+        val paths = listOf(way(100), way(100, east = 300), way(-100))
+        val pins = listOf(TripPin(100_010_000, 200_000_000), TripPin(100_020_000, 200_180_000), TripPin(99_990_000, 200_000_000))
+        val long = List(3) { p -> List(20_000) { i -> paths[p][i * paths[p].size / 20_000] } }
+        val looked = long.map { it.lookedAmong(long.size) }
+        assertTrue(looked.all { it.size == 10_000 / 3 })
+        assertEquals(pinsByPath(pins, long), pinsByPath(pins, looked))
+        val opening = File("src/main/java/com/reau/app/trips/TripOpening.kt").readText()
+        assertTrue("offer.reading().points.lookedAmong(offers.size).also { alive() }" in opening)
+    }
+
+    @Test
     fun `a trip with no times sends its waypoints with none, alone or among others`() {
         val id = taken(gpx(wpt(10.001, name = "south", time = "2026-12-01T12:00:10Z") + track(10.0, timed = false)))
         assertTrue(store.entry(id)!!.untimed)

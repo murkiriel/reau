@@ -132,16 +132,29 @@ internal class TripEditor(private val store: TripStore, private val held: Long?)
             else -> second.id - first.endMs in 0..MOST_BETWEEN_MS && second.endMs - first.id <= TripRules.LONGEST_MS
         }
 
-        /** The ones that [trip] can be made one with among [trips], the newest first: not when it is the one [held], nor with that one. */
-        fun beside(trip: TripEntry, all: List<TripEntry>, held: Long?): TripsBeside {
+        /**
+         * The ones that [trip] can be made one with among [trips], the newest first: not when it is the one [held], nor with that one, nor two that [makes] says would be no trip. One that is held may still grow.
+         */
+        fun beside(trip: TripEntry, all: List<TripEntry>, held: Long?, makes: (TripEntry, TripEntry) -> Boolean = { _, _ -> true }): TripsBeside {
             // One received in between stands in nobody's way.
             val trips = all.filterNot { it.received }
-            val before = trips.firstOrNull { it.id < trip.id }?.takeIf { canJoin(it, trip) }
-            val after = trips.lastOrNull { it.id > trip.id }?.takeIf { canJoin(trip, it) }
+            fun joins(first: TripEntry, second: TripEntry) = canJoin(first, second) && (held == first.id || held == second.id || makes(first, second))
+            val before = trips.firstOrNull { it.id < trip.id }?.takeIf { joins(it, trip) }
+            val after = trips.lastOrNull { it.id > trip.id }?.takeIf { joins(trip, it) }
             fun isFree(other: TripEntry) = held != other.id && held != trip.id
             return TripsBeside(before?.takeIf(::isFree), after?.takeIf(::isFree), waits = listOfNotNull(before, after).any { !isFree(it) })
         }
     }
+}
+
+/**
+ * Whether [first] and [second] made one are long enough for a trip ([tripContent]). Two short ones, kept for the places marked on them, may not be, and only those are read: the way between them may count.
+ */
+internal fun TripStore.joinMakesTrip(first: TripEntry, second: TripEntry): Boolean {
+    if (first.totals.meters >= TripRules.LEAST_TRIP_M || second.totals.meters >= TripRules.LEAST_TRIP_M) return true
+    val a = read(first.id) ?: return false
+    val b = read(second.id) ?: return false
+    return tripContent(listOf(TripPart(a, a.points), TripPart(b, b.points, (second.id - first.id).toInt()))) != null
 }
 
 /** The trips that one can be made one with, the one right [before] it and the one right [after] it, each null when it cannot. [waits]: it could be with one more, were the recorder done with the two. */
