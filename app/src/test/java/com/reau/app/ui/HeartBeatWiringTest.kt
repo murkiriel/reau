@@ -139,7 +139,7 @@ class HeartBeatWiringTest {
         val src = File("src").takeIf { it.isDirectory } ?: File("app/src")
         val screen = File(src, "main/java/com/reau/app/ui/MainScreen.kt").readText()
         val activity = File(src, "main/java/com/reau/app/MainActivity.kt").readText()
-        assertTrue(screen.contains("startAction = { DonateAction(beating = !extras.screenCovered) }"))
+        assertTrue(screen.contains("startAction = { DonateAction(beating = !extras.screenCovered, PodLook.podSide(p, state.podInUse)) }"))
         assertTrue("the lock mode's own state, which is a Compose state the screen follows", activity.contains("screenCovered = lockMode.active"))
         assertTrue(File(src, "main/java/com/reau/app/ui/ScreenLockMode.kt").readText().contains("var active by mutableStateOf(false)"))
         val sheet = File(src, "main/java/com/reau/app/ui/DonateSheet.kt").readText()

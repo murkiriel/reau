@@ -72,10 +72,10 @@ private const val QR_MODULES = 37
  * [DonateSheet]. The same sheet also opens by itself from time to time as the app is opened ([DonatePrompt]): it is taken up here ([DonateAutoOpen.raised]), so it stays open over a turn of the
  * phone as the heart's does, and the heart does not count for it. The heart beats softly ([HeartPulse]: a double beat of 0.6 s and a rest of 2 s), drawn in the layer and so with no recomposition and no change of layout, and also where
  * Android's animations are off, except while [beating] is false: something is over the main screen, which is composed but not seen (the lock mode's dark screen), and
- * a beat there would ask for frames all the ride with the phone in a pocket. Tags `open_donate` and, open, `donate_sheet`. It is in every build and in both modes (the dash's and the Tripper Pod's), since it is in the main screen.
+ * a beat there would ask for frames all the ride with the phone in a pocket. Tags `open_donate` and, open, `donate_sheet`. It is in every build and in both modes (the dash's and the Tripper Pod's, whose friend is told of the Pod: [pod]), since it is in the main screen.
  */
 @Composable
-fun DonateAction(beating: Boolean = true) {
+fun DonateAction(beating: Boolean = true, pod: Boolean = false) {
     var open by rememberSaveable { mutableStateOf(false) }
     val beat = rememberHeartScale(beating)
     val raised = DonateAutoOpen.raised.value
@@ -92,7 +92,7 @@ fun DonateAction(beating: Boolean = true) {
             Modifier.size(24.dp).graphicsLayer { scaleX = beat(); scaleY = beat() }, tint = Color.Unspecified,
         )
     }
-    if (open) DonateSheet(onDismiss = { open = false })
+    if (open) DonateSheet(onDismiss = { open = false }, share = if (pod) Donation::sharePod else Donation::share)
 }
 
 /**

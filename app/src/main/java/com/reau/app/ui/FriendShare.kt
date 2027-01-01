@@ -32,29 +32,31 @@ internal object FriendShare {
         settle = { job -> main.postDelayed(job, REOPEN_MS) },
     )
 
-    fun message(context: Context): String = context.getString(R.string.donate_share_message, HelpLinks.SITE, BrandLinks.INSTAGRAM_URL)
+    /** In the [pod] mode it tells of the Tripper Pod and its arrows, and not of the dash. */
+    fun message(context: Context, pod: Boolean = false): String =
+        context.getString(if (pod) R.string.donate_share_message_pod else R.string.donate_share_message, HelpLinks.SITE, BrandLinks.INSTAGRAM_URL)
 
-    /** [dark]: the theme in force in the app, whose colours the picture takes. */
-    fun send(context: Context, dark: Boolean, tap: FriendTap) {
-        val words = message(context)
-        send.once(tap, { picture(context, dark) }) { open(context, words, it) }
+    /** [dark]: the theme in force in the app, whose colours the picture takes. [pod]: the app is on the Tripper Pod's side. */
+    fun send(context: Context, dark: Boolean, tap: FriendTap, pod: Boolean = false) {
+        val words = message(context, pod)
+        send.once(tap, { picture(context, dark, pod) }) { open(context, words, it) }
     }
 
     /**
-     * The picture's file, one for each theme and each of the app's languages (another language reads English), written over at each tap: the link another app was
+     * The picture's file, one for each panel, each theme and each of the app's languages (another language reads English), written over at each tap: the link another app was
      * given never comes to hold another picture, and there are no more files than these.
      */
-    fun fileName(dark: Boolean, language: String?): String {
+    fun fileName(dark: Boolean, language: String?, pod: Boolean = false): String {
         val spoken = AppLanguages.fromTag(language).takeUnless { it == AppLanguage.AUTO } ?: AppLanguage.EN
-        return "reau-stories-${if (dark) "dark" else "light"}-${spoken.tag.substringBefore('-')}.png"
+        return "reau-stories-${if (pod) "pod-" else ""}${if (dark) "dark" else "light"}-${spoken.tag.substringBefore('-')}.png"
     }
 
     /** Draws the picture and writes it; the link to it is what another app can be given. */
-    fun picture(context: Context, dark: Boolean): Uri {
-        val name = fileName(dark, context.resources.configuration.locales[0].language)
+    fun picture(context: Context, dark: Boolean, pod: Boolean = false): Uri {
+        val name = fileName(dark, context.resources.configuration.locales[0].language, pod)
         // In the folder of the cache that REau's provider of files already hands from (file_paths.xml).
         val file = write(File(context.cacheDir, DiagnosticsExport.SHARED_DIR), name) { out ->
-            val drawn = FriendCard.picture(context, FriendPaper.of(dark))
+            val drawn = FriendCard.picture(context, FriendPaper.of(dark), pod)
             drawn.compress(Bitmap.CompressFormat.PNG, 100, out).also { drawn.recycle() }
         }
         return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)

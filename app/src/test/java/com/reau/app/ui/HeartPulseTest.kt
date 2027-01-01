@@ -126,6 +126,6 @@ class HeartPulseTest {
         assertFalse("the sheet's title heart does not beat", title.contains("graphicsLayer") || title.contains("beat"))
         assertEquals("one beat only", 1, Regex("\\.graphicsLayer \\{").findAll(sheet).count())
         val bar = code("MainScreen.kt")
-        assertTrue(bar.contains("startAction = { DonateAction(beating = !extras.screenCovered) }"))
+        assertTrue(bar.contains("startAction = { DonateAction(beating = !extras.screenCovered, PodLook.podSide(p, state.podInUse)) }"))
     }
 }
