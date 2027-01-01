@@ -92,7 +92,7 @@ class FirmwareChangeTest {
     fun tearDown() {
         DashReadings.say = savedSay
         DashReadings.clear()
-        DashReadings.testOnlyDetach()
+        DashReadings.attach(null)
         DashReadings.saver = savedSaver
     }
 

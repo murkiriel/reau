@@ -36,7 +36,7 @@ class DashReadingsEngineTest {
     fun tearDown() {
         DashReadings.flush()
         DashReadings.clear()
-        DashReadings.testOnlyDetach()
+        DashReadings.attach(null)
         DashReadings.saver = savedSaver
     }
 

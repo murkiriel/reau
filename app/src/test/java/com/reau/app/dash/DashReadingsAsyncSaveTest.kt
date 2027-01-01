@@ -33,7 +33,7 @@ class DashReadingsAsyncSaveTest {
     @After
     fun tearDown() {
         DashReadings.clear()
-        DashReadings.testOnlyDetach()
+        DashReadings.attach(null)
         DashReadings.saver = savedSaver
     }
 
