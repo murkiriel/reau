@@ -129,10 +129,30 @@ class OverdueKeyframeTest {
     }
 
     @Test
-    fun `one that answers no request is asked once in two intervals and no more, and the pace stays`() {
+    fun `on a still picture one that missed its own is asked where they would be, every two seconds`() {
+        for (fps in listOf(4, 6)) {
+            val gaps = still(fps, ownEvery = 1_000).keys.zipWithNext { a, b -> b - a }
+            assertTrue("$fps fps: $gaps", gaps.size > 20 && gaps.drop(1).all { it in 1_750L..2_250L })
+        }
+    }
+
+    @Test
+    fun `a request of someone else puts off the clock's, once the miss is known`() {
+        val g = StreamGovernor(6)
+        still(6, ownEvery = 1_000, moving = true, seconds = 20, g = g)
+        g.syncRequested("stream restart", 20_100)
+        fun asks(now: Long) = g.onPoll(
+            StreamGovernor.Poll(now, DashCompositor.Stats(1, 1, 1, 0L), framesOut = 1, bytesOut = 1_000, lateFrames = 0, encodeNs = 0, dashAcks = 0, firstFrameConfirmed = true),
+        ).filterIsInstance<StreamGovernor.Action.RequestSync>()
+        for (now in listOf(20_250L, 20_500L, 20_750L)) assertTrue("$now", asks(now).isEmpty())
+        assertEquals(listOf("overdue"), asks(21_000).map { it.reason })
+    }
+
+    @Test
+    fun `one that answers no request is asked once in an interval and no more, and the pace stays`() {
         val run = still(6, ownEvery = Int.MAX_VALUE, answers = false)
         val gaps = run.asked.zipWithNext { a, b -> b.first - a.first }
-        assertTrue("${run.asked}", gaps.isNotEmpty() && gaps.all { it >= 3_750 })
+        assertTrue("${run.asked}", gaps.isNotEmpty() && gaps.all { it >= 1_500 })
     }
 
     @Test

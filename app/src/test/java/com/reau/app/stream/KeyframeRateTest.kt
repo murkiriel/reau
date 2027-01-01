@@ -143,16 +143,32 @@ class KeyframeRateTest {
     }
 
     @Test
-    fun `at the full pace the encoder's own are all there is, with whatever codec`() {
+    fun `at the full pace the encoder's own are all there is, with any that makes them`() {
         for (codec in listOf(Codec.COUNT_RESTARTS, Codec.COUNT_KEPT, Codec.TIMED)) {
             val run = started(codec)
             run.hold(3, full.copy(confirmed = false))
             run.hold(12, full)
             val from = run.bench.nowMs
             run.hold(30, full)
-            assertEquals("$codec: no pace asks at 6 fps", 0, run.asksAfter(from, "pace"))
+            assertEquals("$codec: nothing asked at 6 fps", 0, run.asks.count { it.first > from })
             assertTrue("$codec: one a second", perSecond(run.keysAfter(from), 30) in 0.95..1.05)
         }
+    }
+
+    @Test
+    fun `at the full pace one that makes none by itself gives one a second too, and one that never answers is asked no more than every 750 ms`() {
+        val ignoring = started(Codec.IGNORES_INTERVAL)
+        ignoring.hold(15, full)
+        val from = ignoring.bench.nowMs
+        ignoring.hold(40, full)
+        assertTrue("${perSecond(ignoring.keysAfter(from), 40)}", perSecond(ignoring.keysAfter(from), 40) in 0.9..1.05)
+        assertEquals("each was asked for, and no more than once", ignoring.keysAfter(from).size.toDouble(), ignoring.asks.count { it.first > from }.toDouble(), 1.0)
+        val mute = started(Codec.NEVER_ANSWERS)
+        mute.hold(15, full)
+        val since = mute.bench.nowMs
+        mute.hold(40, full)
+        val gaps = mute.asks.map { it.first }.filter { it > since }.zipWithNext { a, b -> b - a }
+        assertTrue("$gaps", gaps.size < 55 && gaps.all { it >= 750 })
     }
 
     /**

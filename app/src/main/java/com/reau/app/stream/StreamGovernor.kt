@@ -25,7 +25,7 @@ import java.util.Locale
  *   lighter bitrate, asked for as the pace goes into B and given back as it leaves ([bitrateChange]); with none, everything above holds.
  * - **Keyframes.** Every [keyframeSec] seconds, fixed for the whole stream (1 in the app). Nothing a window measured changes it (the
  *   interval that chose 1 or 2 s by itself, `AutoKeyframeController`, was never reached with the fixed 1 s and was cut on 14/11/2026).
- *   Below the encoder's own pace the loop asks for them by the clock, but never on top of the encoder's own ([DashLogic.paceAskDue], R59): the keyframes a second
+ *   Below the encoder's own pace, and at it once the encoder has let two of its own intervals go by, the loop asks for them by the clock, but never on top of the encoder's own ([DashLogic.paceAskDue], R59): the keyframes a second
  *   stay at the rider's interval whether the codec keeps its interval or not (the window's line says `idr/s=` and who made them).
  * - **Keyframes while still.** One every [DashLogic.IDLE_SYNC_EVERY_MS], when the encoder's own would be further
  *   apart than that.
@@ -593,9 +593,13 @@ internal class StreamGovernor(
         if (p.keyframes > 0) framesSinceKey = 0 else if (framesSinceKey >= 0) framesSinceKey += p.framesOut
     }
 
-    /** A keyframe asked of an encoder that let two of its intervals go by with none ([DashLogic.keyframeOverdue]). */
+    /**
+     * A keyframe asked of an encoder that let two of its intervals go by with none ([DashLogic.keyframeOverdue]), and from then on, while the picture is still, of one that is a frame from letting one go by: the
+     * answer is the next frame, so the keyframe comes where the encoder's own would.
+     */
     private fun overdueSync(nowMs: Long): List<Action> {
-        if (!DashLogic.keyframeOverdue(framesSinceKey, encoderFps, encoderKeyframeSec)) return emptyList()
+        val missesAgain = ownKeyframesMissed && framesSinceKey >= encoderFps * encoderKeyframeSec - 1
+        if (!missesAgain && !DashLogic.keyframeOverdue(framesSinceKey, encoderFps, encoderKeyframeSec)) return emptyList()
         ownKeyframesMissed = true
         return sync(DashLogic.OVERDUE, nowMs)
     }
