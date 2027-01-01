@@ -41,7 +41,7 @@ class BikeScreensWiredTest {
     @Test
     fun `the page of the motorcycle, the panel of the settings and the shortcut are joined to the motorcycles`() {
         assertTrue("BikeData(nav, live)\n" in source("MainScreens.kt"))
-        assertTrue("com.reau.app.ui.BikePanelWaits(live.settings, live.projection.phase == com.reau.app.service.Phase.STOPPED, live.saveSettings)" in source("MainScreens.kt"))
+        assertTrue("com.reau.app.ui.BikePanelWaits(live.reload)" in source("MainScreens.kt"))
         assertTrue("com.reau.app.bikes.BikeWatch.panelChosen(this@MainActivity, before, it)" in source("MainActivity.kt"))
         assertTrue("val moto = bikes?.takeIf { it.several }?.shown\n" in source("ui/TripsScreen.kt"))
         assertTrue("val moto = bikes?.takeIf { it.several }?.shown\n" in source("ui/TripHomeCard.kt"))
@@ -58,5 +58,45 @@ class BikeScreensWiredTest {
             }
         }
         assertTrue("value = withContext(Dispatchers.IO) { store.entriesByBike().loose }" in source("ui/BikeDataScreen.kt"))
+        assertTrue("nothing is said of none before they are read", "produceState<List<TripEntry>?>(null," in source("ui/BikeDataScreen.kt"))
+    }
+
+    @Test
+    fun `the mode that waited is taken when the projection stops, at the next Ligar and at the process's start`() {
+        val app = source("REauApp.kt")
+        assertTrue(app.indexOf("PanelWait.apply(this)") in 0 until app.indexOf("var settings = SettingsStore.open(this).load()"))
+        val service = source("service/ProjectionService.kt")
+        assertTrue("if (controller.state.phase == Phase.STOPPED) runCatching { com.reau.app.bikes.PanelWait.apply(this) }\n        SidesChoice.podMode(card)" in service)
+        assertTrue("if (stopped) runCatching { PanelWait.apply(app) }" in source("bikes/BikeWatch.kt"))
+    }
+
+    @Test
+    fun `while the trips of a motorcycle are erased nothing else is taken, and the question is of the motorcycle it was asked of`() {
+        val busy = mine.copy(mine = 1, erasing = true)
+        assertFalse(copy(busy).canEraseMoto)
+        assertFalse(copy(busy).canErase)
+        assertFalse(copy(busy).idle)
+        val page = source("ui/TripsCopyPage.kt")
+        assertTrue("LaunchedEffect(of) { if (askedOf != of) askedOf = null }" in page && "if (askedOf == of) {" in page)
+        assertTrue("{ actions.onEraseMoto(moto.number) }, of = moto.number," in page)
+    }
+
+    @Test
+    fun `an empty list says where the trips of no motorcycle are, and a join looks at every trip`() {
+        assertTrue("if (loose > 0) {" in source("ui/TripsPage.kt"))
+        assertTrue("read?.first?.loose?.size ?: 0)" in source("ui/TripsScreen.kt"))
+        assertTrue("TripEditor.beside(trip, store.entries(), status.held" in source("ui/TripScreen.kt"))
+        assertTrue("actions.onForgetPod, podBack, actions.onAllowPodBack, forgetPodShown(motos?.bikes))" in source("ui/WifiScreen.kt"))
+        assertTrue("paired != null -> stringResource(R.string.moto_still_paired, paired)" in source("ui/BikeDataScreen.kt"))
+        assertTrue("tripMotoAsk(trip, held || current, status.changes)" in source("ui/TripScreen.kt"))
+    }
+
+    @Test
+    fun `each motorcycle of the list has the drawing of its panel, and one called by its panel does not say it twice`() {
+        val page = source("ui/BikesPage.kt")
+        assertTrue("painterResource(PanelArt.drawable(bike.type, LocalREauDark.current))" in page && "ic_ms_two_wheeler" !in page)
+        val words = source("ui/BikeWords.kt")
+        assertTrue("bikeEnd(bike) ?: bikePanel(bike) }" in words)
+        assertTrue("val panel = if (bike.unnamed) null else stringResource(PanelArt.name(bike.type))" in words)
     }
 }

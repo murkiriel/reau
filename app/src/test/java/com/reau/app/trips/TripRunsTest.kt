@@ -27,6 +27,8 @@ class TripRunsTest {
 
         override fun erase(id: Long?): Boolean? = null
 
+        override fun erase(ids: List<Long>, after: (TripStore) -> Boolean): Boolean? = null
+
         override fun end() {
             ends++
         }

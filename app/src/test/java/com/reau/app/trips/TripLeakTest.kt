@@ -231,6 +231,8 @@ class TripLeakTest {
             "REauApp.kt", "MainActivity.kt", "OpenGpxActivity.kt", "MainScreens.kt", "ui/MainParts.kt", "ui/MainShortcutRows.kt", "service/ProjectionService.kt", "settings/SettingsStore.kt", "ui/DonateAutoOpen.kt",
             // The book of the motorcycles gives the trips kept theirs.
             "bikes/BikeMigration.kt", "bikes/BikeWatch.kt", "bikes/BikeShelves.kt",
+            // A change of panel that waited has the recording follow the settings.
+            "bikes/PanelWait.kt",
             // The screens of the motorcycles: their data, and the trips that are of none.
             "ui/BikeDataScreen.kt", "ui/BikesLoosePage.kt",
         )
@@ -281,7 +283,7 @@ class TripLeakTest {
     fun `a trip goes to another app only from its share page, one file at a time, to be read and nothing else`() {
         val out = sources().getValue(OUT)
         assertEquals("nobody else has a file handed over or saved", setOf(OUT, "ui/TripShareScreen.kt", "ui/TripsCopying.kt"), sources().filterValues { Regex("""\brememberTripOut\(|\bTripOut\(""").containsMatchIn(it) }.keys)
-        assertEquals("nor written in the folder that other apps are handed from", setOf(OUT, "trips/TripPost.kt", "trips/TripWatch.kt"), sources().filterValues { "TripPost" in it }.keys)
+        assertEquals("nor written in the folder that other apps are handed from", setOf(OUT, "trips/TripPost.kt", "trips/TripWatch.kt", "trips/TripsOfBike.kt"), sources().filterValues { "TripPost" in it }.keys)
         assertEquals(1, Regex("startActivity\\(").findAll(out).count())
         assertEquals("the file, its name and its kind, with no words beside it", listOf("Intent.EXTRA_STREAM"), Regex("Intent\\.EXTRA_\\w+").findAll(out).map { it.value }.toList())
         assertEquals("to be read", listOf("Intent.FLAG_GRANT_READ_URI_PERMISSION"), Regex("Intent\\.FLAG_\\w+").findAll(out).map { it.value }.toList())

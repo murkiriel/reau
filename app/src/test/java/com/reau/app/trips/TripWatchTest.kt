@@ -43,6 +43,8 @@ class TripWatchTest {
             threads += Thread.currentThread()
         }
 
+        override fun erase(ids: List<Long>, after: (TripStore) -> Boolean): Boolean? = erased
+
         override fun erase(id: Long?): Boolean? {
             asked += "erase $id"
             threads += Thread.currentThread()
