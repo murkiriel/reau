@@ -1912,8 +1912,8 @@
     <string name="moto_not_here">not paired on this phone</string>
     <string name="moto_current">Current motorcycle</string>
     <string name="moto_new_hint">A new motorcycle shows up here when REau connects to it.</string>
-    <string name="moto_mode_later">The panel mode changes when you turn the projection off.</string>
-    <string name="moto_view_only">This one came from a copy. The panel mode stays the same.</string>
+    <string name="moto_mode_later">The panel changes when you turn the projection off.</string>
+    <string name="moto_view_only">This one came from a copy. The panel stays the same.</string>
     <string name="moto_loose">Trips with no motorcycle</string>
     <string name="moto_loose_none">No trip without a motorcycle</string>
     <string name="moto_loose_all">Select all</string>

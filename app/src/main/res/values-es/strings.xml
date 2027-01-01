@@ -1858,71 +1858,71 @@
     <string name="trip_places_gpx_name">Lugar marcado %1$d</string>
 
     <!-- The motorcycles (more than one). -->
-    <string name="moto_change">Switch motorcycle</string>
-    <string name="moto_list">My motorcycles</string>
-    <string name="moto_rename">Edit the nickname of %1$s</string>
-    <string name="moto_rename_title">Motorcycle nickname</string>
-    <string name="moto_nickname">Nickname</string>
-    <string name="moto_no_nickname">no nickname</string>
-    <string name="moto_serial">serial %1$s</string>
-    <string name="moto_numbered">no. %1$d</string>
-    <string name="moto_not_here">not paired on this phone</string>
-    <string name="moto_current">Current motorcycle</string>
-    <string name="moto_new_hint">A new motorcycle shows up here when REau connects to it.</string>
-    <string name="moto_mode_later">The panel mode changes when you turn the projection off.</string>
-    <string name="moto_view_only">This one came from a copy. The panel mode stays the same.</string>
-    <string name="moto_loose">Trips with no motorcycle</string>
-    <string name="moto_loose_none">No trip without a motorcycle</string>
-    <string name="moto_loose_all">Select all</string>
-    <string name="moto_loose_assign">Choose motorcycle (%1$d)</string>
-    <string name="moto_loose_pick">Select %1$s</string>
-    <string name="moto_loose_which">Which motorcycle?</string>
-    <string name="moto_loose_failed">Could not save</string>
-    <string name="moto_trips_of">Trips of motorcycle %1$s</string>
-    <string name="moto_parked_of">Motorcycle %1$s</string>
-    <string name="moto_none_mine">This motorcycle has no trip yet</string>
-    <string name="moto_erase_mine">Delete this motorcycle\'s trips</string>
-    <string name="moto_erase_mine_ask">Delete this motorcycle\'s trips?</string>
-    <string name="moto_erase_all">Delete all motorcycles\' trips</string>
-    <string name="moto_erase_all_ask">Delete all motorcycles\' trips?</string>
+    <string name="moto_change">Cambiar de moto</string>
+    <string name="moto_list">Mis motos</string>
+    <string name="moto_rename">Cambiar el apodo de %1$s</string>
+    <string name="moto_rename_title">Apodo de la moto</string>
+    <string name="moto_nickname">Apodo</string>
+    <string name="moto_no_nickname">sin apodo</string>
+    <string name="moto_serial">serie %1$s</string>
+    <string name="moto_numbered">n.º %1$d</string>
+    <string name="moto_not_here">no emparejada en este teléfono</string>
+    <string name="moto_current">Moto actual</string>
+    <string name="moto_new_hint">Una moto nueva aparece aquí cuando REau se conecta a ella.</string>
+    <string name="moto_mode_later">El panel cambia cuando apagues la proyección.</string>
+    <string name="moto_view_only">Esta vino de una copia. El panel no cambia.</string>
+    <string name="moto_loose">Trayectos sin moto</string>
+    <string name="moto_loose_none">Ningún trayecto sin moto</string>
+    <string name="moto_loose_all">Seleccionar todos</string>
+    <string name="moto_loose_assign">Elegir la moto (%1$d)</string>
+    <string name="moto_loose_pick">Seleccionar %1$s</string>
+    <string name="moto_loose_which">¿De qué moto?</string>
+    <string name="moto_loose_failed">No se pudo guardar</string>
+    <string name="moto_trips_of">Trayectos de la moto %1$s</string>
+    <string name="moto_parked_of">Moto %1$s</string>
+    <string name="moto_none_mine">Esta moto todavía no tiene trayectos</string>
+    <string name="moto_erase_mine">Borrar los trayectos de esta moto</string>
+    <string name="moto_erase_mine_ask">¿Borrar los trayectos de esta moto?</string>
+    <string name="moto_erase_all">Borrar los trayectos de todas las motos</string>
+    <string name="moto_erase_all_ask">¿Borrar los trayectos de todas las motos?</string>
     <plurals name="moto_loose_sub">
-        <item quantity="one">%1$d trip · say which motorcycle it is</item>
-        <item quantity="many">%1$d trips · say which motorcycle they are</item>
-        <item quantity="other">%1$d trips · say which motorcycle they are</item>
+        <item quantity="one">%1$d trayecto · decir de qué moto es</item>
+        <item quantity="many">%1$d de trayectos · decir de qué moto son</item>
+        <item quantity="other">%1$d trayectos · decir de qué moto son</item>
     </plurals>
     <plurals name="moto_loose_done">
-        <item quantity="one">%1$d trip saved to the motorcycle</item>
-        <item quantity="many">%1$d trips saved to the motorcycle</item>
-        <item quantity="other">%1$d trips saved to the motorcycle</item>
+        <item quantity="one">%1$d trayecto guardado en la moto</item>
+        <item quantity="many">%1$d de trayectos guardados en la moto</item>
+        <item quantity="other">%1$d trayectos guardados en la moto</item>
     </plurals>
     <plurals name="moto_save_all">
-        <item quantity="one">%1$d trip, of all motorcycles, in a zip file</item>
-        <item quantity="many">%1$d trips, of all motorcycles, in a zip file</item>
-        <item quantity="other">%1$d trips, of all motorcycles, in a zip file</item>
+        <item quantity="one">%1$d trayecto, de todas las motos, en un archivo zip</item>
+        <item quantity="many">%1$d de trayectos, de todas las motos, en un archivo zip</item>
+        <item quantity="other">%1$d trayectos, de todas las motos, en un archivo zip</item>
     </plurals>
     <plurals name="moto_share_mine">
-        <item quantity="one">Only this motorcycle: %1$d trip</item>
-        <item quantity="many">Only this motorcycle: %1$d trips</item>
-        <item quantity="other">Only this motorcycle: %1$d trips</item>
+        <item quantity="one">Solo de esta moto: %1$d trayecto</item>
+        <item quantity="many">Solo de esta moto: %1$d de trayectos</item>
+        <item quantity="other">Solo de esta moto: %1$d trayectos</item>
     </plurals>
     <plurals name="moto_erase_mine_sub">
-        <item quantity="one">%1$d trip of %2$s</item>
-        <item quantity="many">%1$d trips of %2$s</item>
-        <item quantity="other">%1$d trips of %2$s</item>
+        <item quantity="one">%1$d trayecto de %2$s</item>
+        <item quantity="many">%1$d de trayectos de %2$s</item>
+        <item quantity="other">%1$d trayectos de %2$s</item>
     </plurals>
     <plurals name="moto_erase_mine_text">
-        <item quantity="one">This removes %1$d trip of motorcycle %2$s and where it was parked. Other motorcycles\' trips and received ones stay. There is no way back.</item>
-        <item quantity="many">This removes %1$d trips of motorcycle %2$s and where it was parked. Other motorcycles\' trips and received ones stay. There is no way back.</item>
-        <item quantity="other">This removes %1$d trips of motorcycle %2$s and where it was parked. Other motorcycles\' trips and received ones stay. There is no way back.</item>
+        <item quantity="one">Borra %1$d trayecto de la moto %2$s y el lugar donde quedó estacionada. Los trayectos de las otras motos y los recibidos se quedan. Esto no se puede deshacer.</item>
+        <item quantity="many">Borra %1$d de trayectos de la moto %2$s y el lugar donde quedó estacionada. Los trayectos de las otras motos y los recibidos se quedan. Esto no se puede deshacer.</item>
+        <item quantity="other">Borra %1$d trayectos de la moto %2$s y el lugar donde quedó estacionada. Los trayectos de las otras motos y los recibidos se quedan. Esto no se puede deshacer.</item>
     </plurals>
     <plurals name="moto_erase_all_sub">
-        <item quantity="one">%1$d trip in all</item>
-        <item quantity="many">%1$d trips in all</item>
-        <item quantity="other">%1$d trips in all</item>
+        <item quantity="one">%1$d trayecto en total</item>
+        <item quantity="many">%1$d de trayectos en total</item>
+        <item quantity="other">%1$d trayectos en total</item>
     </plurals>
     <plurals name="moto_erase_all_text">
-        <item quantity="one">This removes %1$d trip, of every motorcycle and received, the hidden areas and every “Where I parked” place. There is no way back.</item>
-        <item quantity="many">This removes all %1$d trips, of every motorcycle and received, the hidden areas and every “Where I parked” place. There is no way back.</item>
-        <item quantity="other">This removes all %1$d trips, of every motorcycle and received, the hidden areas and every “Where I parked” place. There is no way back.</item>
+        <item quantity="one">Borra %1$d trayecto, de todas las motos y los recibidos, las zonas ocultas y los puntos de “Dónde estacioné”. Esto no se puede deshacer.</item>
+        <item quantity="many">Borra %1$d de trayectos, de todas las motos y los recibidos, las zonas ocultas y los puntos de “Dónde estacioné”. Esto no se puede deshacer.</item>
+        <item quantity="other">Borra %1$d trayectos, de todas las motos y los recibidos, las zonas ocultas y los puntos de “Dónde estacioné”. Esto no se puede deshacer.</item>
     </plurals>
 </resources>
