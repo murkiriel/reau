@@ -122,19 +122,43 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay">
-            <!-- A GPX file opened ("Open with") or handed over ("Share"), one at a time (TripOpenIntent). The second type is what Android and most apps give a .gpx they do not know (the owner's choice of
-                 31/12/2026), so REau is offered for any file of no known type: what is in it says whether it is a GPX (TripOpening). No wider type here. -->
+            <!-- A GPX file opened ("Open with") or handed over ("Share"), one at a time (TripOpenIntent). Its types are all the names a GPX goes by, and what Android and most apps give a .gpx they do not know
+                 (the owner's choice of 31/12/2026), so REau is offered for any file of no known type: what is in it says whether it is a GPX (TripOpening). Opened, it may also come as XML, which a GPX is (the
+                 owner's choice of the same day: a chat app's GPX did not offer REau), or by way of a browser. No wider type here. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="content" />
                 <data android:mimeType="application/gpx+xml" />
+                <data android:mimeType="application/gpx" />
+                <data android:mimeType="application/x-gpx+xml" />
                 <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="text/xml" />
+            </intent-filter>
+            <!-- With no type at all, by the end of its name. A pattern stops at the first dot it finds, so there is one for each dot more in the name. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:pathPattern=".*\\.gpx" />
+                <data android:pathPattern=".*\\..*\\.gpx" />
+                <data android:pathPattern=".*\\..*\\..*\\.gpx" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.gpx" />
+                <data android:pathPattern=".*\\.GPX" />
+                <data android:pathPattern=".*\\..*\\.GPX" />
+                <data android:pathPattern=".*\\..*\\..*\\.GPX" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.GPX" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/gpx+xml" />
+                <data android:mimeType="application/gpx" />
+                <data android:mimeType="application/x-gpx+xml" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
