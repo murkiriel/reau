@@ -64,9 +64,9 @@ internal class BikePlaces(
         if (kept.of(bike.number) != held) kept.keep(bike.number, held)
     }
 
-    /** Each motorcycle paired here gets its pairing kept, for the ones from before there was where. One that is kept and cannot be read now stays. */
+    /** Each motorcycle paired here gets its pairing kept, for the ones from before there was where. One that is kept and cannot be read now stays; and with what is in use unreadable, none is made of less. */
     fun keepAll() {
-        for (bike in book.all()) if (bike.here && !kept.has(bike.number)) link(bike)?.let { kept.keep(bike.number, it) }
+        for (bike in book.all()) if (!kept.has(bike.number) && !slots.getValue(bike.type).unreadable) link(bike)?.let { kept.keep(bike.number, it) }
     }
 
     /** [bike] is paired here, and there is nothing at all in the place of its panel. */

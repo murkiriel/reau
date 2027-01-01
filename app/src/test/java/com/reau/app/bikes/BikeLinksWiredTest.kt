@@ -1,0 +1,107 @@
+package com.reau.app.bikes
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Where the app's own code asks the pairings of the motorcycles to change, which no JVM test can run: read from the source, comments left out. */
+class BikeLinksWiredTest {
+    private val root = File("src/main/java/com/reau/app")
+
+    private fun code(name: String) =
+        File(root, name).readLines().map { it.trim() }.filterNot { it.startsWith("*") || it.startsWith("/*") || it.startsWith("//") }.joinToString("\n")
+
+    private fun String.between(from: String, to: String) = substringAfter(from).substringBefore(to)
+
+    private fun inOrder(text: String, vararg parts: String) {
+        var at = -1
+        for (part in parts) {
+            val next = text.indexOf(part, at + 1)
+            assertTrue("missing or out of order: $part\n$text", next > at)
+            at = next
+        }
+    }
+
+    @Test
+    fun `a Ligar does what waited after the last projection let go of all, and before any side reads the pairing`() {
+        val service = code("service/ProjectionService.kt")
+        inOrder(
+            service.between("private fun handle(", "private fun awaitEarlierRelease"),
+            "awaitEarlierRelease()", "com.reau.app.bikes.BikeLinks.of(this).ligar(builds) {", "buildSides(card, pod)", "controller.submit(event)", "}",
+        )
+        val sides = service.between("private fun sidesOfKind(", "private fun goForeground")
+        inOrder(
+            sides, "val swaps = com.reau.app.bikes.BikeLinks.changes.value", "if (sides?.takeIf { sidesForSwap == swaps } != null && ", "sides = null", "sides = SidesChoice.factory(", "sidesForSwap = swaps",
+        )
+    }
+
+    @Test
+    fun `who forgets a panel holds the others before the projection stops, and lets them go if it was not forgotten`() {
+        val main = code("MainActivity.kt")
+        inOrder(main.between("onForgetDash = {", "onBack = onBack"), "} else {", ".holdForForget()", "ProjectionService.stop(this)", "forgetDash(app, pairingStore)")
+        inOrder(main.substringAfter("private fun forgetDash("), ".holdForForget()", "val name = pairingStore.ssid", "pairingStore.forget()", "BikeWatch.forgetDash(context, name)")
+        inOrder(
+            code("service/PodForgetAction.kt").substringAfter("fun run("),
+            "pairings.holdForForget()", "ProjectionService.stop(context)", "BikeWatch.forgetPod(app, address, serial)", "} else {", "pairings.forgotten(null)",
+        )
+    }
+
+    @Test
+    fun `the screen's search writes the name it found by way of the pairings, and nobody else writes one behind them`() {
+        assertTrue("{ BikeLinks.of(this).learned(pairing, it) }).learn()" in code("MainActivity.kt"))
+        val writes = Regex("""\b(pairing|pairingStore|store)\.(ssid = |swap\()""")
+        val files = root.walkTopDown().filter { it.extension == "kt" }.associate { it.relativeTo(root).path to code(it.relativeTo(root).path) }
+        assertEquals(
+            "the rider's own typing, the connection, and the pairings",
+            setOf("MainActivity.kt", "service/LiveSides.kt", "bikes/BikeLink.kt", "bikes/BikeTurns.kt"), files.filterValues { writes.containsMatchIn(it) }.keys,
+        )
+    }
+
+    @Test
+    fun `the app's start keeps the pairings once what an update moves was moved, and follows each stop after what the stop left to the main thread`() {
+        val watch = code("bikes/BikeWatch.kt")
+        inOrder(watch.between("fun start(", "fun choose("), "scope.launch { followStops(app) }", "steps.start { migrateBikes(", "step { begin(it) }", "publish(app, book)")
+        val steps = code("bikes/BikeLinkSteps.kt")
+        assertTrue("projection.map { it.phase == Phase.STOPPED && !it.stopping }.distinctUntilChanged()" in steps)
+        assertTrue("if (idle) Handler(Looper.getMainLooper()).post { settleBikes(app) }" in steps)
+        assertTrue("with the switch off a stop does nothing", "due = { BikeLinks.of(app).open }" in steps)
+        assertTrue("if (!due()) return@launch" in watch)
+        assertTrue("one left open ends by itself", "postDelayed({ settleBikes(app) }, BikeAddition.MOST_MS)" in steps)
+    }
+
+    @Test
+    fun `the switch and the panel of the settings reach the pairings`() {
+        val chosen = code("bikes/BikeWatch.kt").between("fun panelChosen(", "fun refresh(")
+        inOrder(
+            chosen, "if (after.severalBikes != before.severalBikes) bikeLinksSwitched(context)", "if (after.tripperPod == before.tripperPod) return",
+            "step { on -> on && adds(type) } != true) it.panelChosen(type)",
+        )
+        assertTrue("step { on -> if (on) turnedOn() else settle(on = false) }" in code("bikes/BikeLinkSteps.kt"))
+    }
+
+    @Test
+    fun `what the phone holds of the panel that was in use goes, and the log says nothing of which motorcycle it is`() {
+        val links = code("bikes/BikeLinks.kt")
+        inOrder(
+            links.substringAfter("private fun swapped("), "swaps.update { it + 1 }", "if (type == PanelType.DASH) DashWifiSuggestions.sync(app) else PodReadings.shared.clearAnswers()",
+            "BikeWatch.refresh(app)",
+        )
+        val said = Regex("""RideDiagnostics\.\w+\((.*)\)""").findAll(links).map { it.groupValues[1] }.toList()
+        assertEquals(1, said.size)
+        assertFalse(Regex("""ssid|address|number|nickname|\.id\b""").containsMatchIn(links.substringAfter("private fun swapped(").substringBefore("runCatching")))
+        for (name in listOf("BikeLink", "BikeLinkStore", "BikePlaces", "BikeSwap", "BikeTurns", "BikeLinkSteps")) assertFalse(name, "RideDiagnostics" in code("bikes/$name.kt") || "Log." in code("bikes/$name.kt"))
+    }
+
+    @Test
+    fun `only the encrypted store keeps the pairings, out of the backup`() {
+        val store = code("bikes/BikeLinkStore.kt")
+        assertTrue("BikeLinkStore(KeystoreBackedPrefs.open(context.applicationContext, FILE))" in store)
+        assertTrue("it is not made to be asked", "if (File(context.dataDir, \"shared_prefs/\$FILE.xml\").exists()) open(context) else null" in store)
+        for (rules in listOf("backup_rules", "data_extraction_rules")) {
+            val said = File("src/main/res/xml/$rules.xml").readText()
+            assertTrue(rules, "<exclude domain=\"sharedpref\" path=\".\" />" in said && "<include" !in said)
+        }
+    }
+}

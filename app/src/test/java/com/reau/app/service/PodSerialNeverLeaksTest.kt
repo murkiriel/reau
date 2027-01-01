@@ -172,10 +172,10 @@ class PodSerialNeverLeaksTest {
         val uses = Regex("""\b(PodFacts|podFacts|PodReadings)\b""")
         val outside = mainFiles().filter { (name, lines) -> lines.any { uses.containsMatchIn(it) } && !name.startsWith("ui/") && !name.startsWith("pod/") && name != "MainActivity.kt" }
         assertEquals(
-            "the screens' route, the sides that hand the readings over, the export's second lock, the forgetting and the book of the motorcycles (encrypted)",
+            "the screens' route, the sides that hand the readings over, the export's second lock, the forgetting, the book of the motorcycles (encrypted) and what lets the answers of the Pod before go",
             setOf(
                 "MainScreens.kt", "service/PodSides.kt", "service/PodSideEvents.kt", "service/PodForgetAction.kt", "util/DiagnosticsExport.kt",
-                "bikes/BikeWatch.kt", "bikes/BikeSteps.kt",
+                "bikes/BikeWatch.kt", "bikes/BikeSteps.kt", "bikes/BikeLinks.kt",
             ),
             outside.map { it.first }.toSet(),
         )

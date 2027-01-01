@@ -25,6 +25,12 @@ internal data class BikeShown(
 /** The motorcycles for the screens, by their numbers: [current] is the one in use in the whole app, [live] the one connected now, [paired] the one that each type of panel is paired with. */
 internal data class BikesShown(
     val all: List<BikeShown> = emptyList(), val current: Int? = null, val live: Int? = null, val paired: Map<PanelType, Int> = emptyMap(),
+    /** Each motorcycle has its own pairing, and the connection goes to the current one (the switch "Parear mais de uma moto"). What follows is false and null without it. */
+    val linked: Boolean = false,
+    /** The panel of the motorcycle being added. */
+    val adding: PanelType? = null,
+    /** The connection goes to the current one only when the projection stops. */
+    val pending: Boolean = false,
 ) {
     override fun toString(): String = "BikesShown"
 

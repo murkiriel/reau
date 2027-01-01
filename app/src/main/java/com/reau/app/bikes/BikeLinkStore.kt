@@ -38,6 +38,18 @@ internal class BikeLinkStore(private val prefs: SharedPreferences) {
 
     fun drop(number: Int): Boolean = !has(number) || prefs.edit().remove("$ONE$number").commit()
 
+    /** The rider forgot the motorcycle [number]: nothing of its pairing stays. */
+    fun forget(number: Int) {
+        drop(number)
+        if (wanted == number) wanted = null
+    }
+
+    /** The motorcycle [from] turned out to be [into]: its pairing is that one's, unless it has its own. False when not all of it went. */
+    fun join(from: Int, into: Int): Boolean {
+        val link = of(from)
+        return (link == null || has(into) || keep(into, link)) && drop(from)
+    }
+
     /** The motorcycle that the rider chose and the connection does not go to yet. */
     var wanted: Int?
         get() = prefs.getInt(WANTED, 0).takeIf { it > 0 }
@@ -69,8 +81,8 @@ internal class BikeLinkStore(private val prefs: SharedPreferences) {
 
         fun open(context: Context): BikeLinkStore = shared.get { BikeLinkStore(KeystoreBackedPrefs.open(context.applicationContext, FILE)) }
 
-        /** Whether the switch was on once and left something to be done; the file is not made to be asked. */
-        fun left(context: Context): Boolean = File(context.dataDir, "shared_prefs/$FILE.xml").exists() && open(context).open
+        /** The one that is there, if the switch ever was on: it is not made to be asked. */
+        fun made(context: Context): BikeLinkStore? = if (File(context.dataDir, "shared_prefs/$FILE.xml").exists()) open(context) else null
 
         /** Test-only: the next [open] makes a new one. */
         internal fun testOnlyForget() = shared.forget()

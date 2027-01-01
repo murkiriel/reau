@@ -7,6 +7,7 @@ import com.reau.app.service.DashLink
 import com.reau.app.service.Phase
 import com.reau.app.service.PodLink
 import com.reau.app.service.Projection
+import com.reau.app.settings.PanelType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -116,5 +117,60 @@ class BikeStepsTest {
         assertEquals(dash, book.current)
         steps.forgetPod(null, "ZQ7K4XW9P")
         assertFalse(book.of(pod)!!.here)
+    }
+
+    /** The shelf of the switch "Parear mais de uma moto": it is told of each step, and may have a motorcycle of its own for a panel. */
+    private inner class Linked(var inUse: Int? = null) : BikeShelf by shelf {
+        override fun choose(number: Int, become: () -> Unit) {
+            said += "choose $number, now ${book.current}"
+            become()
+            said += "now ${book.current}"
+        }
+
+        override fun came(bike: Bike) {
+            said += "came ${bike.number}, now ${book.current}"
+        }
+
+        override fun forgot(number: Int?) {
+            said += "forgot $number, here ${number?.let(book::of)?.here}"
+        }
+
+        override fun paired(type: PanelType): Int? = inUse
+    }
+
+    @Test
+    fun `the pairings are told of a choice as it is made, of a connection once all is done, and of one forgotten once the book has it so`() {
+        val steps = BikeSteps(book, Linked())
+        val one = book.connectedDash(name, 1)!!
+        val two = book.connectedDash("RE_ZZ99_000222", 2)!!
+        steps.choose(one.number)
+        assertEquals(listOf("choose 1, now 2", "now 1", "use 1 false"), said)
+        said.clear()
+        steps.found(two)
+        assertEquals(listOf("use 2 false", "came 2, now 1"), said)
+        said.clear()
+        steps.forgetDash(name)
+        assertEquals(listOf("forget 1", "forgot 1, here false"), said)
+        said.clear()
+        steps.forgetDash("RE_ZZ99_000999")
+        steps.forgetPod(testAddress(), null)
+        assertEquals("nothing known was forgotten, and that is said too", listOf("forget null", "forgot null, here null", "forgot null, here null"), said)
+    }
+
+    @Test
+    fun `a panel chosen in the settings is the motorcycle that it connects to, and without that the one seen last`() {
+        val one = book.connectedDash(name, 1)!!
+        val two = book.connectedDash("RE_ZZ99_000222", 2)!!
+        val pod = book.connectedPod("ZQ7K4XW9P", testAddress(), 3)!!
+        val linked = Linked(inUse = one.number)
+        BikeSteps(book, linked).panelChosen(PanelType.DASH)
+        assertEquals(one.number, book.current)
+        book.current = pod.number
+        linked.inUse = null
+        BikeSteps(book, linked).panelChosen(PanelType.DASH)
+        assertEquals(two.number, book.current)
+        book.current = pod.number
+        steps.panelChosen(PanelType.DASH)
+        assertEquals("with the switch off", two.number, book.current)
     }
 }

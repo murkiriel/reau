@@ -167,7 +167,7 @@ class BikeSwapTest {
     fun `one forgotten takes nothing of the others`() {
         val (one, two) = twoDashes()
         phone.dash.forget()
-        phone.swap.forget(two.number)
+        phone.kept.forget(two.number)
         phone.book.forget(two.number)
         assertFalse(phone.kept.has(two.number))
         phone.swap.settle(on = true)
@@ -276,6 +276,60 @@ class BikeSwapTest {
     }
 
     @Test
+    fun `turned on, the connection goes to the motorcycle chosen while the choice did not reach it`() {
+        val one = phone.rideDash(first, "secret one", listOf(7))
+        val two = phone.rideDash(second)
+        phone.files[3].map.clear()
+        phone.book.current = one.number
+        phone.idle = false
+        phone.swap.turnedOn()
+        assertEquals("not with the projection on", second, phone.dash.ssid)
+        phone.idle = true
+        phone.swap.settle(on = true)
+        assertEquals(first, phone.dash.ssid)
+        assertEquals("the one that was in use is kept", second, phone.kept.of(two.number)?.id)
+        // A name that is of none the book has is the rider's latest word.
+        phone.dash.ssid = third
+        phone.swap.turnedOn()
+        assertEquals(third, phone.dash.ssid)
+        assertNull(phone.swap.inUse(PanelType.DASH))
+    }
+
+    @Test
+    fun `nothing is kept of a book that waits, nor made of less than what is in use`() {
+        val one = phone.rideDash(first, "secret one", listOf(7))
+        phone.files[3].map.clear()
+        phone.book.heedStart(broken = true)
+        phone.swap.begin(on = true)
+        assertTrue(phone.files[3].map.isEmpty())
+        phone.book.heedStart(broken = false)
+        phone.book.migrated = false
+        phone.swap.begin(on = true)
+        assertTrue(phone.files[3].map.isEmpty())
+        phone.book.migrated = true
+        phone.files[1].map["ssid"] = null
+        phone.swap.begin(on = true)
+        assertFalse("its name cannot be read now", phone.kept.has(one.number))
+        phone.files[1].map["ssid"] = first
+        phone.swap.begin(on = false)
+        assertFalse("with the switch off", phone.kept.has(one.number))
+        phone.swap.begin(on = true)
+        assertEquals(BikeLink(first, "secret one", true, listOf(7)), phone.kept.of(one.number))
+    }
+
+    @Test
+    fun `a panel of the other kind, chosen in the settings, gives up the addition`() {
+        twoDashes()
+        assertFalse("nothing is being added", phone.swap.adds(PanelType.DASH))
+        phone.swap.add(PanelType.DASH)
+        assertTrue(phone.swap.adds(PanelType.DASH))
+        assertEquals("", phone.dash.ssid)
+        assertFalse(phone.swap.adds(PanelType.POD))
+        assertEquals(second, phone.dash.ssid)
+        assertNull(phone.swap.adding)
+    }
+
+    @Test
     fun `the two kinds of panel have each its place`() {
         val (one, _) = twoDashes()
         val pod = phone.ridePod(testAddress(), "ZQ7K4XW9P")!!
@@ -374,16 +428,16 @@ class BikeSwapTest {
     @Test
     fun `two that are one have one pairing, the newer one's`() {
         val (one, two) = twoDashes()
-        assertTrue(phone.swap.join(one.number, two.number))
+        assertTrue(phone.kept.join(one.number, two.number))
         assertEquals("its own", second, phone.kept.of(two.number)?.id)
         assertFalse(phone.kept.has(one.number))
         phone.kept.keep(one.number, BikeLink(first))
         phone.kept.drop(two.number)
-        assertTrue(phone.swap.join(one.number, two.number))
+        assertTrue(phone.kept.join(one.number, two.number))
         assertEquals(first, phone.kept.of(two.number)?.id)
         phone.writes.left = 0
         phone.kept.keep(one.number, BikeLink(first))
-        assertFalse("not gone from the disk", phone.swap.join(one.number, two.number))
+        assertFalse("not gone from the disk", phone.kept.join(one.number, two.number))
     }
 
     private companion object {

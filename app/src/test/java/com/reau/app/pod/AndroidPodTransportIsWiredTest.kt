@@ -173,7 +173,7 @@ class AndroidPodTransportIsWiredTest {
         val readers = podSources.filter { (_, text) -> Regex("""\baddress\b""").containsMatchIn(text.lines().filterNot { it.trimStart().startsWith("*") || it.trimStart().startsWith("/*") || it.trimStart().startsWith("//") }.joinToString("\n")) }.keys.sorted()
         assertEquals(listOf("AndroidPodTransport.kt", "PodStore.kt"), readers)
         val usersOfTheStore = File("src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" && "PodStore" in it.readText() }.map { it.name }.sorted().toList()
-        assertEquals("and the pod mode's sides, which keep the pairing, and the rider's Esquecer o Pod, which drops it (the screen only opens the store), and the app's start, which opens it ahead in the pod mode, and the book of the motorcycles, which tells one Pod from another", listOf("AndroidPodTransport.kt", "BikeShelves.kt", "PodFactsFollow.kt", "PodForget.kt", "PodForgetAction.kt", "PodSides.kt", "PodStore.kt", "REauApp.kt"), usersOfTheStore)
+        assertEquals("and the pod mode's sides, which keep the pairing, and the rider's Esquecer o Pod, which drops it (the screen only opens the store), and the app's start, which opens it ahead in the pod mode, and the book of the motorcycles, which tells one Pod from another, and keeps the pairing of each", listOf("AndroidPodTransport.kt", "BikeLink.kt", "BikeLinks.kt", "BikeShelves.kt", "PodFactsFollow.kt", "PodForget.kt", "PodForgetAction.kt", "PodSides.kt", "PodStore.kt", "REauApp.kt"), usersOfTheStore)
     }
 
     @Test

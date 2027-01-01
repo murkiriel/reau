@@ -27,6 +27,20 @@ internal interface BikeShelf {
 
     /** What the motorcycle [number] said goes; null: what was said by none that is known, and no other's. */
     fun forgetReadings(number: Int?)
+
+    // What follows is of the switch "Parear mais de uma moto": with it off each of them does nothing more than what is here.
+
+    /** The rider chose the motorcycle [number]: [become] makes it the current one, and the connection goes to it when it may. */
+    fun choose(number: Int, become: () -> Unit) = become()
+
+    /** [bike] connected, and is the current one. */
+    fun came(bike: Bike) = Unit
+
+    /** The panel of the motorcycle [number] was forgotten; null: of none that is known. */
+    fun forgot(number: Int?) = Unit
+
+    /** The motorcycle whose pairing is in use with the panel [type], when more than one may be kept. */
+    fun paired(type: PanelType): Int? = null
 }
 
 /** What [BikeWatch] does with the book, apart from its thread and from Android. */
@@ -47,17 +61,18 @@ internal class BikeSteps(private val book: BikeBook, private val shelf: BikeShel
         book.joinTwins(bike, shelf::move)
         if (!book.waits && book.all().count { it.type == bike.type } == 1) shelf.adopt(bike)
         if (bike.type == PanelType.DASH) shelf.useReadings(bike.number, connected = false)
+        shelf.came(bike)
     }
 
     fun choose(number: Int) {
         val bike = book.of(number) ?: return
-        book.current = number
+        shelf.choose(number) { book.current = number }
         if (bike.type == PanelType.DASH) shelf.useReadings(number, connected = false)
     }
 
-    /** The rider chose the panel of [type] in the settings: the app is about the motorcycle that it shows ([shownOf]), if there is one of that type. */
+    /** The rider chose the panel of [type] in the settings: the app is about the motorcycle that it connects to, or that it shows ([shownOf]), if there is one of that type. */
     fun panelChosen(type: PanelType) {
-        book.shownOf(type)?.let { choose(it.number) }
+        shelf.paired(type)?.let(::choose) ?: book.shownOf(type)?.let { choose(it.number) }
     }
 
     fun rename(number: Int, nickname: String) {
@@ -69,11 +84,13 @@ internal class BikeSteps(private val book: BikeBook, private val shelf: BikeShel
         val bike = book.dashNamed(name)
         shelf.forgetReadings(bike?.number)
         bike?.let { book.forget(it.number) }
+        shelf.forgot(bike?.number)
     }
 
     /** The rider forgot the Pod that was kept, at [address], which had said [serial]. */
     fun forgetPod(address: String?, serial: String?) {
         val bike = address?.let(book::podAt) ?: book.all().firstOrNull { it.type == PanelType.POD && it.key.name == serial }
         bike?.let { book.forget(it.number) }
+        shelf.forgot(bike?.number)
     }
 }

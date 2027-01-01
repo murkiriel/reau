@@ -15,9 +15,25 @@ internal class SwapWorld(
  * chose takes that place, and only with nothing on. What is to be done is written before it is begun and stays written until it is done ([kept]), so that a process that ends in the middle does it at its next start.
  * It never chooses by itself: a dash's name typed or found by a search stays where it is, and so does the motorcycle chosen with another one near. Not thread safe ([BikeLinks]).
  */
-internal class BikeSwap(private val book: BikeBook, private val kept: BikeLinkStore, private val places: BikePlaces, private val world: SwapWorld) {
+internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, private val places: BikePlaces, private val world: SwapWorld) {
     /** Nothing is on, and the book is whole: what the connection reads may change. */
     private val ready: Boolean get() = world.idle() && !book.waits && book.migrated
+
+    /** The app began: each motorcycle paired here has its pairing kept, and what waited is done. */
+    fun begin(on: Boolean) {
+        if (on && !book.waits && book.migrated) places.keepAll()
+        settle(on)
+    }
+
+    /** The switch was turned on: if what is in use is another motorcycle's than the current one, chosen when the choice did not reach the connection, now it does. */
+    fun turnedOn() {
+        begin(on = true)
+        val current = book.current?.let(book::of) ?: return
+        if (inUse(current.type).let { it != null && it != current.number }) choose(current.number) {}
+    }
+
+    /** The motorcycle whose pairing is in use with the panel [type]; null with none that the book has. */
+    fun inUse(type: PanelType): Int? = places.owner(type)?.number
 
     /** The rider chose the motorcycle [number], and [become] makes it the current one: the connection goes to it now, or when what is on ends. An addition is given up. */
     fun choose(number: Int, become: () -> Unit) {
@@ -81,6 +97,16 @@ internal class BikeSwap(private val book: BikeBook, private val kept: BikeLinkSt
         return begun
     }
 
+    /** The rider chose the panel [type] in the settings: whether a motorcycle with it is being added. One with the other kind of panel is given up. */
+    fun adds(type: PanelType): Boolean {
+        val now = adding
+        if (now != null && now != type) {
+            giveUp()
+            settle(on = true)
+        }
+        return now == type
+    }
+
     /** The addition that goes on is given up: what was in use before comes back at the next [settle]. */
     fun giveUp() {
         kept.adding?.takeUnless { it.givenUp }?.let { kept.add(it.copy(sinceMs = 0)) }
@@ -90,18 +116,6 @@ internal class BikeSwap(private val book: BikeBook, private val kept: BikeLinkSt
     fun came(bike: Bike) {
         if (kept.adding?.type == bike.type) kept.add(null)
         places.keep(bike)
-    }
-
-    /** The rider forgot the motorcycle [number]: its pairing is kept no more. */
-    fun forget(number: Int) {
-        kept.drop(number)
-        if (kept.wanted == number) kept.wanted = null
-    }
-
-    /** The motorcycle [from] turned out to be [into]: its pairing is that one's, unless it has its own. False when not all of it went. */
-    fun join(from: Int, into: Int): Boolean {
-        val link = kept.of(from)
-        return (link == null || kept.has(into) || kept.keep(into, link)) && kept.drop(from)
     }
 
     /** The kind of panel of the motorcycle being added; null with none. */

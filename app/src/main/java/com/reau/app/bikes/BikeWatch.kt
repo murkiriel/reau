@@ -53,6 +53,7 @@ internal object BikeWatch {
                 if (stopped) runCatching { PanelWait.apply(app) }
             }
         }
+        scope.launch { followStops(app) }
         scope.launch {
             if (rides != null) return@launch
             val book = BikeBook.open(app)
@@ -60,6 +61,7 @@ internal object BikeWatch {
             runCatching { book.heedStart(bikesUnreadable(app, book)) }
             val steps = BikeSteps(book, bikeShelf(app))
             steps.start { migrateBikes(app, book, settings) }
+            runCatching { BikeLinks.of(app).step { begin(it) } }
             val all = BikeRides(book, bikeSources(app, steps)).also { rides = it }
             publish(app, book)
             combine(ProjectionService.projection, PodReadings.shared.state, DashReadings.sessions, ::bikeSight)
@@ -71,7 +73,8 @@ internal object BikeWatch {
     }
 
     /**
-     * The rider picks the current motorcycle. The connection is not touched. Its panel's mode is the caller's to change now; [wait] is the one that has to wait for the projection to stop ([PanelWait]).
+     * The rider picks the current motorcycle. The connection is not touched, unless each one has its pairing ([BikeLinks]): then it goes to this one with the projection off. Its panel's mode is the caller's to change now;
+     * [wait] is the one that has to wait for the projection to stop ([PanelWait]).
      */
     fun choose(context: Context, number: Int, wait: PanelType? = null) {
         PanelWait.keep(context.applicationContext, null, wait)
@@ -81,11 +84,13 @@ internal object BikeWatch {
         }
     }
 
-    /** The settings changed: a panel chosen says which motorcycle the app is about ([BikeSteps.panelChosen]). */
+    /** The settings changed: a panel chosen says which motorcycle the app is about ([BikeSteps.panelChosen]), unless it is the one of a motorcycle being added. */
     fun panelChosen(context: Context, before: REauSettings, after: REauSettings) {
+        if (after.severalBikes != before.severalBikes) bikeLinksSwitched(context)
         if (after.tripperPod == before.tripperPod) return
         PanelWait.keep(context.applicationContext, null, null)
-        change(context) { it.panelChosen(PanelChoice.typeOf(after)) }
+        val type = PanelChoice.typeOf(after)
+        change(context) { if (BikeLinks.of(context).step { on -> on && adds(type) } != true) it.panelChosen(type) }
     }
 
     /** The book may have more than was last told (a copy of the trips brought motorcycles): it is read again. */
@@ -96,7 +101,7 @@ internal object BikeWatch {
 
     private fun publish(app: Context, book: BikeBook) {
         runCatching { PanelWait.heed(app, book.current) }
-        runCatching { told.value = book.snapshot(rides?.live, runCatching { pairedBikes(app, book) }.getOrDefault(emptyMap())) }
+        runCatching { told.value = book.snapshot(rides?.live, runCatching { pairedBikes(app, book) }.getOrDefault(emptyMap())).withLinks(app) }
     }
 
     fun rename(context: Context, number: Int, nickname: String) = change(context) { it.rename(number, nickname) }
@@ -107,9 +112,11 @@ internal object BikeWatch {
     /** The rider forgot the Pod that was kept ([BikeSteps.forgetPod]). */
     fun forgetPod(context: Context, address: String?, serial: String?) = change(context) { it.forgetPod(address, serial) }
 
-    private fun change(context: Context, step: (BikeSteps) -> Unit) {
+    /** One [step] with the book, and what follows a change of it. None when it is not [due]: asked on the book's thread too. */
+    fun change(context: Context, due: () -> Boolean = { true }, step: (BikeSteps) -> Unit) {
         val app = context.applicationContext
         scope.launch {
+            if (!due()) return@launch
             val book = BikeBook.open(app)
             runCatching { step(BikeSteps(book, bikeShelf(app))) }
             publish(app, book)

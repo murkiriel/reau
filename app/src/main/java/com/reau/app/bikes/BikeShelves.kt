@@ -31,11 +31,24 @@ internal fun bikeShelf(app: Context): BikeShelf = object : BikeShelf {
         return TripWatch.store(app).adoptParked(bike.number, pod) && read
     }
 
-    override fun move(from: Int, into: Int): Boolean = TripWatch.store(app).joinBikes(from, into) && DashReadingsStore.open(app).join(from, into)
+    override fun move(from: Int, into: Int): Boolean = TripWatch.store(app).joinBikes(from, into) && DashReadingsStore.open(app).join(from, into) &&
+        BikeLinks.of(app).step(evenOff = true) { kept.join(from, into) } != false
 
     override fun useReadings(number: Int?, connected: Boolean) = DashReadings.use(number, connected)
 
     override fun forgetReadings(number: Int?) = DashReadings.clear(number)
+
+    override fun choose(number: Int, become: () -> Unit) {
+        if (BikeLinks.of(app).step { on -> if (on) choose(number, become) else null } == null) become()
+    }
+
+    override fun came(bike: Bike) {
+        BikeLinks.of(app).step { on -> if (on) came(bike) }
+    }
+
+    override fun forgot(number: Int?) = BikeLinks.of(app).forgotten(number)
+
+    override fun paired(type: PanelType): Int? = BikeLinks.of(app).step { on -> if (on) inUse(type) else null }
 }
 
 /** What the connection is told apart by, on this phone. */
