@@ -1,6 +1,7 @@
 package com.reau.app.bikes
 
 import android.content.Context
+import com.reau.app.BuildConfig
 import com.reau.app.dash.DashPairing
 import com.reau.app.dash.DashWifiSuggestions
 import com.reau.app.data.RideDiagnostics
@@ -29,7 +30,8 @@ internal object BikeLinks {
 
     private fun open(app: Context) = BikeTurns(
         BikeTurns.Phone(
-            on = { runCatching { SettingsStore.open(app).load().severalBikesInUse() }.getOrDefault(false) },
+            // A build without the switch does not even read the settings for it.
+            on = { BuildConfig.DEBUG && runCatching { SettingsStore.open(app).load().severalBikesInUse() }.getOrDefault(false) },
             made = { BikeLinkStore.made(app) },
             projection = { ProjectionService.projection.value },
             comesBack = { comesBack(app) },

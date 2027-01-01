@@ -163,11 +163,12 @@ class BikeTurnsTest {
     }
 
     @Test
-    fun `a Ligar whose pairings fail begins all the same`() {
+    fun `a Ligar whose pairings fail begins all the same, and so does a search`() {
         val broken = BikeTurns(BikeTurns.Phone({ true }, { null }, { projection }, { false }) { error("the file cannot be opened") })
         var began = false
         broken.ligar(begins = true) { began = true }
         assertTrue(began)
+        assertEquals(emptySet<String>(), broken.passedOver(PanelType.DASH))
     }
 
     @Test

@@ -93,9 +93,9 @@ internal class BikeTurns(private val phone: Phone) {
         if (!phone.on() || pairing.ssid.isBlank()) pairing.ssid = name
     }
 
-    /** What a search with no name passes over: the motorcycles already paired, while one is being added. Nothing is opened for it after the first time. */
+    /** What a search with no name passes over: the motorcycles already paired, while one is being added. Nothing is opened for it after the first time; when that fails the search goes on without it. */
     fun passedOver(type: PanelType): Set<String> {
-        if (passed == null) step { }
+        if (passed == null) runCatching { step { } }
         return passed?.get(type).orEmpty()
     }
 }
