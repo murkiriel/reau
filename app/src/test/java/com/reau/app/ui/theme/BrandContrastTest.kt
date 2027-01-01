@@ -36,6 +36,14 @@ class BrandContrastTest {
     }
 
     @Test
+    fun `what the bar at the foot says, and the button on it, read in both themes`() {
+        for (scheme in listOf(REauDark, REauLight)) {
+            assertTrue("the words", contrast(scheme.inverseOnSurface, scheme.inverseSurface) >= 4.5)
+            assertTrue("the button: ${contrast(scheme.inversePrimary, scheme.inverseSurface)}", contrast(scheme.inversePrimary, scheme.inverseSurface) >= 4.5)
+        }
+    }
+
+    @Test
     fun `the error colour as text reads on every ground it is written on, in both themes`() {
         // Small text needs 4.5:1. The grounds: the page, a card (Carvão in the dark theme) and a dialog.
         for (ground in listOf(REauDark.background, REauDark.surfaceVariant, REauDark.surfaceContainerHigh)) {

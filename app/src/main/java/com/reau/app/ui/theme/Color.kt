@@ -23,6 +23,8 @@ val StatusInfo = Color(0xFF4A82C3)
 // under the 4.5:1 small text needs. A lighter red on the dark theme and a darker one on the light theme; the status icons keep StatusErro.
 val ErroTextoNoEscuro = Color(0xFFE86A6A)
 val ErroTextoNoClaro = Color(0xFFB3261E)
+// The gold as TEXT on Marfim ("Desfazer" on the bar at the foot, which is light in the dark theme): Ouro reads at 1.7:1 there.
+val OuroTextoNoClaro = Color(0xFF7A5C00)
 // The other states as TEXT in the dark theme (a card's title, "Granted", "Servidor ligado"): the brand's green (4.0:1 on Carvão), orange
 // (4.3:1) and blue (4.2:1) are under the 4.5:1 small text needs. Lighter ones for the letters; the icons and borders keep the brand's,
 // which read at 3:1 or more on every ground. In the light theme the letters are Grafite (the icon carries the colour).
@@ -54,7 +56,7 @@ val REauDark = darkColorScheme(
     surfaceContainer = Carvao, surfaceContainerHigh = Carvao, surfaceContainerHighest = Carvao,
     outline = OuroSuave, outlineVariant = OuroSuaveSobreGrafite22,
     error = ErroTextoNoEscuro, onError = Grafite,
-    inverseSurface = Marfim, inverseOnSurface = Grafite, inversePrimary = Ouro,
+    inverseSurface = Marfim, inverseOnSurface = Grafite, inversePrimary = OuroTextoNoClaro,
 )
 
 val REauLight = lightColorScheme(

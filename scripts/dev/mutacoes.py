@@ -25661,6 +25661,7 @@ MUTATIONS += [
      " || notes.fileOf(id).exists()", "", ["TripPlacesTest"]),
     ("Lugares: as marcas sao lidas de novo na decisao de apagar", MAIN + "trips/TripLeftovers.kt",
      "isKept(id, entry.totals.meters) { places }", "isKept(id, entry.totals.meters)", ["TripPlacesTest"]),
+    ("Motos: o Desfazer da barra some no fundo claro", MAIN + "ui/theme/Color.kt", "inversePrimary = OuroTextoNoClaro", "inversePrimary = Ouro", ["BrandContrastTest"]),
 ]
 
 if __name__ == "__main__":
