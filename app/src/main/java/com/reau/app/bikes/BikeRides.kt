@@ -4,7 +4,13 @@ import com.reau.app.dash.DashName
 import com.reau.app.settings.PanelType
 
 /** What is looked at of the connection, as it publishes it: whether the dash is ready or the Pod linked, and what the Pod said. */
-internal data class BikeSight(val dash: Boolean = false, val pod: Boolean = false, val serial: String? = null, val version: String? = null, val session: Int = 0) {
+internal data class BikeSight(
+    val dash: Boolean = false,
+    val pod: Boolean = false,
+    val serial: String? = null,
+    val version: String? = null,
+    val session: Int = 0,
+) {
     override fun toString(): String = "BikeSight"
 }
 

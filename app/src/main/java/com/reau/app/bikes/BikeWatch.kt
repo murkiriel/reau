@@ -48,16 +48,14 @@ internal object BikeWatch {
             book.floor = { maxOf(TripWatch.store(app).highestBike, DashReadingsStore.open(app).highest()) }
             runCatching { book.heedStart(unreadable(app, book)) }
             val steps = BikeSteps(book, shelf(app))
-            steps.start { migrate(app, book, settings, steps) }
+            steps.start { migrate(app, book, settings) }
             val all = BikeRides(book, sources(app, steps)).also { rides = it }
             combine(ProjectionService.projection, PodReadings.shared.state, DashReadings.sessions, ::bikeSight)
                 .distinctUntilChanged().collect { now -> runCatching { if (all.see(now)) tellTrips(app) } }
         }
     }
 
-    private fun unreadable(app: Context, book: BikeBook): Boolean = book.unreadable || DashPairing.open(app).ssidUnreadable || PodStore.open(app).addressUnreadable
-
-    private fun migrate(app: Context, book: BikeBook, settings: REauSettings, steps: BikeSteps) {
+    private fun migrate(app: Context, book: BikeBook, settings: REauSettings) {
         if (book.migrated) return
         shareOutPlace(app, settings)
         val store = TripWatch.store(app)
@@ -114,3 +112,7 @@ internal object BikeWatch {
         TripWatch.change(app) { true }
     }
 }
+
+/** Whether something that says which motorcycles there are is kept and cannot be read now. */
+private fun unreadable(app: Context, book: BikeBook): Boolean =
+    book.unreadable || DashPairing.open(app).ssidUnreadable || PodStore.open(app).addressUnreadable

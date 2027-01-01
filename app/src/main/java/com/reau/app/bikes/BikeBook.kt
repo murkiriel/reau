@@ -37,7 +37,7 @@ internal class BikeBook(private val prefs: SharedPreferences) {
     fun heedStart(broken: Boolean) {
         val strikes = (1..MOST_STARTS).count { prefs.contains("$STRIKE$it") }
         val edit = prefs.edit()
-        if (!broken) (1..MOST_STARTS).forEach { edit.remove("$STRIKE$it") }
+        if (!broken) for (start in 1..MOST_STARTS) edit.remove("$STRIKE$start")
         if (broken && strikes < MOST_STARTS) edit.putBoolean("$STRIKE${strikes + 1}", true)
         edit.commit()
         waits = broken && strikes < MOST_STARTS

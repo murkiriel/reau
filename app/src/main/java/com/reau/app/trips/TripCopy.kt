@@ -12,7 +12,7 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /** The motorcycles of a copy that is read: its book, and of which each trip that has not come yet is. Their numbers are made this phone's ([BikeReturn]) as each trip is kept. */
-private class TripCopyBikes(private val store: TripStore) {
+private class TripCopyBikes(private val store: TripStore, private val hold: (Int) -> Unit) {
     private var theirs: BikeReturn? = null
     private val waiting = HashMap<Long, Pair<TripLabel, Int>>()
 
@@ -21,10 +21,10 @@ private class TripCopyBikes(private val store: TripStore) {
         if (theirs == null) theirs = store.book?.let { BikeReturn(it, BikeCopy.read(bytes)) }
     }
 
-    /** Keeps the label of the trip [id] until it comes; how much more that takes than before, [each] beside its [bytes]. */
-    fun wait(id: Long, bytes: ByteArray, each: Int): Int {
+    /** Keeps the label of the trip [id] until it comes; [hold] is told how much more that takes than before, [each] beside its [bytes]. */
+    fun wait(id: Long, bytes: ByteArray, each: Int) {
         val cost = bytes.size + each
-        return cost - (waiting.put(id, TripLabel.read(bytes.decodeToString()) to cost)?.second ?: 0)
+        hold(cost - (waiting.put(id, TripLabel.read(bytes.decodeToString()) to cost)?.second ?: 0))
     }
 
     /** The label that waited for the trip [id], and what it took. Its numbers are looked up here, while nobody holds the store. */
@@ -214,7 +214,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         when (extension) {
             NOTE -> got.take(id, note())
             TripPartials.EXTENSION -> got.take(id, note(), came = true)
-            TripBikes.EXTENSION -> got.bike(id, zip.all(MOST_BOOK))
+            TripBikes.EXTENSION -> got.bikes.wait(id, zip.all(MOST_BOOK), EACH)
             TripCuts.EXTENSION -> got.hide(id, TripCut.read(zip.all(TripNote.BYTES_KEPT).decodeToString()))
             TripSeams.EXTENSION -> got.seam = id to zip.all(MOST_SEAM)
             TripOrigins.RECEIVED, TripOrigins.UNTIMED -> got.origin(id, extension)
@@ -259,7 +259,10 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         private val emptied = store.emptied
 
         /** Of which motorcycle each trip of the copy is. */
-        val bikes = TripCopyBikes(store)
+        val bikes = TripCopyBikes(store) {
+            waiting += it
+            if (waiting > mostWaiting) throw TripsTooMuch()
+        }
 
         /** The trips that were here before it. */
         private val here = store.ids().toHashSet()
@@ -337,12 +340,6 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             waiting += EACH
             if (waiting > mostWaiting) throw TripsTooMuch()
             origins[id] = had + mark
-        }
-
-        /** Of which motorcycle a trip that has not come yet is. */
-        fun bike(id: Long, bytes: ByteArray) {
-            waiting += bikes.wait(id, bytes, EACH)
-            if (waiting > mostWaiting) throw TripsTooMuch()
         }
 
         /** What the trip that comes next was made of. Only one waits, so it takes no more room however many the copy has. */

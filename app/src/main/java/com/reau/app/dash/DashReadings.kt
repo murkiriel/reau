@@ -139,31 +139,32 @@ object DashReadings : DashReadingSink {
                 seen = turn
             }
             val kept = target?.load(number).orEmpty()
-            done = synchronized(lock) { (seen == turn).also { if (it) change(number, connected, kept, said) } }
+            done = synchronized(lock) {
+                val still = seen == turn
+                if (still) {
+                    val now = System.currentTimeMillis()
+                    val live = !connected && held == null && engineState.value != DashReport.Engine.OFFLINE
+                    peek = if (live && number != bike) kept else null
+                    if (!live && number != bike) {
+                        if (dirty.isNotEmpty()) save(now)
+                        bike = number
+                        turn++
+                        map.clear()
+                        map.fill(kept)
+                    }
+                    if (connected) {
+                        held?.let { takeIn(map, it) }?.let(said::add)
+                        dirty += held?.keys.orEmpty()
+                        held = null
+                        if (said.isNotEmpty()) firmwareSaid = true
+                    }
+                    publish(now)
+                    if (dirty.isNotEmpty()) save(now)
+                }
+                still
+            }
         }
         said.forEach(say)
-    }
-
-    /** [use] under the lock, with what the storage has of [number] ([kept]). */
-    private fun change(number: Int?, connected: Boolean, kept: Map<String, DashReading>, said: MutableList<String>) {
-        val now = System.currentTimeMillis()
-        val live = !connected && held == null && engineState.value != DashReport.Engine.OFFLINE
-        peek = if (live && number != bike) kept else null
-        if (!live && number != bike) {
-            if (dirty.isNotEmpty()) save(now)
-            bike = number
-            turn++
-            map.clear()
-            map.fill(kept)
-        }
-        if (connected) {
-            held?.let { takeIn(map, it) }?.let(said::add)
-            dirty += held?.keys.orEmpty()
-            held = null
-            if (said.isNotEmpty()) firmwareSaid = true
-        }
-        publish(now)
-        if (dirty.isNotEmpty()) save(now)
     }
 
     /** Forgets all that the motorcycle [only] said, the stored copy too ("Esquecer a moto"); by default, the one in use. */
@@ -245,7 +246,7 @@ object DashReadings : DashReadingSink {
 
     /** The session ended: the screen and the storage get the latest. What is still held, of no motorcycle known, goes to the set with no number. */
     override fun flush() {
-        var firmware: String? = null
+        var ofHeld: String? = null
         synchronized(lock) {
             val now = System.currentTimeMillis()
             engineState.value = DashReport.Engine.OFFLINE
@@ -253,7 +254,7 @@ object DashReadings : DashReadingSink {
             if (left != null) {
                 // Empty, and not null: a straggler of the receive thread is of that session, not of the motorcycle before it.
                 held = HashMap()
-                firmware = left[FIRMWARE_KEY]?.let { FirmwareChange.line(null, it.hex) }
+                ofHeld = left[FIRMWARE_KEY]?.let { FirmwareChange.line(null, it.hex) }
                 val target = store
                 if (bike == null) {
                     takeIn(map, left)
@@ -267,7 +268,7 @@ object DashReadings : DashReadingSink {
             if (dirty.isNotEmpty()) save(now)
             firmwareSaid = false
         }
-        firmware?.let(say)
+        ofHeld?.let(say)
     }
 
     private fun publish(nowMs: Long) {

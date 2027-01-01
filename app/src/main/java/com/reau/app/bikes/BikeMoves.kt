@@ -20,7 +20,8 @@ internal fun BikeBook.connectedPod(serial: String, address: String, nowMs: Long)
         ?: fresh(Bike(0, PanelType.POD))
         ?: return@locked null
     // An address is of one Pod alone. One known by it alone keeps it: it is this same Pod, and [joinTwins] makes them one.
-    all().filter { it.number != known.number && it.key.name.isNotEmpty() && it.key.address == address && address.isNotEmpty() }.forEach { put(it.copy(key = it.key.copy(address = ""))) }
+    val others = all().filter { it.number != known.number && it.key.name.isNotEmpty() && it.key.address == address && address.isNotEmpty() }
+    others.forEach { put(it.copy(key = it.key.copy(address = ""))) }
     val seen = known.copy(key = BikeKey(serial, address), print = null, seenAtMs = nowMs)
     seen.takeIf(::put)?.also { current = it.number }
 }
