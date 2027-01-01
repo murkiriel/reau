@@ -206,7 +206,7 @@ private fun spineWide(): Dp = SPINE * letters()
 
 /** How many places the card shows before the rider asks for all, and how many more come with each frame then. */
 internal const val FIRST_PLACES = 10
-private const val MORE_EACH_FRAME = 20
+private const val MORE_EACH_FRAME = 4
 
 private val SPINE = 28.dp
 private val DOT = 14.dp
