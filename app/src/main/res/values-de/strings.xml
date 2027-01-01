@@ -862,9 +862,9 @@
     <string name="pod_data_group">Tripper Pod</string>
     <string name="pod_data_version">Pod-Version</string>
     <string name="pod_data_serial">Seriennummer</string>
-    <string name="pod_data_serial_info">Was der Pod gesagt hat. Es wird nur hier gezeigt: Es kommt nie ins Protokoll, in die geteilten Aufzeichnungen oder anderswohin.</string>
+    <string name="pod_data_serial_info">Was der Pod gesagt hat, verschlüsselt auf diesem Handy gespeichert, damit REau weiß, welches Motorrad es ist. Es kommt nie ins Protokoll, in die geteilten Aufzeichnungen oder in die Android-Sicherung. Die Kopie der Fahrten enthält nur einen daraus berechneten Code.</string>
     <string name="pod_data_forget_title">Diesen Pod vergessen</string>
-    <string name="pod_data_forget_sub">Die nächste Verbindung koppelt erneut, mit einer neuen PIN. Die Kopplung des Dashboards bleibt.</string>
+    <string name="pod_data_forget_sub">Die nächste Verbindung koppelt erneut, mit einer neuen PIN. Die Kopplung des Dashboards bleibt. Das Motorrad bleibt mit seinen Fahrten in der Liste.</string>
     <string name="pod_data_forget_action">Pod vergessen</string>
     <string name="forget_pod_title">Pod vergessen?</string>
     <string name="forget_pod_text">REau vergisst diesen Pod und fragt beim nächsten Mal wieder nach einer PIN. Die Projektion wird zuerst ausgeschaltet. Die Kopplung des Dashboards bleibt.</string>

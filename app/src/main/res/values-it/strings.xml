@@ -867,9 +867,9 @@
     <string name="pod_data_group">Tripper Pod</string>
     <string name="pod_data_version">Versione del Pod</string>
     <string name="pod_data_serial">Numero di serie</string>
-    <string name="pod_data_serial_info">Ciò che ha detto il Pod. Si vede solo qui: non va mai nel registro, nei registri condivisi né altrove.</string>
+    <string name="pod_data_serial_info">Ciò che ha detto il Pod, conservato cifrato su questo telefono perché REau sappia quale moto è. Non va mai nel registro, nei registri condivisi né nel backup di Android. La copia dei tragitti porta solo un codice ricavato da esso.</string>
     <string name="pod_data_forget_title">Dimentica questo Pod</string>
-    <string name="pod_data_forget_sub">La prossima connessione si abbina di nuovo, con un nuovo PIN. L\'abbinamento del cruscotto resta.</string>
+    <string name="pod_data_forget_sub">La prossima connessione si abbina di nuovo, con un nuovo PIN. L\'abbinamento del cruscotto resta. La moto resta nell\'elenco, con i suoi tragitti.</string>
     <string name="pod_data_forget_action">Dimentica il Pod</string>
     <string name="forget_pod_title">Dimenticare il Pod?</string>
     <string name="forget_pod_text">REau dimentica questo Pod e chiede di nuovo il PIN la prossima volta. Prima la proiezione viene disattivata. L\'abbinamento del cruscotto resta.</string>

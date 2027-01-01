@@ -842,9 +842,9 @@
     <string name="pod_data_group">Tripper Pod</string>
     <string name="pod_data_version">เวอร์ชันของ Pod</string>
     <string name="pod_data_serial">หมายเลขซีเรียล</string>
-    <string name="pod_data_serial_info">สิ่งที่ Pod แจ้งมา แสดงเฉพาะที่นี่: จะไม่ถูกส่งไปที่บันทึก ไปที่ข้อมูลที่แชร์ หรือที่ไหนอีกเลย</string>
+    <string name="pod_data_serial_info">สิ่งที่ Pod แจ้งมา เก็บแบบเข้ารหัสไว้ในโทรศัพท์นี้เพื่อให้ REau รู้ว่าเป็นมอเตอร์ไซค์คันไหน จะไม่ไปอยู่ในบันทึก ข้อมูลที่แชร์ หรือข้อมูลสำรองของ Android เลย สำเนาการเดินทางมีเพียงรหัสที่คำนวณจากหมายเลขนี้</string>
     <string name="pod_data_forget_title">ลืม Pod นี้</string>
-    <string name="pod_data_forget_sub">การเชื่อมต่อครั้งถัดไปจะจับคู่ใหม่ด้วย PIN ใหม่ การจับคู่ของหน้าปัดยังอยู่</string>
+    <string name="pod_data_forget_sub">การเชื่อมต่อครั้งถัดไปจะจับคู่ใหม่ด้วย PIN ใหม่ การจับคู่ของหน้าปัดยังอยู่ มอเตอร์ไซค์ยังอยู่ในรายการพร้อมการเดินทาง</string>
     <string name="pod_data_forget_action">ลืม Pod</string>
     <string name="forget_pod_title">ลืม Pod?</string>
     <string name="forget_pod_text">REau จะลืม Pod นี้และขอ PIN อีกครั้งในครั้งถัดไป การฉายภาพจะถูกปิดก่อน การจับคู่ของหน้าปัดยังอยู่</string>

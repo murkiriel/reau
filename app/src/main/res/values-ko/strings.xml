@@ -857,9 +857,9 @@
     <string name="pod_data_group">Tripper Pod</string>
     <string name="pod_data_version">Pod 버전</string>
     <string name="pod_data_serial">일련번호</string>
-    <string name="pod_data_serial_info">Pod이 알려 준 값입니다. 여기에만 표시되며, 로그나 공유한 기록, 그 밖의 어디로도 가지 않습니다.</string>
+    <string name="pod_data_serial_info">Pod이 알려 준 값으로, REau가 어느 오토바이인지 알 수 있도록 이 휴대전화에 암호화하여 보관합니다. 로그나 공유한 기록, Android 백업에는 절대 들어가지 않습니다. 주행 기록 사본에는 이 값으로 계산한 코드만 들어갑니다.</string>
     <string name="pod_data_forget_title">이 Pod 삭제</string>
-    <string name="pod_data_forget_sub">다음 연결 때 새 PIN으로 다시 페어링합니다. 계기판의 페어링은 유지됩니다.</string>
+    <string name="pod_data_forget_sub">다음 연결 때 새 PIN으로 다시 페어링합니다. 계기판의 페어링은 유지됩니다. 오토바이는 주행 기록과 함께 목록에 남습니다.</string>
     <string name="pod_data_forget_action">Pod 삭제</string>
     <string name="forget_pod_title">Pod을 삭제할까요?</string>
     <string name="forget_pod_text">REau가 이 Pod을 지우고 다음에 PIN을 다시 요청합니다. 프로젝션이 먼저 꺼집니다. 계기판의 페어링은 유지됩니다.</string>

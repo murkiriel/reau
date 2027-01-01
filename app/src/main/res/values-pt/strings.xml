@@ -883,9 +883,9 @@
     <string name="pod_data_group">Tripper Pod</string>
     <string name="pod_data_version">Versão do Pod</string>
     <string name="pod_data_serial">Número de série</string>
-    <string name="pod_data_serial_info">O que o Pod disse. Aparece só aqui: nunca vai ao registro, aos registros compartilhados nem a qualquer outro lugar.</string>
+    <string name="pod_data_serial_info">O que o Pod disse, guardado cifrado neste celular para o REau saber qual é a moto. Nunca vai ao registro, aos registros compartilhados nem ao backup do Android. A cópia dos trajetos leva só um código tirado dele.</string>
     <string name="pod_data_forget_title">Esquecer este Pod</string>
-    <string name="pod_data_forget_sub">Na próxima conexão ele pareia de novo, com um PIN novo. O pareamento do painel continua.</string>
+    <string name="pod_data_forget_sub">Na próxima conexão ele pareia de novo, com um PIN novo. O pareamento do painel continua. A moto continua na lista, com os trajetos.</string>
     <string name="pod_data_forget_action">Esquecer o Pod</string>
     <string name="forget_pod_title">Esquecer o Pod?</string>
     <string name="forget_pod_text">O REau esquece este Pod e pede o PIN de novo na próxima vez. A projeção é desligada antes. O pareamento do painel continua.</string>

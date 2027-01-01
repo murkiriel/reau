@@ -857,9 +857,9 @@
     <string name="pod_data_group">Tripper Pod</string>
     <string name="pod_data_version">Versi Pod</string>
     <string name="pod_data_serial">Nomor seri</string>
-    <string name="pod_data_serial_info">Apa yang dikatakan Pod. Hanya ditampilkan di sini: tidak pernah masuk ke log, catatan yang dibagikan, atau tempat lain.</string>
+    <string name="pod_data_serial_info">Apa yang dikatakan Pod, disimpan terenkripsi di ponsel ini agar REau tahu motor yang mana. Tidak pernah masuk ke log, catatan yang dibagikan, atau cadangan Android. Salinan perjalanan hanya memuat kode yang dihitung darinya.</string>
     <string name="pod_data_forget_title">Lupakan Pod ini</string>
-    <string name="pod_data_forget_sub">Sambungan berikutnya berpasangan lagi, dengan PIN baru. Pasangan dasbor tetap.</string>
+    <string name="pod_data_forget_sub">Sambungan berikutnya berpasangan lagi, dengan PIN baru. Pasangan dasbor tetap. Motor tetap ada di daftar, beserta perjalanannya.</string>
     <string name="pod_data_forget_action">Lupakan Pod</string>
     <string name="forget_pod_title">Lupakan Pod?</string>
     <string name="forget_pod_text">REau melupakan Pod ini dan meminta PIN lagi lain kali. Proyeksi dinonaktifkan lebih dulu. Pasangan dasbor tetap.</string>
