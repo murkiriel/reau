@@ -52,9 +52,12 @@ internal class TripParked(val atMs: Long, val offsetMin: Int, private val latE7:
     }
 }
 
-/** The one small file of [TripParked], in [dir], beside the trips: out of the backup and of the copy of the trips. Nothing that goes wrong with it is said, since it has the place. */
-internal class TripParkedFile(private val dir: File) {
-    private val file = File(dir, NAME)
+/**
+ * One small file of [TripParked], [name], in [dir], beside the trips: out of the backup and of the copy of the trips. There is one for the motorcycle with the Dash and one for the one with the Pod, and neither ever
+ * touches the other ([parkedOf]). Nothing that goes wrong with it is said, since it has the place.
+ */
+internal class TripParkedFile(private val dir: File, private val name: String = DASH) {
+    private val file = File(dir, name)
 
     @Synchronized
     fun read(): TripParked? = runCatching { file.takeIf { it.length() in 1..MOST_BYTES }?.readText() }.getOrNull()?.let(TripParked::read)
@@ -74,16 +77,40 @@ internal class TripParkedFile(private val dir: File) {
 
     /** True when there is none any more, nor anything half written of one. */
     @Synchronized
-    fun forget(): Boolean = listOf(file, File(dir, "$NAME.new")).map { it.vanish() }.all { it }
+    fun forget(): Boolean = listOf(file, File(dir, "$name.new")).map { it.vanish() }.all { it }
 
-    private companion object {
-        const val NAME = "parked.spot"
-        const val MOST_BYTES = 100L
+    /** Hands what this file has to [other], in one step, so that the app ended in the middle leaves it in one of the two; one that [other] has already stays. False when it could not be done. */
+    @Synchronized
+    fun moveTo(other: TripParkedFile): Boolean = !file.exists() || other.file.exists() || file.renameTo(other.file)
+
+    companion object {
+        /** The Dash's keeps the name that the only file had. */
+        const val DASH = "parked.spot"
+        const val POD = "parked-pod.spot"
+        private const val MOST_BYTES = 100L
     }
 }
 
+/** Where the motorcycle with the Pod ([pod]), or the one with the Dash, was left. */
+internal fun TripStore.parkedOf(pod: Boolean): TripParkedFile = if (pod) parkedPod else parked
+
+/** Whether either motorcycle has a place kept. */
+internal fun TripStore.anyParked(): Boolean = parked.read() != null || parkedPod.read() != null
+
+/** True when neither has one any more. */
+internal fun TripStore.forgetParked(): Boolean = listOf(parked, parkedPod).map { it.forget() }.all { it }
+
 /**
- * The rider erases the trip [id], or all of them (null): what [TripParked] has goes with the trip it is of, which is the last one that had begun by then and had not been over for long, whatever was cut or
+ * Before each panel had its own place there was one, and nothing says of which: once, it goes to the panel that is chosen then ([pod]). [done] says that this was seen to, and [mark] keeps that it was. Ended in the
+ * middle, it is done again with nothing lost and nothing twice ([TripParkedFile.moveTo]).
+ */
+internal fun TripStore.shareOutParked(pod: Boolean, done: Boolean, mark: () -> Unit) {
+    if (done || pod && !parked.moveTo(parkedPod)) return
+    mark()
+}
+
+/**
+ * The rider erases the trip [id], or all of them (null): what [TripParked] has, of either panel, goes with the trip it is of, which is the last one that had begun by then and had not been over for long, whatever was cut or
  * joined since. With no trip left it goes too. A point marked by hand is of no trip: it goes only when all of them are erased. It is not for what REau takes away by itself ([TripStore.erase]).
  */
 internal fun TripStore.eraseAsked(id: Long?): Boolean {
@@ -91,9 +118,11 @@ internal fun TripStore.eraseAsked(id: Long?): Boolean {
     // One that is not erased now keeps its place ([TripJournal.holdsBack]).
     if (synchronized(this) { journal.holdsBack(id) }) return false
     // The place goes first: REau ended in the middle leaves the trip, to be erased again, and not a place with no trip.
-    val forgotten = parked.read()?.takeIf { !it.byHand }?.let { tripAt(it.atMs) } != id || parked.forget()
+    val spots = listOf(parked, parkedPod)
+    val forgotten = spots.map { spot -> spot.read()?.takeIf { !it.byHand }?.let { tripAt(it.atMs) } != id || spot.forget() }.all { it }
     val gone = erase(id)
-    return (ids().isNotEmpty() || parked.read()?.byHand == true || parked.forget()) && gone && forgotten
+    val none = ids().isEmpty()
+    return spots.map { !none || it.read()?.byHand == true || it.forget() }.all { it } && gone && forgotten
 }
 
 private fun TripStore.tripAt(atMs: Long): Long? {

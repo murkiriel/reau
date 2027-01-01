@@ -357,7 +357,7 @@ class TripsScreenIsWiredTest {
         assertTrue("with trips or a place kept, and not while a copy is at work", "get() = (trips > 0 || hasSpot) && busy == null" in page && "ui.canErase, TripErasing.ALL.tag, { asking = true }" in page)
         assertTrue("with only the place kept the row does not say that there is nothing to erase", "val some = ui.trips > 0 || ui.hasSpot\n" in page)
         assertTrue("and only at the question's button", "EraseDialog(TripErasing.ALL, onCancel = { asking = false }) {\n            asking = false\n            onErase()\n" in page)
-        assertTrue("val hasSpot by produceState(false, status.changes) { value = withContext(Dispatchers.IO) { store.parked.read() != null } }" in screen)
+        assertTrue("val hasSpot by produceState(false, status.changes) { value = withContext(Dispatchers.IO) { store.anyParked() } }" in screen)
         assertTrue("TripEraseRow(TripErasing.ONE, onErase = actions.onErase)" in source("ui/TripPage.kt"))
         val asks = source("ui/TripErasing.kt")
         assertTrue("a tap on the row does no more than ask", "danger = true, enabled = enabled) { asking = true }\n" in asks)
@@ -415,8 +415,8 @@ class TripsScreenIsWiredTest {
     fun `the main screen has the card of where the bike was left over the shortcuts' name, with the trips recorded, read off the main thread`() {
         assertTrue("ShortcutsHead(state, extras, snackbar)\n" in source("ui/MainScreen.kt"))
         val card = source("ui/TripHomeCard.kt")
-        assertTrue("only with the trips and its own switch on", "if (state.parkedOn) TripHomeCard(state, extras, snackbar)\n    GroupLabel(" in card)
-        assertTrue("value = withContext(Dispatchers.IO) { ParkedRead(store.parked.read()) }" in card)
+        assertTrue("only with the trips and its own switch on", "if (state.parkedOn) key(pod) { TripHomeCard(state, extras, snackbar, pod) }\n    GroupLabel(" in card)
+        assertTrue("value = withContext(Dispatchers.IO) { ParkedRead(store.parkedOf(pod).read()) }" in card)
         assertTrue("useLocation = settings.useLocation," in source("MainActivity.kt"))
         assertFalse("nothing of it is written anywhere", "RideDiagnostics" in card)
     }
@@ -444,7 +444,7 @@ class TripsScreenIsWiredTest {
         assertTrue("if (wait.looking && !extras.screenCovered) {\n        LifecycleResumeEffect(Unit) {" in card)
         assertTrue("                if (wait.screenGone()) job?.cancel()\n" in card)
         assertTrue("if (wait.take()) say(ParkedUpdate.STOPPED)\n" in card)
-        assertTrue("TripWatch.change(context) { it.parked.keep(TripParked.of(fix, atMs, AndroidTripPhone.offsetOf(atMs), byHand = true)) }" in card)
+        assertTrue("TripWatch.change(context) { it.parkedOf(pod).keep(TripParked.of(fix, atMs, AndroidTripPhone.offsetOf(atMs), byHand = true)) }" in card)
     }
 
     @Test
@@ -457,7 +457,7 @@ class TripsScreenIsWiredTest {
     fun `the place where the bike was left is not on the page of the trips, and goes with the switch and with erasing`() {
         assertEquals(emptyList<String>(), listOf("ui/TripsPage.kt", "ui/TripsScreen.kt").flatMap { lines(it, "TripParked") + lines(it, "rememberTripMaps") })
         assertTrue("if (!showOnMap(context, parked)) scope.launch { snackbar.showSnackbar(none) }" in source("ui/TripMaps.kt"))
-        assertEquals("the switch turned off, with nothing being recorded", listOf("if (was && !now.keepsParked) scope.launch { change(app) { it.parked.forget() } }"), lines("trips/TripWatch.kt", "parked"))
+        assertEquals("the switch turned off, with nothing being recorded", listOf("if (was && !now.keepsParked) scope.launch { change(app) { it.forgetParked() } }"), lines("trips/TripWatch.kt", "forgetParked"))
         assertTrue("val gone = store.eraseAsked(id)" in source("trips/TripWatch.kt"))
     }
 }

@@ -99,6 +99,9 @@ internal class TripRecorder(
     /** "Onde estacionei" was off at the last look: no place is kept, and the one there was is gone. */
     private var spotOff = false
 
+    /** The session is the Pod's: the place that is written and taken away is that panel's alone. Kept from while it runs, since at Desligar the projection says nothing of it any more. */
+    private var pod = false
+
     /**
      * When the bike was last seen covering ground ([TripGround]), on the phone's clock ([TripClock.sinceStartMs]); null while it was not, since Ligar. What moves is the bike for as long as its way is written ([TripBoundary]),
      * and always with the Pod on its clock, when there is no telling. Read from other threads.
@@ -216,6 +219,7 @@ internal class TripRecorder(
         runCatching {
             val facts = phone.facts()
             val now = phone.sinceStartMs()
+            if (facts.running) pod = facts.podMode
             if (linked && !facts.linked) linkLostMs = now
             if (podOnClock && !facts.podOnClock) clockLostMs = now
             val came = facts.linked || facts.podOnClock && !podOnClock
@@ -249,7 +253,7 @@ internal class TripRecorder(
         val fix = spot ?: return
         val atMs = fix.atMs + (writer.zeroMs ?: (phone.wallMs() - phone.sinceStartMs()))
         // What the rider marked by hand since this reading stays: the next good reading with the panel is newer than both.
-        val kept = store.parked.keepSeen(TripParked.of(fix, atMs, phone.offsetMin(atMs)))
+        val kept = store.parkedOf(pod).keepSeen(TripParked.of(fix, atMs, phone.offsetMin(atMs)))
         if (kept != true) {
             // Held off, it is not tried again; not written, it is.
             if (kept == null) spot = null
@@ -263,9 +267,10 @@ internal class TripRecorder(
     /** Takes away where the bike is; what the rider marked by hand stays unless [byHandToo], since it is not the recorder's to say that it is stale. */
     private fun dropSpot(byHandToo: Boolean = true) {
         spot = null
-        val there = store.parked.read() ?: return
+        val file = store.parkedOf(pod)
+        val there = file.read() ?: return
         if (there.byHand && !byHandToo) return
-        store.parked.forget()
+        file.forget()
         status.update { it.copy(changes = it.changes + 1) }
     }
 

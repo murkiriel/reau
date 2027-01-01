@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -22,6 +23,7 @@ import com.reau.app.trips.AndroidTripPhone
 import com.reau.app.trips.TripFacts
 import com.reau.app.trips.TripParked
 import com.reau.app.trips.TripWatch
+import com.reau.app.trips.parkedOf
 import com.reau.app.ui.components.GroupLabel
 import com.reau.app.ui.season.rememberToday
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +34,9 @@ import kotlinx.coroutines.withContext
 /** Over the shortcuts: where the bike was left, with the trips being recorded and its own switch on, and their name. */
 @Composable
 internal fun ShortcutsHead(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState) {
-    if (state.parkedOn) TripHomeCard(state, extras, snackbar)
+    // Each panel's motorcycle has its own place: another choice is another card, with nothing of the one before.
+    val pod = PodLook.podSide(state.projection, state.podInUse)
+    if (state.parkedOn) key(pod) { TripHomeCard(state, extras, snackbar, pod) }
     GroupLabel(null, stringResource(R.string.shortcuts_label))
 }
 
@@ -41,17 +45,19 @@ internal fun ShortcutsHead(state: MainUiState, extras: MainExtras, snackbar: Sna
  * rider, and with the dash and the Pod not connected; the card never asks Android for a permission by itself.
  */
 @Composable
-private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState) {
+private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState, pod: Boolean) {
     val context = LocalContext.current
     val status by TripWatch.status.collectAsStateWithLifecycle()
     val store = remember { TripWatch.store(context) }
     val linked = TripFacts().with(state.projection).linked
     var asking by rememberSaveable { mutableStateOf(false) }
     // Also at the question: with the panel there the recorder writes without telling the screens.
-    val read by produceState<ParkedRead?>(null, status.changes, linked, asking) { value = withContext(Dispatchers.IO) { ParkedRead(store.parked.read()) } }
+    val read by produceState<ParkedRead?>(null, status.changes, linked, asking) {
+        value = withContext(Dispatchers.IO) { ParkedRead(store.parkedOf(pod).read()) }
+    }
     val watched = !extras.screenCovered && !linked && state.useLocation && read?.point != null
     val watch = rememberParkedWatch(watched)
-    val update = rememberParkedUpdate(state.useLocation, extras, snackbar)
+    val update = rememberParkedUpdate(pod, state.useLocation, extras, snackbar)
     // Of one point: another one starts anew.
     val nearness = remember(read?.point?.atMs) { ParkedNear() }
     val card = nearness.next { wasNear ->
@@ -60,7 +66,7 @@ private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: Snack
         val sight = if (watched) ParkedSight(watch.fix, watch.nowMs, watch.says, wasNear, seeking) else ParkedSight()
         TripParkedLook.card(read, update.looking, linked, status, sight)
     }
-    val numbers = rememberTripNumbers(state.podDistanceUnit, PodLook.podSide(state.projection, state.podInUse))
+    val numbers = rememberTripNumbers(state.podDistanceUnit, pod)
     val today = rememberToday().toEpochDay()
     val maps = rememberTripMaps(snackbar)
     // The screen stays on for the wait, which is half a minute at most, so that the phone's own timeout does not end it.
@@ -106,7 +112,7 @@ private class ParkedUpdating(val looking: Boolean, val ask: () -> Unit)
 
 /** Keeps the place of now as where the bike is, and says in the [snackbar] how it went. The screen going away ends the wait with nothing written, which is said at the return. */
 @Composable
-private fun rememberParkedUpdate(useLocation: Boolean, extras: MainExtras, snackbar: SnackbarHostState): ParkedUpdating {
+private fun rememberParkedUpdate(pod: Boolean, useLocation: Boolean, extras: MainExtras, snackbar: SnackbarHostState): ParkedUpdating {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val wait = rememberSaveable(saver = ParkedWaitSaver) { ParkedWait() }
@@ -122,7 +128,7 @@ private fun rememberParkedUpdate(useLocation: Boolean, extras: MainExtras, snack
                 scope.launch {
                     val how = wait.run({ TripParkedSense.freshFix(context) }) { fix ->
                         val atMs = System.currentTimeMillis()
-                        TripWatch.change(context) { it.parked.keep(TripParked.of(fix, atMs, AndroidTripPhone.offsetOf(atMs), byHand = true)) }
+                        TripWatch.change(context) { it.parkedOf(pod).keep(TripParked.of(fix, atMs, AndroidTripPhone.offsetOf(atMs), byHand = true)) }
                     }
                     say(how)
                 }

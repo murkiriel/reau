@@ -94,8 +94,9 @@ internal class TripStore(
     /** A change that the end of the app left half done is finished before anything is read. */
     @Volatile private var resumed = false
 
-    /** Where the bike was left. */
+    /** Where the bike with the Dash was left, and the one with the Pod ([parkedOf]). */
     val parked = TripParkedFile(dir)
+    val parkedPod = TripParkedFile(dir, TripParkedFile.POD)
 
     /** The trips, the newest first; the ones too short to be kept are left out. With years of them only the new and the changed files are opened again. */
     @Synchronized
@@ -184,7 +185,7 @@ internal class TripStore(
     @Synchronized
     fun eraseAll(): Boolean {
         emptied++
-        val forgotten = parked.forget()
+        val forgotten = forgetParked()
         val apart = journal.erase() && seams.eraseAll()
         return apart &&
             (ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll() + partials.eraseAll() + origins.eraseAll()).all { it } && forgotten

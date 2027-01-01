@@ -25242,5 +25242,29 @@ MUTATIONS += [
     ("revisão do cartão: a agulha parada some no fundo", _RVD, "private const val DULL = 0.6f", "private const val DULL = 0f", _RV),
 ]
 
+# 31/12/2026: "Onde estacionei" com um lugar para a moto do Dash e outro para a do Pod.
+_PP = ["TripParkedPanelsTest"]
+_PPF = MAIN + "trips/TripParked.kt"
+_PPR = MAIN + "trips/TripRecorder.kt"
+MUTATIONS += [
+    ("Onde estacionei: os dois painéis no mesmo arquivo", _PPF, 'const val POD = "parked-pod.spot"', 'const val POD = "parked.spot"', _PP),
+    ("Onde estacionei: o gravador escreve sempre o do Dash", _PPR, "val kept = store.parkedOf(pod).keepSeen(", "val kept = store.parked.keepSeen(", _PP),
+    ("Onde estacionei: o gravador derruba o do Dash", _PPR, "val file = store.parkedOf(pod)\n", "val file = store.parked\n", _PP),
+    ("Onde estacionei: o painel da sessão se perde ao Desligar", _PPR, "if (facts.running) pod = facts.podMode", "pod = facts.podMode", _PP),
+    ("Onde estacionei: a sessão não diz o painel", MAIN + "trips/TripGpsRule.kt", "        podMode = state.podMode,\n", "", _PP),
+    ("Onde estacionei: apagar tudo deixa um painel", _PPF, "fun TripStore.forgetParked(): Boolean = listOf(parked, parkedPod)", "fun TripStore.forgetParked(): Boolean = listOf(parked)", _PP),
+    ("Onde estacionei: apagar um trajeto só olha o Dash", _PPF, "val spots = listOf(parked, parkedPod)", "val spots = listOf(parked)", _PP),
+    ("Onde estacionei: apagar um trajeto leva o ponto de outro", _PPF, "?.let { tripAt(it.atMs) } != id || spot.forget()", "?.let { tripAt(it.atMs) } == null && spot.forget()", _PP),
+    ("Onde estacionei: o ponto antigo não vai para o Pod", _PPF, "if (done || pod && !parked.moveTo(parkedPod)) return", "if (done) return", _PP),
+    ("Onde estacionei: o ponto antigo vai de novo a cada abertura", _PPF, "if (done || pod && !parked.moveTo(parkedPod)) return", "if (pod && !parked.moveTo(parkedPod)) return", _PP),
+    ("Onde estacionei: a passagem interrompida escreve por cima", _PPF, "!file.exists() || other.file.exists() || file.renameTo(other.file)", "!file.exists() || file.renameTo(other.file)", _PP),
+    ("Onde estacionei: a passagem não fica marcada", _PPF, "    mark()\n}", "}", _PP),
+    ("Onde estacionei: a passagem não é feita ao abrir", MAIN + "trips/TripWatch.kt", "        if (runs == null) shareOutPlace(app, now)\n", "", _PP),
+    ("Onde estacionei: a marca da passagem não fica", MAIN + "settings/ParkedShareBook.kt", "putBoolean(DONE, true)", "putBoolean(DONE, false)", _PP),
+    ("Onde estacionei: o cartão lê sempre o do Dash", MAIN + "ui/TripHomeCard.kt", "ParkedRead(store.parkedOf(pod).read())", "ParkedRead(store.parked.read())", _PP),
+    ("Onde estacionei: o Atualizar grava sempre no Dash", MAIN + "ui/TripHomeCard.kt", "it.parkedOf(pod).keep(", "it.parked.keep(", _PP),
+    ("Onde estacionei: trocar o painel não troca o cartão", MAIN + "ui/TripHomeCard.kt", "key(pod) { TripHomeCard(state, extras, snackbar, pod) }", "TripHomeCard(state, extras, snackbar, pod)", _PP),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

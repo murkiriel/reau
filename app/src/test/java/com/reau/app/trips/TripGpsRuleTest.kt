@@ -92,8 +92,8 @@ class TripGpsRuleTest {
         assertFalse("with the Pod the server changes nothing", of(Projection(Phase.RUNNING, networkServer = true, podMode = true)).serverOnly)
         assertFalse("nor with the wallpaper", of(dash.copy(networkServer = true, card = true)).serverOnly)
         val pod = Projection(Phase.RUNNING, podMode = true, pod = PodLink.READY)
-        assertEquals(base.copy(running = true, linked = true), of(pod))
-        assertEquals(base.copy(running = true, podOnClock = true), of(pod.copy(podLostAtMs = 5)))
+        assertEquals(base.copy(running = true, linked = true, podMode = true), of(pod))
+        assertEquals(base.copy(running = true, podOnClock = true, podMode = true), of(pod.copy(podLostAtMs = 5)))
         assertFalse("a dash left from before is no Pod", of(pod.copy(pod = PodLink.DROPPED, podLostAtMs = 5, dash = DashLink.READY)).linked)
     }
 }
