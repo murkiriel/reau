@@ -85,7 +85,9 @@ internal fun BoxScope.PodKeyboardHint(edge: PodOrientation.BarEdge, thickness: D
             PodOrientation.BarEdge.LEFT -> Modifier.align(Alignment.TopCenter).padding(start = room, top = pads.top + GAP)
             PodOrientation.BarEdge.RIGHT -> Modifier.align(Alignment.TopCenter).padding(end = room, top = pads.top + GAP)
         }
-        val card = place.widthIn(max = 320.dp).clip(RoundedCornerShape(14.dp)).background(Grafite.copy(alpha = 0.94f))
+        // The margin at each side comes before the width's limit: on a narrow phone (360 dp) the card does not touch the screen's edges;
+        // on a wide one the limit is reached first.
+        val card = place.padding(horizontal = SIDE_MARGIN).widthIn(max = 320.dp).clip(RoundedCornerShape(14.dp)).background(Grafite.copy(alpha = 0.94f))
             .clickable(role = Role.Button) { seen(); show = false; help = true }.padding(start = 14.dp, end = 4.dp).testTag("pod_keyboard_hint")
         Row(card, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -104,4 +106,5 @@ internal fun BoxScope.PodKeyboardHint(edge: PodOrientation.BarEdge, thickness: D
 internal fun podHintUp(show: Boolean, waits: Boolean): Boolean = show && !waits
 
 private val GAP = 8.dp
+private val SIDE_MARGIN = 28.dp
 private const val INK = 0xFFECE7DDL
