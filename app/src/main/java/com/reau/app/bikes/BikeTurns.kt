@@ -9,7 +9,7 @@ import com.reau.app.settings.PanelType
  * The pairings of the motorcycles, one step at a time whoever asks ([step]): the book's thread, the service's worker at each Ligar ([ligar]), the screen's search for the dash. With the switch "Parear mais de uma moto" off
  * no step is taken and nothing is opened, unless one was left to be undone.
  */
-internal class BikeTurns(private val phone: Phone) {
+internal class BikeTurns(private val phone: Phone, val asked: LigarAsked = LigarAsked()) {
     /** What is asked of the phone. */
     class Phone(
         /** The switch, in a build that has it. */
@@ -65,6 +65,7 @@ internal class BikeTurns(private val phone: Phone) {
             start()
         } finally {
             starting = false
+            if (begins) asked.over()
         }
     }
 
@@ -98,5 +99,29 @@ internal class BikeTurns(private val phone: Phone) {
     fun passedOver(type: PanelType): Set<String> {
         if (passed == null) runCatching { step { } }
         return passed?.get(type).orEmpty()
+    }
+}
+
+/**
+ * From the rider's tap on Ligar, when the panel is read, until the service's worker takes it up ([BikeTurns.ligar]): no motorcycle is deleted meanwhile. It holds neither the Ligar nor the pairings, and ends by itself
+ * ([MOST_MS]), since a Ligar may never get to the worker. [nowMs]: time that only goes on.
+ */
+internal class LigarAsked(private val nowMs: () -> Long = { System.nanoTime() / NANOS_IN_MS }) {
+    @Volatile private var sinceMs: Long? = null
+
+    val on: Boolean get() = sinceMs?.let { nowMs() - it < MOST_MS } == true
+
+    fun begin() {
+        sinceMs = nowMs()
+    }
+
+    fun over() {
+        sinceMs = null
+    }
+
+    companion object {
+        /** The stop before it, and what that one is waited for ([com.reau.app.service.ProjectionService.RELEASE_WAIT_MS]), take less. */
+        const val MOST_MS = 15_000L
+        private const val NANOS_IN_MS = 1_000_000L
     }
 }

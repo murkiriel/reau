@@ -415,6 +415,30 @@ class BikeErasingTest {
         assertEquals("$look", PanelType.POD, panel)
     }
 
+    /** The [key] of the book cannot be written: the Keystore refuses it. */
+    private fun refusing(key: String) = BikeBook(object : android.content.SharedPreferences by garage.files[0] {
+        override fun edit() = garage.files[0].edit().let { real ->
+            object : android.content.SharedPreferences.Editor by real {
+                override fun putInt(k: String, v: Int) = also { if (k != key) real.putInt(k, v) }
+                override fun putBoolean(k: String, v: Boolean) = also { if (k != key) real.putBoolean(k, v) }
+            }
+        }
+    }).also { it.panel = { panel } }
+
+    @Test
+    fun `when what is to be done cannot be written nothing is done, and it is not said to be`() {
+        fill()
+        for (key in listOf("leaving", "apart")) {
+            val book = refusing(key)
+            assertFalse(key, BikeErasing(book, things).erase(3))
+            assertEquals(key, listOf(1, 2, 3), book.all().map { it.number })
+            assertEquals("$key: the word is that it failed", null, book.leaving)
+            assertFalse(key, book.apart)
+            assertEquals(key, 1, store.tripsOf(3))
+            assertEquals(key, road, garage.inUse[0]?.id)
+        }
+    }
+
     @Test
     fun `one with no trip that a Ligar stops halfway goes later all the same`() {
         garage.rideDash(home)

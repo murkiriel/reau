@@ -236,4 +236,105 @@ class TripBikesTest {
         val back = TripCopy(phone).read({ ByteArrayInputStream(bytes) }, TripCopy.Most(waiting = 10))
         assertEquals(TripsLack.LIMIT, back.why)
     }
+
+    /** The copy of a phone where the second motorcycle, with two trips, was deleted, and the first one has one. */
+    private fun ofOneDeleted(marked: Boolean = true): () -> ByteArrayInputStream {
+        ride(1)
+        ride(2)
+        ride(2)
+        store.ownIds().filter { store.bikes.of(it) == 2 }.forEach { store.bikes.set(it, null) }
+        book.remove(2)
+        book.apart = marked
+        val bytes = ByteArrayOutputStream().also { TripCopy(store).write(it) }.toByteArray()
+        return { ByteArrayInputStream(bytes) }
+    }
+
+    /** Another phone, with the motorcycles [names] and a trip, days later, for each of [trips]: of which one it says it is. */
+    private fun another(vararg names: String, trips: List<Int?> = emptyList()): TripStore {
+        val other = TripRig(File(folder.root, "other"), lat = 40.0)
+        other.store.book = BikeBook(FakePrefs()).also { names.forEachIndexed { at, name -> it.connectedDash(name, at + 1L) } }
+        other.clock.pass(100L * 24 * 3_600_000)
+        for (trip in trips) {
+            other.phone.bike = trip
+            other.turnOn(TripRig.DASH).ride(60).turnOff()
+            other.clock.pass(2 * TripRules.PAUSE_MS)
+        }
+        return other.store
+    }
+
+    private fun TripStore.shares() = entriesByBike().let { it.mine.size to it.loose.size }
+
+    @Test
+    fun `restored on another phone, the trips of a motorcycle that was deleted are not of the one left alone`() {
+        val copy = ofOneDeleted()
+        assertEquals(1 to 2, store.shares())
+        val phone = another()
+        assertEquals(3, TripCopy(phone).read(copy).added)
+        assertEquals(1 to 2, phone.shares())
+        val before = phone.ids().map { phone.bikes.label(it) }
+        assertEquals(0, TripCopy(phone).read(copy).added)
+        assertEquals("twice, it is the same", 1 to 2, phone.shares())
+        assertEquals(before, phone.ids().map { phone.bikes.label(it) })
+        assertEquals("and its own copy says it again", true, phone.book?.apart)
+    }
+
+    @Test
+    fun `a copy of before, without the mark, is read as it was`() {
+        val copy = ofOneDeleted(marked = false)
+        val phone = another()
+        assertEquals(3, TripCopy(phone).read(copy).added)
+        assertEquals(3 to 0, phone.shares())
+        assertEquals(false, phone.book?.apart)
+    }
+
+    @Test
+    fun `restored where there is a motorcycle already, it loses none of the trips that it had, and gets none`() {
+        val copy = ofOneDeleted()
+        val same = another("RE_ZZ99_000111", trips = listOf(1, null, null))
+        assertEquals(3 to 0, same.shares())
+        val here = same.ids().toSet()
+        TripCopy(same).read(copy)
+        assertEquals("its three, and the one of the copy", 4 to 2, same.shares())
+        assertEquals(setOf<Int?>(1), here.map { same.bikes.of(it) }.toSet())
+        TripCopy(same).read(copy)
+        assertEquals(4 to 2, same.shares())
+        // One that the rider gives to none afterwards stays so, whatever is restored.
+        same.bikes.set(here.first(), null)
+        TripCopy(same).read(copy)
+        assertEquals(3 to 3, same.shares())
+    }
+
+    @Test
+    fun `restored where there is another motorcycle, the trips of before stay its, and with two nothing is given to any`() {
+        val copy = ofOneDeleted()
+        val one = another("RE_ZZ99_000999", trips = listOf(null))
+        TripCopy(one).read(copy)
+        assertEquals(listOf(1), one.entriesByBike().every.filter { it.id !in store.ids() }.map { it.bike })
+        assertEquals(2, one.entriesByBike().loose.size)
+        File(folder.root, "other").deleteRecursively()
+        val two = another("RE_ZZ99_000888", "RE_ZZ99_000999", trips = listOf(null))
+        TripCopy(two).read(copy)
+        assertEquals(3, two.entriesByBike().loose.size)
+    }
+
+    @Test
+    fun `a received trip sets nothing apart, and when that cannot be written none of them comes`() {
+        val copy = ofOneDeleted()
+        store.ownIds().filter { store.bikes.of(it) == null }.forEach { store.origins.mark(it, TripOrigins.RECEIVED) }
+        val bytes = ByteArrayOutputStream().also { TripCopy(store).write(it) }.toByteArray()
+        val phone = another("RE_ZZ99_000111")
+        assertEquals(3, TripCopy(phone).read({ ByteArrayInputStream(bytes) }).added)
+        assertEquals(false, phone.book?.apart)
+        File(folder.root, "other").deleteRecursively()
+        val full = another("RE_ZZ99_000111", trips = listOf(null))
+        val id = full.ids().single()
+        val way = File(folder.root, "other/$id.bike.new").also { it.mkdirs() }
+        File(way, "in the way").writeText("x")
+        val back = TripCopy(full).read(copy)
+        assertEquals(1 to TripsLack.ROOM, back.added to back.why)
+        assertEquals(false, full.book?.apart)
+        way.deleteRecursively()
+        assertEquals("the next time it does", 2, TripCopy(full).read(copy).added)
+        assertEquals(2 to 2, full.shares())
+    }
 }

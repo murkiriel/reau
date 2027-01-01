@@ -25333,7 +25333,7 @@ MUTATIONS += [
     ("Lugares: o trajeto curto com marca não aparece", MAIN + "trips/TripStore.kt", "isKept(it.id, it.totals.meters) { marked }", "it.totals.meters >= TripRules.LEAST_TRIP_M", _PLACES),
     ("Lugares: todo trajeto curto fica", _PLACES_FILE, "meters >= TripRules.LEAST_TRIP_M || marksOf(id, among()).isNotEmpty()", "meters >= 0", _PLACES + ["TripWriterTest"]),
     ("Lugares: a cópia não traz o curto com marca", _LGY, " && places.none { it.atMs in id..trip.endMs + TripRules.PAUSE_MS }", "", _PLACES),
-    ("Lugares: a cópia traz o curto recebido", _LGY, "if (TripOrigins.RECEIVED in arrived.marks) emptyList() else places", "places", _PLACES),
+    ("Lugares: a cópia traz o curto recebido", _LGY, "if (received) emptyList() else places", "places", _PLACES),
     ("Lugares: apagado o último, ainda se marca nele", _LGR, "            }\n            writer.forget()\n            boundary.forget()\n",
      "            }\n            if (id == null || id == writer.current) {\n                writer.forget()\n                boundary.forget()\n            }\n", _PLACES),
     ("Lugares: a área escondida deixa sair", _LGS, "!hiding.hides(mark.point()) && ", "", _PLACES),
@@ -25811,7 +25811,7 @@ MUTATIONS += [
     ("Varias motos, vez: esquecida com a chave desligada, o guardado fica", MAIN + "bikes/BikeTurns.kt", "step(evenOff = true) { on ->", "step { on ->", _MT),
     ("Varias motos, vez: o nome achado escreve por cima da escolhida", MAIN + "bikes/BikeTurns.kt", "if (!phone.on() || pairing.ssid.isBlank()) pairing.ssid = name", "pairing.ssid = name", _MT),
     ("Varias motos, vez: o defeito dos pareamentos impede o Ligar", MAIN + "bikes/BikeTurns.kt", "runCatching { step { on -> if (!goesOn || !holds(on)) settle(on) } }", "step { on -> if (!goesOn || !holds(on)) settle(on) }", _MT),
-    ("Varias motos, vez: o Ligar que falhou prende os pareamentos", MAIN + "bikes/BikeTurns.kt", "        } finally {\n            starting = false\n        }", "        } finally {\n        }", _MT),
+    ("Varias motos, vez: o Ligar que falhou prende os pareamentos", MAIN + "bikes/BikeTurns.kt", "            starting = false\n            if (begins)", "            if (begins)", _MT),
     ("Varias motos, vez: o Ligar nao faz o que esperava", MAIN + "bikes/BikeTurns.kt", "if (begins) looked(goesOn)", "starting = begins", _MT),
     ("Varias motos, vez: a partida faz a escolha no meio da projecao que o Android retoma", MAIN + "bikes/BikeTurns.kt", "step { on -> begin(on, holds(on)) }", "step { on -> begin(on) }", _MT),
     ("Varias motos, vez: o Ligar do Android faz a escolha no meio da projecao", MAIN + "bikes/BikeTurns.kt", "if (!goesOn || !holds(on)) settle(on)", "settle(on)", _MT),
@@ -25984,6 +25984,7 @@ MUTATIONS += [
 
 # The tests of the deleting of a motorcycle.
 _ER = ["BikeErasingTest"]
+_CB = ["TripBikesTest"]
 _EB = ["BikeScreensTest"]
 MUTATIONS += [
     # 01/01/2027: deleting a motorcycle, and the card and the settings always of one panel.
@@ -26078,6 +26079,22 @@ MUTATIONS += [
     ("Apagar moto: a senha que nao se le segura a moto", MAIN + "bikes/BikeErase.kt", "val unknown = held == null && slot.unreadable", "val unknown = slot.unreadable", _ER),
     ("Apagar moto: o nome que nao se le nao segura a moto", MAIN + "bikes/BikeErase.kt", "val unknown = held == null && slot.unreadable", "val unknown = false", _ER),
     ("Detalhes das motos: a senha que nao se le e como nenhuma", MAIN + "dash/DashPairing.kt", "prefs.contains(KEY_PASSWORD) && prefs.getString(KEY_PASSWORD, null) == null", "false", ["BikeBookTest"]),
+    ("Copia com apagada: a marca nao vai na copia", MAIN + "bikes/BikeCopy.kt", 'plus(if (book.apart) "$APART\\n" else "")', 'plus("")', ["BikeCopyTest"]),
+    ("Copia com apagada: a marca nao liga ao restaurar", MAIN + "trips/TripCopy.kt", "apart = BikeCopy.isApart(bytes) && !book.apart", "apart = false", _CB),
+    ("Copia com apagada: a copia de antes passa por marcada", MAIN + "trips/TripCopy.kt", "apart = BikeCopy.isApart(bytes) && !book.apart", "apart = !book.apart", _CB),
+    ("Copia com apagada: restaurar de novo da a moto o que e de nenhuma", MAIN + "trips/TripCopy.kt", "apart = BikeCopy.isApart(bytes) && !book.apart", "apart = BikeCopy.isApart(bytes).also { if (it) book.apart = false }", _CB),
+    ("Copia com apagada: a moto que ja havia perde os seus", MAIN + "trips/TripCopy.kt", "        if (alone?.let { store.assign(its, it) } == false) return false\n", "", _CB),
+    ("Copia com apagada: o que nao se escreveu passa por escrito", MAIN + "trips/TripCopy.kt", "if (alone?.let { store.assign(its, it) } == false) return false", "alone?.let { store.assign(its, it) }", _CB),
+    ("Copia com apagada: com duas motos da a uma o que e de nenhuma", MAIN + "trips/TripCopy.kt", "alone = book.all().singleOrNull()?.number", "alone = book.all().firstOrNull()?.number", _CB),
+    ("Copia com apagada: o trajeto recebido liga a marca", MAIN + "trips/TripCopy.kt", "val told = received || bikes", "val told = bikes", _CB),
+    ("Copia com apagada: o trajeto com moto liga a marca", MAIN + "trips/TripCopy.kt", "if (!apart || label?.bike != null) return true", "if (!apart) return true", _CB),
+    ("Apagar moto: o que o Keystore recusou passa por feito", MAIN + "bikes/BikeErase.kt", "val said = book.leaving == bike.number && (trips == 0 || book.apart)", "val said = trips == 0 || book.apart", _ER),
+    ("Apagar moto: sem a marca os trajetos vao para a outra", MAIN + "bikes/BikeErase.kt", "val said = book.leaving == bike.number && (trips == 0 || book.apart)", "val said = book.leaving == bike.number", _ER),
+    ("Apagar moto, toque em Ligar: nao segura a exclusao", MAIN + "bikes/BikeLinkSteps.kt", " && !BikeLinks.of(app).asked.on", "", _MF),
+    ("Apagar moto, toque em Ligar: o servico nao avisa", MAIN + "service/ProjectionService.kt", "com.reau.app.bikes.BikeLinks.ligarAsked(this)", "Unit", _MF),
+    ("Apagar moto, toque em Ligar: fica para sempre", MAIN + "bikes/BikeTurns.kt", "sinceMs?.let { nowMs() - it < MOST_MS } == true", "sinceMs != null", _MT),
+    ("Apagar moto, toque em Ligar: o Ligar feito nao solta", MAIN + "bikes/BikeTurns.kt", "            if (begins) asked.over()\n", "", _MT),
+    ("Apagar moto, toque em Ligar: o Desligar de antes solta", MAIN + "bikes/BikeTurns.kt", "if (begins) asked.over()", "asked.over()", _MT),
     ("Apagar moto, fios: diz que nao deu quando parte ja saiu", MAIN + "bikes/BikeErase.kt", "if (book.leaving == number) R.string.moto_delete_later else", "if (false) R.string.moto_delete_later else", _MF),
     ("Apagar moto: o Pod sem serie que volta e apagado", MAIN + "bikes/BikeRides.kt", "            if (live != null && book.leaving == live) book.leaving = null\n", "", ["BikeRidesTest"]),
     ("Apagar moto: outro Pod que volta cancela", MAIN + "bikes/BikeRides.kt", "live != null && book.leaving == live", "live != null", ["BikeRidesTest"]),
