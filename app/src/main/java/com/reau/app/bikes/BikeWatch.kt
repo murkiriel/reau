@@ -13,6 +13,7 @@ import com.reau.app.settings.PanelType
 import com.reau.app.settings.REauSettings
 import com.reau.app.trips.TripWatch
 import com.reau.app.trips.adoptParked
+import com.reau.app.trips.joinBikes
 import com.reau.app.trips.shareOutPlace
 import java.util.concurrent.Executors
 import kotlin.coroutines.CoroutineContext
@@ -81,6 +82,7 @@ internal object BikeWatch {
         wallMs = System::currentTimeMillis,
         dashCame = { DashReadings.use(it, connected = true) },
         found = { bike ->
+            book.joinTwins(bike) { from, into -> TripWatch.store(app).joinBikes(from, into) && DashReadingsStore.open(app).join(from, into) }
             // The first of its type takes what was kept while none was known.
             if (book.all().count { it.type == bike.type } == 1) adopt(app, bike)
             if (bike.type == PanelType.DASH) DashReadings.use(bike.number)

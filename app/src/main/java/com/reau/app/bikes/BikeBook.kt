@@ -12,7 +12,7 @@ internal data class BikePlan(val bike: Int, val upTo: Long) {
 
 /**
  * The book of the rider's motorcycles, with no limit of them. [prefs] is the encrypted store (out of the backup), with one value for each motorcycle, so that one that cannot be read takes no other with it, and its number
- * is not given again. Every writing is at once and whole ([SharedPreferences.Editor.commit]); whoever reads and then writes does both within [locked]. No motorcycle is ever taken out of it, since the trips have its number.
+ * is not given again. Every writing is at once and whole ([SharedPreferences.Editor.commit]); whoever reads and then writes does both within [locked]. A motorcycle is only taken out of it once what had its number has another's, since the trips have its number.
  */
 internal class BikeBook(private val prefs: SharedPreferences) {
     private val lock = Any()
@@ -52,6 +52,9 @@ internal class BikeBook(private val prefs: SharedPreferences) {
                 if (!prefs.contains(SALT)) prefs.edit().putString(SALT, it).commit()
             }
         }
+
+    /** Takes out one that turned out to be another one of the book ([joinTwins]); its number is not given again. */
+    fun remove(number: Int): Boolean = locked { prefs.edit().remove("$ONE$number").commit() }
 
     /** Whether all that an update has to move was moved. */
     var migrated: Boolean

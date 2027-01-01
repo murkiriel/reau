@@ -14,6 +14,14 @@ internal class TripBikeSpots(private val dir: File) {
     @Synchronized
     fun of(bike: Int): TripParkedFile = files.getOrPut(bike) { TripParkedFile(dir, "$BEFORE$bike$AFTER") }
 
+    /** The place of [from] becomes that of [into] when it is the newer of the two, and [from] has none after; false when it could not be done, and done again it loses nothing. */
+    fun join(from: Int, into: Int): Boolean {
+        val left = of(from)
+        val kept = of(into)
+        val newer = left.read()?.takeIf { it.atMs > (kept.read()?.atMs ?: Long.MIN_VALUE) }
+        return (newer == null || kept.keep(newer)) && left.forget()
+    }
+
     /** The ones that there are. */
     fun all(): List<TripParkedFile> = dir.list().orEmpty().mapNotNull { NAME.matchEntire(it)?.groupValues?.get(1)?.toIntOrNull() }.distinct().map(::of)
 
@@ -22,6 +30,12 @@ internal class TripBikeSpots(private val dir: File) {
         const val AFTER = ".spot"
         val NAME = Regex("""$BEFORE(\d+)\$AFTER(\.new)?""")
     }
+}
+
+/** All that the trips have of the motorcycle [from] is of [into], the place too: the two turned out to be one. */
+internal fun TripStore.joinBikes(from: Int, into: Int): Boolean = synchronized(this) {
+    journal.finish()
+    bikes.renumber(from, into) && bikeSpots.join(from, into)
 }
 
 /** The place of the motorcycle [bike], or, when it is not known which it is, that of the panel ([pod]). */

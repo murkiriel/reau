@@ -164,6 +164,24 @@ class TripBikesTest {
     }
 
     @Test
+    fun `two motorcycles that are one hand over their trips, the pieces of the joined ones and the newest place`() {
+        ride(1)
+        ride(2)
+        ride(2)
+        val (newer, older, first) = store.ids()
+        assertTrue(TripEditor(store, null).edit(TripEdit.Join(older, newer)))
+        val left = store.bikeSpots.of(2).read()!!.line()
+        assertTrue(store.joinBikes(2, 1))
+        assertEquals(listOf(1, 1), bikes)
+        assertEquals(left, store.bikeSpots.of(1).read()!!.line())
+        assertNull(store.bikeSpots.of(2).read())
+        assertTrue(store.joinBikes(2, 1))
+        assertEquals(left, store.bikeSpots.of(1).read()!!.line())
+        assertEquals(setOf(1), store.bikes.label(older).pieces.values.toSet())
+        assertNotNull(store.entry(first))
+    }
+
+    @Test
     fun `a copy brings each trip back to its motorcycle, with no name of the dash in it`() {
         ride(1)
         ride(2)

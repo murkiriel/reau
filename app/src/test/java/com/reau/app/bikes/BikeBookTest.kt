@@ -83,6 +83,43 @@ class BikeBookTest {
     }
 
     @Test
+    fun `a Pod known by its address and brought by a copy under its serial is made one when it connects, and again if it did not go`() {
+        val there = BikeBook(FakePrefs()).apply {
+            connectedPod(serial, address, 1)
+            rename(1, "Da cópia")
+        }
+        val migrated = book.ensurePod(address)!!.number
+        val brought = BikeReturn(book, BikeCopy.read(BikeCopy.write(there))).local(1)!!
+        assertNotEquals(migrated, brought)
+        val kept = book.connectedPod(serial, address, 2)!!
+        assertEquals(migrated, kept.number)
+        val moves = ArrayList<Pair<Int, Int>>()
+        book.joinTwins(kept) { from, into -> moves.add(from to into) && false }
+        assertEquals("it stays while what is its could not be moved", 2, book.all().size)
+        book.current = brought
+        book.joinTwins(book.connectedPod(serial, address, 3)!!.also { book.current = brought }) { from, into -> moves.add(from to into) }
+        assertEquals(listOf(brought to migrated, brought to migrated), moves)
+        assertEquals(listOf(migrated), book.all().map { it.number })
+        assertEquals("Da cópia", book.of(migrated)!!.nickname)
+        assertEquals(migrated, book.current)
+        assertTrue("its number is not given again", book.connectedDash(name, 4)!!.number > brought)
+    }
+
+    @Test
+    fun `a dash that a copy brought twice, and one forgotten before, are all made one`() {
+        val hex = BikePrints.salt()
+        val salt = BikePrints.salt()
+        val a = book.add(Bike(0, PanelType.DASH, print = BikePrint(hex, BikePrints.of(name, hex))))!!
+        val b = book.add(Bike(0, PanelType.DASH, print = BikePrint(salt, BikePrints.of(name, salt))))!!
+        val other = book.add(Bike(0, PanelType.DASH, print = BikePrint(salt, BikePrints.of("RE_ZZ99_000999", salt))))!!
+        val kept = book.connectedDash(name, 1)!!
+        assertEquals(a.number, kept.number)
+        assertEquals(listOf(b.number), book.twinsOf(kept).map { it.number })
+        book.joinTwins(kept) { _, _ -> true }
+        assertEquals(listOf(a.number, other.number), book.all().map { it.number })
+    }
+
+    @Test
     fun `a forgotten panel leaves no name, serial nor address, keeps its nickname and is known when it comes again`() {
         val dash = book.connectedDash(name, 1)!!.number
         val pod = book.connectedPod(serial, address, 2)!!.number

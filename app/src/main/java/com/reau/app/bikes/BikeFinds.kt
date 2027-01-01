@@ -18,6 +18,20 @@ internal fun BikeBook.printed(type: PanelType, key: String, ofAddress: Boolean =
     }
 }
 
+/** The others of [bike]'s type that are the same motorcycle as it: with a print of its key and no name, or a Pod kept by its address alone. */
+internal fun BikeBook.twinsOf(bike: Bike): List<Bike> {
+    val worked = HashMap<String, String>()
+    fun printOfKey(other: Bike): Boolean {
+        val print = other.print ?: return false
+        val key = if (print.ofAddress) bike.key.address else bike.key.name
+        return key.isNotEmpty() && worked.getOrPut("${print.ofAddress} ${print.salt}") { BikePrints.of(key, print.salt) } == print.hash
+    }
+    return all().filter {
+        it.number != bike.number && it.type == bike.type && it.key.name.isEmpty() &&
+            (bike.key.address.isNotEmpty() && it.key.address == bike.key.address || printOfKey(it))
+    }
+}
+
 /** The motorcycle that the panel of [type] shows: the current one when it is of that type, else the one of that type seen last; null with none. */
 internal fun BikeBook.shownOf(type: PanelType): Bike? =
     current?.let(::of)?.takeIf { it.type == type } ?: all().filter { it.type == type }.maxByOrNull { it.seenAtMs }

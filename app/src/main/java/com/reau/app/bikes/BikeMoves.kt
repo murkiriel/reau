@@ -19,8 +19,8 @@ internal fun BikeBook.connectedPod(serial: String, address: String, nowMs: Long)
         ?: printed(PanelType.POD, address, ofAddress = true)
         ?: add(Bike(0, PanelType.POD))
         ?: return@locked null
-    // An address is of one Pod alone.
-    all().filter { it.number != known.number && it.key.address == address && address.isNotEmpty() }.forEach { put(it.copy(key = it.key.copy(address = ""))) }
+    // An address is of one Pod alone. One known by it alone keeps it: it is this same Pod, and [joinTwins] makes them one.
+    all().filter { it.number != known.number && it.key.name.isNotEmpty() && it.key.address == address && address.isNotEmpty() }.forEach { put(it.copy(key = it.key.copy(address = ""))) }
     val seen = known.copy(key = BikeKey(serial, address), print = null, seenAtMs = nowMs)
     seen.takeIf(::put)?.also { current = it.number }
 }
@@ -49,6 +49,22 @@ internal fun BikeBook.forget(number: Int): Boolean = locked {
         BikePrint(salt, BikePrints.of(key, salt), ofAddress = bike.key.name.isEmpty())
     }
     put(bike.copy(key = BikeKey(), print = print, version = ""))
+}
+
+/**
+ * Makes one of [bike], just connected, and of any other of the book that turns out to be the same: a copy brought it before it connected, or it was kept by the Pod's address alone. [move] hands what is kept under one
+ * number to another, and says whether all of it went: until it does, the other stays, and is joined at a later connection.
+ */
+internal fun BikeBook.joinTwins(bike: Bike, move: (from: Int, into: Int) -> Boolean) {
+    for (twin in twinsOf(bike)) {
+        if (!move(twin.number, bike.number)) continue
+        locked {
+            val kept = of(bike.number) ?: return@locked
+            if (kept.nickname.isEmpty() && twin.nickname.isNotEmpty() && !put(kept.copy(nickname = twin.nickname))) return@locked
+            if (current == twin.number) current = kept.number
+            remove(twin.number)
+        }
+    }
 }
 
 /** The nickname of the motorcycle [number]; empty takes it away. */
