@@ -119,13 +119,18 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
      */
     fun read(open: () -> InputStream, most: Most = Most(), done: (Int) -> Unit = {}): TripsBack {
         val got = Bringing(most.waiting, done)
-        runCatching {
-            if (!isZip(open)) {
-                open().use { got.gpx(it) }
-            } else if (!ownPart(open, most, got)) {
-                gpxParts(open, most, got)
-            }
-        }.onFailure { got.lack(lackOf(it)) }
+        store.restoring.incrementAndGet()
+        try {
+            runCatching {
+                if (!isZip(open)) {
+                    open().use { got.gpx(it) }
+                } else if (!ownPart(open, most, got)) {
+                    gpxParts(open, most, got)
+                }
+            }.onFailure { got.lack(lackOf(it)) }
+        } finally {
+            store.restoring.decrementAndGet()
+        }
         return TripsBack(got.added.size, got.had, got.why != null, got.untimed, got.why ?: TripsLack.BROKEN)
     }
 
@@ -161,7 +166,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                     val lack = places?.takeIf { it.isNotEmpty() && store.emptied == emptied }?.let { store.bringMarks(it) } ?: return@synchronized
                     got.lack(lack)
                     // A short one that came for its places and did not get them would be here out of the list: the copy still has it.
-                    if (got.added.removeAll { store.eraseLeftover(it, System.currentTimeMillis()) }) got.lack(TripsLack.SHORT)
+                    if (got.added.removeAll { store.eraseLeftover(it, System.currentTimeMillis(), ownRestores = 1) }) got.lack(TripsLack.SHORT)
                 }
             }.onFailure { why -> got.lack(lackOf(why)) }
         }

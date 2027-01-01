@@ -359,6 +359,55 @@ class TripPlacesTest {
     }
 
     @Test
+    fun `one that the rider named or wrote on is never taken for left behind`() {
+        val id = short()
+        assertTrue(store.marks.remove(store.marks.all().map { it.atMs }))
+        for (note in listOf(TripNote("Serra", ""), TripNote("", "choveu"))) {
+            assertTrue(store.notes.write(id, note))
+            assertFalse(store.eraseLeftover(id, Long.MAX_VALUE / 2))
+        }
+        assertTrue(store.notes.erase(id))
+        assertTrue(store.eraseLeftover(id, Long.MAX_VALUE / 2))
+    }
+
+    @Test
+    fun `with a file of marks that cannot be read nothing is erased, and it is read once for the decision`() {
+        val id = short()
+        file.writeBytes(ByteArray(TripMarksFile.MOST_BYTES + 1))
+        assertFalse(store.eraseLeftover(id, Long.MAX_VALUE / 2))
+        assertEquals(listOf(id), store.ids())
+        val source = File("src/main/java/com/reau/app/trips/TripLeftovers.kt").readText()
+        val decision = source.substringAfter("fun TripStore.isLeftover(").substringBefore("fun TripStore.eraseLeftovers(")
+        assertEquals(1, Regex("""marks\.""").findAll(decision).count())
+        assertTrue("isKept(id, entry.totals.meters) { places }" in decision)
+    }
+
+    @Test
+    fun `while a copy comes back nothing is taken for left behind, also with two of them`() {
+        val id = short()
+        val bytes = copy()
+        var seen = 0
+        fun stays() {
+            other.eraseLeftovers(Long.MAX_VALUE / 2)
+            assertEquals("its mark comes last", listOf(id), other.ids())
+            assertTrue(other.marks.all().isEmpty())
+            seen++
+        }
+        TripCopy(other).read({ ByteArrayInputStream(bytes) }) {
+            stays()
+            TripCopy(other).read({ ByteArrayInputStream(byteArrayOf(1, 2, 3)) })
+            stays()
+        }
+        assertEquals(2, seen)
+        assertEquals(0, other.restoring.get())
+        assertTrue(other.marks.remove(other.marks.all().map { it.atMs }))
+        TripCopy(other).read({ throw java.io.IOException() })
+        assertEquals("not left counted by a failure", 0, other.restoring.get())
+        other.eraseLeftovers(Long.MAX_VALUE / 2)
+        assertTrue(other.ids().isEmpty())
+    }
+
+    @Test
     fun `a copy whose places cannot be kept leaves no short trip out of sight`() {
         val id = short()
         rig.clock.pass(2 * TripRules.PAUSE_MS)

@@ -115,8 +115,9 @@ internal class TripPart(private val trip: TripReading, val points: List<TripPoin
     fun offsetMin(i: Int): Int = trip.offsetAt(points[i].tMs.toLong()) ?: 0
 }
 
-/** The file of a trip that has all of the [parts], one after the other, as the recorder would have written it; null when it is too short for a trip. */
+/** The file of a trip that has all of the [parts], one after the other, as the recorder would have written it; null when it is too short for a trip, or one of them has no point. */
 internal fun tripContent(parts: List<TripPart>): ByteArray? {
+    if (parts.any { it.points.isEmpty() }) return null
     val sum = TripSum()
     val records = ByteArrayOutputStream()
     fun put(record: TripRecord) = records.write(TripFormat.record(record), 0, TripFormat.RECORD_BYTES)

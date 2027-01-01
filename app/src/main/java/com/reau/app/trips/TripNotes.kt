@@ -59,7 +59,7 @@ internal class TripNotes(private val dir: File, private val hold: (() -> Boolean
 
     fun bytes(): Long = files().sumOf { it.length() }
 
-    private fun fileOf(id: Long) = File(dir, "$id$EXTENSION")
+    fun fileOf(id: Long) = File(dir, "$id$EXTENSION")
 
     private fun files(): List<File> =
         dir.listFiles { file -> file.name.endsWith(EXTENSION) || file.name.endsWith(NEW) && OTHERS.none { it in file.name } }.orEmpty().toList()

@@ -66,7 +66,7 @@ internal class TripSent private constructor(
             val spans = spansOf(reading, seen)
             val sees = { point: TripPoint -> !hiding.hides(point) && spans.any { point.tMs in it } }
             val places = if (trip.untimed) emptyList() else marked.filter { mark -> !hiding.hides(mark.point()) && spans.any { mark.atMs - trip.id in it } }
-            // With nothing of the way hidden, a waypoint's time says nothing that the way does not, and stays as its file had it.
+            // With nothing of the way hidden no time can give a hidden place away: a waypoint keeps what its file had, also one off the way, whose moment the way may not have.
             val hidden = seen.parts.sumOf { it.size } < reading.points.count(TripSum()::add)
             // An untimed trip takes no time out with it, not even one that a waypoint of its file had.
             fun isSeen(atMs: Long) = !trip.untimed && (!hidden || spans.any { atMs - trip.id in it })

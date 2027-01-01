@@ -364,6 +364,26 @@ class TripEditorTest {
     }
 
     @Test
+    fun `one with no points, damaged or gone since the list was read is never joined, and nothing is thrown`() {
+        val empty = keep(1_000_000, emptyList())
+        val short = keep(3_000_000, way(4))
+        val long = keep(6_000_000, way(30, north = 60))
+        val trips = listOf(long, short, empty).map { store.entry(it)!! }
+        fun offered(i: Int) = TripEditor.beside(trips[i], trips, null, store::joinMakesTrip)
+        assertNull(offered(1).before)
+        assertNull(offered(2).after)
+        assertFalse(store.joinMakesTrip(trips[2], trips[0]))
+        assertFalse(join(empty, short))
+        assertNull(tripContent(listOf(TripPart(store.read(empty)!!, emptyList()))))
+        store.fileOf(short).appendBytes(ByteArray(TripFormat.RECORD_BYTES) { -1 })
+        assertFalse(store.joinMakesTrip(trips[2], trips[1]))
+        assertTrue(store.fileOf(short).delete())
+        assertFalse(store.joinMakesTrip(trips[2], trips[1]))
+        assertFalse(store.splitMakesTrip(short, listOf(trips[1], trips[1], trips[2]), fromStart = true))
+        assertFalse(store.splitMakesTrip(long, listOf(trips[2], trips[2], trips[0]), fromStart = false))
+    }
+
+    @Test
     fun `two short ones that make a trip together are offered`() {
         val first = keep(1_000_000, way(6))
         val second = keep(3_000_000, way(6, north = 90))

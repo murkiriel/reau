@@ -151,10 +151,9 @@ internal class TripEditor(private val store: TripStore, private val held: Long?)
  * Whether [first] and [second] made one are long enough for a trip ([tripContent]). Two short ones, kept for the places marked on them, may not be, and only those are read: the way between them may count.
  */
 internal fun TripStore.joinMakesTrip(first: TripEntry, second: TripEntry): Boolean {
-    if (first.totals.meters >= TripRules.LEAST_TRIP_M || second.totals.meters >= TripRules.LEAST_TRIP_M) return true
-    val a = read(first.id) ?: return false
-    val b = read(second.id) ?: return false
-    return tripContent(listOf(TripPart(a, a.points), TripPart(b, b.points, (second.id - first.id).toInt()))) != null
+    if (longWithNoneEmpty(listOf(first, second))) return true
+    val both = listOf(first, second).mapNotNull { trip -> read(trip.id)?.takeIf { it.offsetAt(0) != null && !it.damaged } }
+    return both.size == 2 && tripContent(listOf(TripPart(both[0], both[0].points), TripPart(both[1], both[1].points, (second.id - first.id).toInt()))) != null
 }
 
 /**
@@ -163,10 +162,13 @@ internal fun TripStore.joinMakesTrip(first: TripEntry, second: TripEntry): Boole
 internal fun TripStore.splitMakesTrip(id: Long, parts: List<TripEntry>, fromStart: Boolean): Boolean {
     fun <T> rest(of: List<T>) = if (fromStart) of.drop(1) else of.dropLast(1)
     val stays = rest(parts)
-    if (stays.size < 2 || stays.any { it.totals.meters >= TripRules.LEAST_TRIP_M }) return true
+    if (stays.size < 2 || longWithNoneEmpty(stays)) return true
     val pieces = seams.read(id)?.let { seam -> runCatching { piecesOf(id, seam.pieces, fileOf(id).readBytes()) }.getOrNull() }
     return pieces != null && joinedContent(rest(pieces)) != null
 }
+
+/** Whether one of [trips] is long enough by itself, and all have a way, by their totals alone: then what they make is a trip, with nothing to be read. */
+private fun longWithNoneEmpty(trips: List<TripEntry>): Boolean = trips.all { it.totals.meters > 0 } && trips.any { it.totals.meters >= TripRules.LEAST_TRIP_M }
 
 /** Which of the two separations of a trip made of three or more would leave a trip together. */
 internal class TripSplits(val first: Boolean = true, val last: Boolean = true)

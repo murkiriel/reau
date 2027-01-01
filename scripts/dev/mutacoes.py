@@ -25525,6 +25525,14 @@ MUTATIONS += [
      "        store.eraseLeftovers(clock.wallMs())\n", "", ["TripPlacesTest"]),
     ("Lugares: separar que deixaria juntos dois curtos e oferecido", MAIN + "trips/TripEditor.kt",
      "return pieces != null && joinedContent(rest(pieces)) != null", "return true", ["TripEditorTest"]),
+    ("Lugares: juntar com um trajeto sem pontos derruba o app", MAIN + "trips/TripSeam.kt",
+     "    if (parts.any { it.points.isEmpty() }) return null\n", "", ["TripEditorTest"]),
+    ("Lugares: o curto de uma copia que ainda volta e apagado como sobra", MAIN + "trips/TripLeftovers.kt",
+     "restoring.get() <= ownRestores && ", "", ["TripPlacesTest"]),
+    ("Lugares: o curto com nome ou observacao e apagado como sobra", MAIN + "trips/TripLeftovers.kt",
+     " || notes.fileOf(id).exists()", "", ["TripPlacesTest"]),
+    ("Lugares: as marcas sao lidas de novo na decisao de apagar", MAIN + "trips/TripLeftovers.kt",
+     "isKept(id, entry.totals.meters) { places }", "isKept(id, entry.totals.meters)", ["TripPlacesTest"]),
 ]
 
 if __name__ == "__main__":
