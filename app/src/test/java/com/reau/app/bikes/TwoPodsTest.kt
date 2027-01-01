@@ -18,7 +18,8 @@ class TwoPodsTest {
     private val book = BikeBook(FakePrefs()).also { it.migrated = true }
     private val kept = BikeLinkStore(FakePrefs())
     private val places = BikePlaces(book, kept, mapOf(PanelType.DASH to DashSlot(DashPairing(FakePrefs())), PanelType.POD to PodSlot(PodStore(prefs)))) {}
-    private val swap = BikeSwap(book, kept, places, SwapWorld({ true }) { 1_000L })
+    private var on = false
+    private val swap = BikeSwap(book, kept, places, SwapWorld({ !on }) { 1_000L })
     private val one = TownDevice(townAddress(1), "RE_DISP").apply { pin = "111111" }
     private val two = TownDevice(townAddress(2), "RE_DISP").apply { pin = "222222" }
 
@@ -76,9 +77,14 @@ class TwoPodsTest {
         two.advertising = false
         swap.add(PanelType.POD)
         val rig = ligar()
-        rig.run(120_000)
-        assertEquals(emptyList<String>(), rig.town.connects)
+        rig.run(60_000)
+        // Given up with the projection on: until it stops it is the new one that is looked for.
+        on = true
         choose(first)
+        rig.run(60_000)
+        assertEquals(emptyList<String>(), rig.town.connects)
+        on = false
+        swap.settle(on = true)
         val again = ligar()
         assertTrue(again.ready())
         assertEquals(listOf(one.address), again.town.connects)

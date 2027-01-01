@@ -128,10 +128,10 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, pri
     /** The kind of panel of the motorcycle being added; null with none. */
     val adding: PanelType? get() = kept.adding?.takeIf { it.live(world.wallMs()) }?.type
 
-    /** What a search with no name passes over, by the kind of panel: while a motorcycle is added, the ones already paired with it. */
+    /** What a search with no name passes over, by the kind of panel: while a motorcycle is added, the ones already paired with it. Also once it was given up, until that is done: what is on goes on looking for a new one, and asks for no other. */
     val passedOver: Map<PanelType, Set<String>>
         get() {
-            val type = adding ?: return emptyMap()
+            val type = kept.adding?.type ?: return emptyMap()
             return mapOf(type to book.all().filter { it.type == type && it.panelId.isNotEmpty() }.mapTo(HashSet()) { it.panelId })
         }
 }

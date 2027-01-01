@@ -256,9 +256,11 @@ class BikeSwapTest {
         phone.dash.ssid = third
         phone.choose(one)
         assertEquals(third, phone.dash.ssid)
+        assertEquals("the search that is on goes on passing over them", mapOf(PanelType.DASH to setOf(first, second)), phone.swap.passedOver)
         phone.idle = true
         phone.swap.settle(on = true)
         assertEquals(first, phone.dash.ssid)
+        assertEquals(emptyMap<PanelType, Set<String>>(), phone.swap.passedOver)
         phone.swap.add(PanelType.DASH)
         phone.idle = false
         phone.choose(two)
