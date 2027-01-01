@@ -16,7 +16,7 @@ internal data class TripPlaceMark(val atMs: Long, val offsetMin: Int, val latE7:
     fun line(): String = "$VERSION $latE7 $lonE7 $atMs $offsetMin ${name.encodeToByteArray().joinToString("") { byte -> DIGITS[byte.toInt() and 0xFF] }}"
 
     /** As a point of a trip, for what places one on a drawing or asks whether it is hidden. */
-    fun point(): TripPoint = TripPoint(TripKind.MOVE, 0, latE7, lonE7)
+    fun point(tMs: Int = 0): TripPoint = TripPoint(TripKind.MOVE, tMs, latE7, lonE7)
 
     override fun toString(): String = "TripPlaceMark"
 

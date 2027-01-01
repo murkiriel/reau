@@ -24418,7 +24418,7 @@ MUTATIONS += [
     ("página compartilhar: o botão apagado compartilha", _PG_U + "TripPage.kt", "if (held) onLater else onShare", "onShare", _PG_W),
     ("página registro: o app público lê o registro", _PG_U + "TripLogGroup.kt", "if (debugBuild) read() else null", "read()", ["TripLogShownTest"]),
     ("página registro: o app público mostra o registro", _PG_U + "TripPage.kt", "if (ui.logShown && ui.trip.readable)", "if (ui.trip.readable)", _PG_W),
-    ("página registro: o app público marca o desenho", _PG_U + "TripPage.kt", "val log = ui.log.takeIf { ui.logShown }", "val log = ui.log", _PG_W),
+    ("página registro: o app público marca o desenho", _PG_U + "TripPage.kt", "shownSigns(ui.log, ui.logShown)", "shownSigns(ui.log, true)", _PG_W),
 ]
 
 MUTATIONS += [
@@ -25363,6 +25363,22 @@ MUTATIONS += [
     ("Lugares: a numeração do arquivo de todos repete", MAIN + "trips/TripExport.kt", "val marked = numbered(oldest", "val marked = (oldest", ["TripPlacesTest"]),
     ("Onde estacionei: a luz regrava a tela inteira", MAIN + "ui/TripParkedDial.kt", "testTag(\"parked_seeking\").graphicsLayer()", "testTag(\"parked_seeking\")", ["TripParkedStillCardTest"]),
     ("Onde estacionei: as ondas regravam a tela inteira", MAIN + "ui/TripParkedDial.kt", "Canvas(Modifier.matchParentSize().graphicsLayer())", "Canvas(Modifier.matchParentSize())", ["TripParkedStillCardTest"]),
+    ("Lugares: os avisos do registro aparecem no desenho da release", MAIN + "ui/TripPage.kt",
+     "log?.takeIf { shown }?.signs", "log?.signs", ["TripsScreenIsWiredTest"]),
+    ("Lugares: as bandeiras somem do desenho em 3D", MAIN + "ui/TripSolidDrawing.kt",
+     "for (marked in beside.places) flagMark", "for (marked in beside.places.take(0)) flagMark", ["TripsScreenIsWiredTest"]),
+    ("Lugares: a bandeira em 3D vai para o chao depois do fim do caminho", MAIN + "ui/TripSolidDrawing.kt",
+     "ride.heights?.within(marked.tMs)", "ride.heights?.at(marked.tMs)", ["TripsScreenIsWiredTest"]),
+    ("Lugares: a bandeira sem a hora em que foi marcada", MAIN + "ui/TripPage.kt",
+     "it.point((it.atMs - ui.trip.id).toInt())", "it.point()", ["TripsScreenIsWiredTest"]),
+    ("Lugares: a altura fora do trecho com altitude fica sem valor", MAIN + "trips/TripHeights.kt",
+     "at(tMs.coerceIn(times.first(), times.last()))", "at(tMs)", ["TripHeightsTest"]),
+    ("Lugares: a legenda nao diz o que a bandeira e", MAIN + "ui/TripInk.kt",
+     "if (places) Item(", "if (false) Item(", ["TripsScreenIsWiredTest"]),
+    ("Lugares: o desenho em 3D nao passa as bandeiras para a legenda", MAIN + "ui/TripStage.kt",
+     "places = picture.beside.places.isNotEmpty(),", "places = false,", ["TripsScreenIsWiredTest"]),
+    ("Lugares: o desenho plano nao passa as bandeiras para a legenda", MAIN + "ui/TripDrawing.kt",
+     "places = places.isNotEmpty())", "places = false)", ["TripsScreenIsWiredTest"]),
 ]
 
 if __name__ == "__main__":

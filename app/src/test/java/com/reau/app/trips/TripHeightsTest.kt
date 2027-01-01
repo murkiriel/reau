@@ -19,6 +19,17 @@ class TripHeightsTest {
     private fun heights(points: List<TripPoint>) = TripHeights.of(points, TripGeoid.NONE)!!
 
     @Test
+    fun `a moment before the first altitude or after the last takes theirs, and one in a gap between has none`() {
+        val heights = heights(ride(100) { 100.0 + it })
+        assertEquals(heights.at(0), heights.within(-5_000), 0f)
+        assertEquals(heights.at(100_000), heights.within(700_000), 0f)
+        assertEquals(heights.at(50_000), heights.within(50_000), 0f)
+        assertTrue(heights.at(700_000).isNaN())
+        val cut = heights(ride(100) { 100.0 } + (160..260).map { point(it, 100.0, north = it * 15) })
+        assertTrue(cut.within(130_000).isNaN())
+    }
+
+    @Test
     fun `a flat road with the noise of the phone stays flat`() {
         val noise = Random(7)
         val heights = heights(ride(600) { 700 + noise.nextDouble(-6.0, 6.0) })

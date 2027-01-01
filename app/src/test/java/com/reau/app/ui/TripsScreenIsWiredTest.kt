@@ -1,5 +1,11 @@
 package com.reau.app.ui
 
+import com.reau.app.data.LogFiles
+import com.reau.app.trips.TripKind
+import com.reau.app.trips.TripLog
+import com.reau.app.trips.TripPoint
+import com.reau.app.trips.TripSign
+import com.reau.app.trips.TripTrouble
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -114,8 +120,36 @@ class TripsScreenIsWiredTest {
         assertTrue("the hour of where it was", "RowAction(tripHour(sign.atMs, sign.offsetMin), \"trip_sign_hour\") { onOpen(sign.spot) }" in group)
         assertTrue("each file at where the trip begins in it", "for (spot in log?.spots.orEmpty()) add {" in group && "{ onOpen(spot) }, \"trip_log_open\", spot.file.name" in group)
         val page = source("ui/TripPage.kt")
-        assertTrue("where each was, on the drawing", "val log = ui.log.takeIf { ui.logShown }" in page && "remember(log) { log?.signs.orEmpty().mapNotNull { it.point } }" in page && "remember(shape, points) { points.map(shape::placeOf) }" in page)
+        assertTrue("where each was, on the drawing", "remember(ui.log, ui.logShown) { shownSigns(ui.log, ui.logShown) }" in page && "remember(shape, points) { points.map(shape::placeOf) }" in page)
         assertTrue("for (sign in signs) signMark(at(sign), ink)" in source("ui/TripDrawing.kt"))
+    }
+
+    @Test
+    fun `the signs of the log are on no drawing of the release build, flat or in three dimensions`() {
+        val point = TripPoint(TripKind.MOVE, 5, 1, 2)
+        val log = TripLog(signs = listOf(TripSign(TripTrouble.PHONE_HOT, 1, 0, LogFiles.Spot(File("r.log"), 0), point)))
+        assertEquals(listOf(point), shownSigns(log, true))
+        assertTrue("with what hides them in the release", shownSigns(log, false).isEmpty())
+        assertTrue("val logShown: Boolean = com.reau.app.BuildConfig.DEBUG," in source("ui/TripPage.kt"))
+        assertTrue("logShown: Boolean = com.reau.app.BuildConfig.DEBUG,\n" in source("ui/TripScreen.kt"))
+        // Both drawings are given what that one rule lets through, and the signs of a log come to a drawing by no other way.
+        val page = source("ui/TripPage.kt")
+        assertTrue("val signs = remember(shape, points) { points.map(shape::placeOf) }" in page && "val beside = TripBeside(points, spots)" in page)
+        assertEquals(setOf("ui/TripPage.kt"), all.filterValues { "it.point }" in it }.keys)
+        assertTrue("TripSketch(end, true, distance, hours, HIGHEST, TripBeside())" in source("ui/TripOpenOne.kt"))
+        assertEquals(setOf("ui/TripInk.kt", "ui/TripDrawing.kt", "ui/TripSolidDrawing.kt"), all.filterValues { "signMark(" in it }.keys - "ui/TripMarks.kt")
+    }
+
+    @Test
+    fun `the places marked are a flag on both drawings, at the height of the path, and the legend says what it is`() {
+        val page = source("ui/TripPage.kt")
+        assertTrue("ui.places.map { it.point((it.atMs - ui.trip.id).toInt()) }" in page && "val marked = remember(shape, spots) { spots.map(shape::placeOf) }" in page)
+        val solid = source("ui/TripSolidDrawing.kt")
+        assertTrue("for (marked in beside.places) flagMark(seen(marked, ride.heights?.within(marked.tMs) ?: Float.NaN), ink)" in solid && "marksBeside(ride, now, dot, beside, ink)" in solid)
+        val stage = source("ui/TripStage.kt")
+        assertTrue("picture.beside, said, high)" in stage && "places = picture.beside.places.isNotEmpty()," in stage)
+        assertTrue("places = places.isNotEmpty())" in source("ui/TripDrawing.kt"))
+        assertTrue("if (places) Item(stringResource(R.string.trip_places_title), SAMPLE) { flagMark(" in source("ui/TripInk.kt"))
     }
 
     @Test
@@ -378,7 +412,7 @@ class TripsScreenIsWiredTest {
         assertTrue("read off the main thread, before the path is shown", "viewer.opened(withContext(Dispatchers.IO) { store.choices.solid })\n" in screen)
         assertTrue("and written there too", "scope.launch(Dispatchers.IO + NonCancellable) { store.choices.solid = three }" in screen)
         val page = source("ui/TripPage.kt")
-        assertTrue("if (ride == null) flat() else TripStage(ride, TripSketch(end, arrived, distance, hours, highest, points), seeing.viewer, player, flat)" in page)
+        assertTrue("if (ride == null) flat() else TripStage(ride, TripSketch(end, arrived, distance, hours, highest, beside), seeing.viewer, player, flat)" in page)
         assertTrue("if (three) Solid(ride, solid, picture, viewer, player) else flat()" in source("ui/TripStage.kt"))
     }
 

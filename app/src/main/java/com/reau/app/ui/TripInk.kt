@@ -73,13 +73,13 @@ internal fun TripScale(text: String, length: Dp) {
 }
 
 /**
- * What the marks of the drawing are, of those that are not plain by themselves, under it: the line of the [gaps], the mark of the [signs] and, in three dimensions, the line with no altitude ([flat]), each only
+ * What the marks of the drawing are, of those that are not plain by themselves, under it: the line of the [gaps], the mark of the [signs], the flag of the [places] marked and, in three dimensions, the line with no altitude ([flat]), each only
  * when there is one. Where it started and where it ended a screen reader hears with the drawing.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TripLegend(gaps: Boolean, signs: Boolean, flat: Boolean = false) {
-    if (!gaps && !signs && !flat) return
+internal fun TripLegend(gaps: Boolean, signs: Boolean, places: Boolean = false, flat: Boolean = false) {
+    if (listOf(gaps, signs, places, flat).none { it }) return
     val ink = tripInk()
     FlowRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), Arrangement.spacedBy(20.dp), Arrangement.spacedBy(6.dp)) {
         if (gaps) Item(stringResource(R.string.trip_no_signal), SAMPLE_LINE) {
@@ -87,6 +87,8 @@ internal fun TripLegend(gaps: Boolean, signs: Boolean, flat: Boolean = false) {
             drawLine(ink.gap, Offset(0f, center.y), Offset(size.width, center.y), stroke.width, pathEffect = stroke.pathEffect)
         }
         if (signs) Item(stringResource(R.string.trip_sign), SAMPLE) { signMark(center, ink) }
+        // Its pole is at the left of it: the foot goes half a flag before the middle.
+        if (places) Item(stringResource(R.string.trip_places_title), SAMPLE) { flagMark(Offset(center.x - FLAG_SAMPLE.toPx(), size.height), ink) }
         if (flat) {
             Item(stringResource(R.string.trip_no_height), SAMPLE_LINE) {
                 drawLine(ink.edge ?: ink.path, Offset(0f, center.y), Offset(size.width, center.y), LINE.toPx())
@@ -112,3 +114,4 @@ private val BIKE = 7.dp
 private val TRIANGLE = 12.dp
 private val SAMPLE = 20.dp
 private val SAMPLE_LINE = 30.dp
+private val FLAG_SAMPLE = 5.5.dp

@@ -64,11 +64,12 @@ private fun Solid(ride: TripRide, solid: TripSolid, picture: TripSketch, viewer:
     val ends = "${stringResource(R.string.trip_start)}, ${picture.end}"
     val said = listOfNotNull(stringResource(R.string.trip_solid_drawing, picture.distance, picture.hours), ends, raised).joinToString(". ")
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        TripSolidDrawing(ride, viewer, player, picture.arrived, picture.signs, said, (maxWidth * PROPORTION).coerceIn(LOWEST, maxOf(LOWEST, picture.highest)))
+        val high = (maxWidth * PROPORTION).coerceIn(LOWEST, maxOf(LOWEST, picture.highest))
+        TripSolidDrawing(ride, viewer, player, picture.arrived, picture.beside, said, high)
     }
     // It turns with the drawing, against the clock as the drawing does.
     MapFoot(turn = -viewer.view.yaw, raised?.let { words -> { TallerChip(words) } })
-    TripLegend(gaps = ride.land.shape.hasGaps, signs = picture.signs.isNotEmpty(), flat = solid.hasFlat)
+    TripLegend(gaps = ride.land.shape.hasGaps, signs = picture.beside.signs.isNotEmpty(), places = picture.beside.places.isNotEmpty(), flat = solid.hasFlat)
 }
 
 @Composable

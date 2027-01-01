@@ -64,7 +64,7 @@ private fun OpenedPath(offer: TripOffer, path: TripPath, hours: String, numbers:
     val said = "${stringResource(R.string.trip_drawing, distance, hours)}. ${stringResource(R.string.trip_start)}, $end"
     SettingsGroup(null, null, listOf {
         val flat: @Composable () -> Unit = { TripDrawing(shape, true, said, numbers, HIGHEST, emptyList()) { ride?.let { player.scene(it.replay) } } }
-        if (ride == null) flat() else TripStage(ride, TripSketch(end, true, distance, hours, HIGHEST, emptyList()), viewer, player, flat)
+        if (ride == null) flat() else TripStage(ride, TripSketch(end, true, distance, hours, HIGHEST, TripBeside()), viewer, player, flat)
     })
     if (ride != null) SettingsGroup(null, null, listOf { TripPreviewBar(ride, numbers, player, timed = !offer.entry.untimed) })
 }

@@ -45,7 +45,7 @@ private class SolidBike(val tMs: Int, val seen: Boolean) {
  * is behind the bike is drawn over the rest, which goes faint. A finger that goes sideways turns it, two bring it near; up and down the page scrolls. A screen reader hears [said] alone.
  */
 @Composable
-internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPlayer, arrived: Boolean, signs: List<TripPoint>, said: String, high: Dp) {
+internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPlayer, arrived: Boolean, beside: TripBeside, said: String, high: Dp) {
     val solid = ride.land.solid ?: return
     val ink = tripInk()
     Spacer(
@@ -81,11 +81,7 @@ internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPl
                     val plot = pen.plot
                     val last = plot.nodes.size - 1
                     tripMarks(Offset(plot.topX[0], plot.topY[0]), Offset(plot.topX[last], plot.topY[last]), ink, arrived)
-                    for (sign in signs) {
-                        val place = ride.land.shape.placeOf(sign)
-                        now.project(solid.east(place), solid.north(place), solid.up(ride.heights?.at(sign.tMs) ?: Float.NaN), dot)
-                        signMark(Offset(dot.x, dot.y), ink)
-                    }
+                    marksBeside(ride, now, dot, beside, ink)
                     bike?.let {
                         drawLine(ink.mark, Offset(it.foot.x, it.foot.y), Offset(it.top.x, it.top.y), STEM.toPx())
                         bikeMark(Offset(it.top.x, it.top.y), ink, it.seen)
@@ -93,6 +89,18 @@ internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPl
                 }
             },
     )
+}
+
+/** Each of what is beside the path where [lens] sees it, at the height of the path at its moment: the signs of the log, and over them the flags of the places marked. */
+private fun DrawScope.marksBeside(ride: TripRide, lens: TripLens, dot: TripDot, beside: TripBeside, ink: TripInk) {
+    val solid = ride.land.solid ?: return
+    fun seen(point: TripPoint, metres: Float): Offset {
+        val place = ride.land.shape.placeOf(point)
+        lens.project(solid.east(place), solid.north(place), solid.up(metres), dot)
+        return Offset(dot.x, dot.y)
+    }
+    for (sign in beside.signs) signMark(seen(sign, ride.heights?.at(sign.tMs) ?: Float.NaN), ink)
+    for (marked in beside.places) flagMark(seen(marked, ride.heights?.within(marked.tMs) ?: Float.NaN), ink)
 }
 
 /**

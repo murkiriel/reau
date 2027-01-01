@@ -34,6 +34,9 @@ internal class TripHeights private constructor(
         }
     }
 
+    /** As [at], with a moment before the first altitude or after the last one taken as theirs: what is marked at the stop where a ride ends comes after its last point. */
+    fun within(tMs: Int): Float = at(tMs.coerceIn(times.first(), times.last()))
+
     /** The altitudes from [startMs] to [endMs] in [parts] of the same time each; a part is null when nothing says how high the bike was in it. */
     fun pieces(startMs: Int, endMs: Int, parts: Int): List<TripRise?> {
         val each = (endMs - startMs).toDouble() / parts

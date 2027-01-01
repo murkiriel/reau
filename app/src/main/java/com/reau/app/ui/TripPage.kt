@@ -34,6 +34,7 @@ import com.reau.app.trips.TripDays
 import com.reau.app.trips.TripEdit
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripLog
+import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripNote
 import com.reau.app.trips.TripPlaceMark
 import com.reau.app.trips.TripReading
@@ -159,6 +160,9 @@ private fun ShareButton(held: Boolean, onShare: () -> Unit, onLater: () -> Unit)
     }
 }
 
+/** Where the drawings of a path show the signs of its log: nowhere, unless they are [shown], which is of the debug build alone. */
+internal fun shownSigns(log: TripLog?, shown: Boolean): List<TripPoint> = log?.takeIf { shown }?.signs.orEmpty().mapNotNull { it.point }
+
 /** The path and its replay, or why there is none. */
 @Composable
 private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, seeing: TripSeeing, modifier: Modifier = Modifier) {
@@ -168,10 +172,10 @@ private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, se
         val player = seeing.player
         if (shape != null) add {
             val distance = ui.numbers.distance(ui.trip.totals.meters.toLong())
-            val log = ui.log.takeIf { ui.logShown }
-            val points = remember(log) { log?.signs.orEmpty().mapNotNull { it.point } }
+            val points = remember(ui.log, ui.logShown) { shownSigns(ui.log, ui.logShown) }
             val signs = remember(shape, points) { points.map(shape::placeOf) }
-            val marked = remember(shape, ui.places) { ui.places.map { shape.placeOf(it.point()) } }
+            val spots = remember(ui.places, ui.trip.id) { ui.places.map { it.point((it.atMs - ui.trip.id).toInt()) } }
+            val marked = remember(shape, spots) { spots.map(shape::placeOf) }
             // Being recorded, its end is only where the bike is: no arrival is marked.
             val arrived = !ui.current
             val end = stringResource(if (arrived) R.string.trip_end else R.string.trip_now)
@@ -180,7 +184,8 @@ private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, se
             val flat: @Composable () -> Unit = {
                 TripDrawing(shape, arrived, said, ui.numbers, highest, signs, marked) { ride?.let { player.scene(it.replay) } }
             }
-            if (ride == null) flat() else TripStage(ride, TripSketch(end, arrived, distance, hours, highest, points), seeing.viewer, player, flat)
+            val beside = TripBeside(points, spots)
+            if (ride == null) flat() else TripStage(ride, TripSketch(end, arrived, distance, hours, highest, beside), seeing.viewer, player, flat)
         }
         if (ride != null) add {
             if (ui.trip.untimed) TripPreviewBar(ride, ui.numbers, player, timed = false) else TripReplayControls(ui.trip, ride, ui.numbers, player)

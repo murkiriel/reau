@@ -48,7 +48,7 @@ internal fun TripDrawing(
         Column {
             Picture(shape, frame, arrived, signs, places, now, Modifier.fillMaxWidth().height(high))
             MapFoot(turn = 0f) { TripScale(bar.text, with(density) { (bar.meters * frame.pxPerMetre).toFloat().toDp() }) }
-            TripLegend(gaps = shape.hasGaps, signs = signs.isNotEmpty())
+            TripLegend(gaps = shape.hasGaps, signs = signs.isNotEmpty(), places = places.isNotEmpty())
         }
     }
 }
