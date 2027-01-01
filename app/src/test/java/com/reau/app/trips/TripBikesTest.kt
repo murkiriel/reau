@@ -432,6 +432,50 @@ class TripBikesTest {
     }
 
     @Test
+    fun `a marked copy cut and read again still says of which each trip that was here is`() {
+        val marked = copyOfThree
+        val phone = another("RE_ZZ99_000999", trips = listOf(null))
+        val keep = store.ids().drop(1).toSet()
+        TripCopy(phone).read(ofBefore(marked, keep, gpx = false))
+        TripCopy(phone, goOn = { check(phone.book?.apart != true) { "cut" } }).read(marked)
+        TripCopy(phone).read(marked)
+        assertEquals(listOf("W", "none", "none", "X"), phone.said())
+        assertEquals("", phone.book?.owed?.joinToString())
+    }
+
+    @Test
+    fun `what the rider says between a marked copy that was cut and the next reading stays`() {
+        val marked = copyOfThree
+        val phone = another("RE_ZZ99_000999", trips = listOf(null))
+        val keep = store.ids().drop(1).toSet()
+        TripCopy(phone).read(ofBefore(marked, keep, gpx = false))
+        TripCopy(phone, goOn = { check(phone.book?.apart != true) { "cut" } }).read(marked)
+        val last = store.ids().last()
+        phone.assign(listOf(last), 1)
+        TripCopy(phone).read(marked)
+        assertEquals(1, phone.bikes.of(last))
+    }
+
+    @Test
+    fun `a trip joined where the copy was made, after an older copy, is not given to the one alone here`() {
+        ride(1)
+        ride(1)
+        ride(2)
+        val (deleted, later, first) = store.ids()
+        val older: () -> ByteArrayInputStream = ByteArrayOutputStream().also { TripCopy(store).write(it) }.toByteArray().let { { ByteArrayInputStream(it) } }
+        val phone = another("RE_ZZ99_000999")
+        TripCopy(phone).read(ofBefore(older, setOf(first, later), gpx = false))
+        assertTrue(TripEditor(store, null).edit(TripEdit.Join(first, later)))
+        store.bikes.set(deleted, null)
+        book.remove(2)
+        book.apart = true
+        val marked = ByteArrayOutputStream().also { TripCopy(store).write(it) }.toByteArray()
+        TripCopy(phone).read({ ByteArrayInputStream(marked) })
+        assertEquals("X", phone.book!!.of(phone.bikes.of(later)!!)!!.let { if (it.key.name == "RE_ZZ99_000999") "W" else "X" })
+        assertEquals(phone.bikes.of(first), phone.bikes.of(later))
+    }
+
+    @Test
     fun `what the rider said of a trip while the copy is read stays`() {
         val marked = copyOfThree
         val phone = another("RE_ZZ99_000999", trips = listOf(null))

@@ -29,6 +29,9 @@ internal class TripCopyBikes(private val store: TripStore, private val hold: (In
     private val loose = HashSet<Long>()
     private val given = HashSet<Long>()
 
+    /** Of which the copy says each trip here was, that was joined into another where it was made. */
+    private val joined = HashMap<Long, Int?>()
+
     /** What the copy said of the ones here before that was done. */
     private val passed = HashMap<Long, TripLabel?>()
 
@@ -42,7 +45,9 @@ internal class TripCopyBikes(private val store: TripStore, private val hold: (In
         theirs = BikeReturn(book, BikeCopy.read(bytes))
         apart = BikeCopy.isApart(bytes) && !book.apart
         val all = book.all()
-        alone = all.singleOrNull()?.number
+        // Where they are apart already none is given to the one alone any more, and what a reading that was cut left unsaid is said now.
+        alone = all.singleOrNull()?.number?.takeIf { !book.apart }
+        loose += book.owed
         single = all.size <= 1
         listed = if (apart) BikeCopy.trips(bytes) else emptySet()
     }
@@ -57,6 +62,7 @@ internal class TripCopyBikes(private val store: TripStore, private val hold: (In
     fun take(id: Long): Pair<TripLabel?, Int> {
         val (label, cost) = waiting.remove(id) ?: return null to 0
         (listOfNotNull(label.bike) + label.pieces.values.filterNotNull()).forEach { theirs?.ready(it) }
+        joined += label.pieces.filterKeys { it != id && store.fileOf(it).isFile }
         return label to cost
     }
 
@@ -79,6 +85,8 @@ internal class TripCopyBikes(private val store: TripStore, private val hold: (In
         val its = if (book.apart) emptyList() else store.ownIds().filter { isLoose(it, book) }
         val own = if (alone == null) emptyList() else its.filter { it !in listed }
         if (alone?.let { store.assign(own, it) } == false) return false
+        // Kept before they are apart: a reading cut from then on does not lose which ones the copy is to say.
+        if (single) book.owed += its.filter { it in listed }
         book.apart = true
         apart = !book.apart
         // Added to what a time before that failed left.
@@ -99,8 +107,14 @@ internal class TripCopyBikes(private val store: TripStore, private val hold: (In
         }
         // Not one that the rider gave to another meanwhile, or erased.
         val its = loose.remove(id) && store.fileOf(id).isFile && (isLoose(id, book) || store.bikes.of(id) == alone)
-        return !its || store.bikes.write(id, ours(label) ?: TripLabel(null))
+        if (!its) return true
+        val written = store.bikes.write(id, ours(label) ?: TripLabel(null))
+        if (written && theirs != null) book.owed -= id
+        return written
     }
+
+    /** After the copy was read, whole or not: a trip here that the copy has only inside a joined one is of the motorcycle that its piece there says ([stays]). */
+    fun ofJoined(): Boolean = synchronized(store) { joined.map { (id, its) -> stays(id, TripLabel(its)) }.all { it } }
 
     private fun isLoose(id: Long, book: BikeBook) = store.bikes.of(id).let { it == null || !book.has(it) }
 
@@ -242,6 +256,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                 }
             }.onFailure { got.lack(lackOf(it)) }
         } finally {
+            if (!got.bikes.ofJoined()) got.lack(TripsLack.ROOM)
             store.restoring.decrementAndGet()
         }
         return TripsBack(got.added.size, got.had, got.why != null, got.untimed, got.why ?: TripsLack.BROKEN)
@@ -389,10 +404,8 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             next()
             val id = track.startMs.takeIf { it in STARTS } ?: return lack(TripsLack.BROKEN)
             val bytes = ByteArray(TripFormat.HEADER_BYTES) + track.records
-            val took = TripReading(id, 0, keepPoints = false).apply {
-                for (i in 0 until track.records.size / TripFormat.RECORD_BYTES) TripFormat.record(track.records, i * TripFormat.RECORD_BYTES)?.let(::add)
-            }.sum.totals.totalMs
-            val span = id..id + took
+            val reading = readingIn(id, bytes, keepPoints = true)
+            val span = id..id + reading.sum.totals.totalMs
             if (id in here || id in added || isThere(span)) {
                 had++
                 done(added.size + had)
@@ -400,7 +413,8 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             }
             val note = TripNote.of(TripNote.cut(track.name, TripNote.NAME_MOST), "").takeUnless { it.isEmpty }
             val before = added.size
-            put(Arrived(id, note, emptyList(), note ?: TripNote(), emptySet(), bike = null), bytes)
+            val parts = partsOf(id, reading, span.last, marked) { store.read(it) }
+            put(Arrived(id, note, emptyList(), note ?: TripNote(), emptySet(), bike = null), bytes, parts)
             if (added.size > before) spans?.add(span)
             done(added.size + had)
         }
@@ -492,12 +506,10 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                     if (arrived.marks.isNotEmpty()) {
                         // Received from others: it takes the place of no part of a ride, and no ride of the rider's stands for it.
                         put(arrived, whole)
-                    } else if (came == null) {
-                        put(arrived, whole, partsOf(id, reading, endMs, marked) { store.read(it) })
-                    } else if (isThere(id..endMs)) {
+                    } else if (came != null && isThere(id..endMs)) {
                         stays()
                     } else {
-                        put(arrived, whole)
+                        put(arrived, whole, partsOf(id, reading, endMs, marked) { store.read(it) })
                     }
                 }
             }

@@ -111,6 +111,13 @@ internal class BikeBook(private val prefs: SharedPreferences) {
             prefs.edit().putBoolean(APART, value).commit()
         }
 
+    /** The trips here of which a marked copy is still to say the motorcycle: the reading of it may be cut, and the next one goes on ([com.reau.app.trips.TripCopyBikes]). */
+    var owed: Set<Long>
+        get() = prefs.getString(OWED, null).orEmpty().split(' ').mapNotNullTo(HashSet()) { it.toLongOrNull() }
+        set(value) {
+            prefs.edit().putString(OWED, value.joinToString(" ")).commit()
+        }
+
     /** Whether all that an update has to move was moved. */
     var migrated: Boolean
         get() = prefs.getBoolean(MIGRATED, false)
@@ -131,6 +138,7 @@ internal class BikeBook(private val prefs: SharedPreferences) {
         private const val CURRENT = "current"
         private const val LEAVING = "leaving"
         private const val APART = "apart"
+        private const val OWED = "owed"
         private const val MIGRATED = "migrated"
         private const val PLAN = "plan"
         private const val SALT = "salt"

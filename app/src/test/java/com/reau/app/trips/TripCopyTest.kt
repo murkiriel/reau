@@ -525,6 +525,26 @@ class TripCopyTest {
     }
 
     @Test
+    fun `a whole trip that is from a GPX file takes the place of a part with more than half hidden`() {
+        val from = longRide()
+        val id = from.ids().single()
+        val part = shared(from, 500)
+        val gpx = shared(from, 0)
+        bring(part)
+        assertTrue("less than half is seen", new.entries().single().totals.totalMs < from.entries().single().totals.totalMs / 2)
+        assertEquals(Triple(1, 0, false), bring(gpx))
+        assertEquals(listOf(id), new.ids())
+        // And the same from a copy of a phone that has it from that file.
+        val there = thirdPhone()
+        bring(gpx, to = there)
+        val copy = whole(there)
+        new.eraseAll()
+        bring(part)
+        assertEquals(Triple(1, 0, false), bring(copy))
+        assertEquals(listOf(id), new.ids())
+    }
+
+    @Test
     fun `what the rider wrote on the part since stays, with what the copy has written`() {
         val from = longRide()
         val id = from.ids().single()
