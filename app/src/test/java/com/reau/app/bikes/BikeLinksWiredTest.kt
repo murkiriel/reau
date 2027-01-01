@@ -82,6 +82,17 @@ class BikeLinksWiredTest {
     }
 
     @Test
+    fun `a connection is told to the pairings, and a choice that it found waiting to the screens, all with the switch on alone`() {
+        val shelves = code("bikes/BikeShelves.kt")
+        assertTrue("BikeLinks.of(app).step { on -> if (on) came(bike) }" in shelves)
+        assertTrue("override fun chosen(): Int? = BikeLinks.of(app).step { on -> if (on) kept.wanted else null }" in shelves)
+        inOrder(shelves.substringAfter("internal fun bikeSources("), "dashCame = steps::dashCame,", "found = steps::found,")
+        assertTrue("BikeLinks.of(app).step { on -> linkedBy(on, adding, kept.wanted) } ?: this" in code("bikes/BikeLinkSteps.kt"))
+        // The mode of the panel that waits is looked at once the choice is the current one again.
+        inOrder(code("bikes/BikeWatch.kt").substringAfter("distinctUntilChanged().collect { now ->"), "all.see(now)", "publish(app, book)")
+    }
+
+    @Test
     fun `what the phone holds of the panel that was in use goes, and the log says nothing of which motorcycle it is`() {
         val links = code("bikes/BikeLinks.kt")
         inOrder(

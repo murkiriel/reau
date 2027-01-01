@@ -37,15 +37,15 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, pri
 
     /** The rider chose the motorcycle [number], and [become] makes it the current one: the connection goes to it now, or when what is on ends. An addition is given up. */
     fun choose(number: Int, become: () -> Unit) {
-        kept.wanted = number
         giveUp()
+        kept.wanted = number
         become()
         settle(on = true)
     }
 
     /**
-     * With nothing on: an addition that is over is undone, and the motorcycle chosen takes its place. With the switch off ([on] false) there is no choice to follow and no addition: what is in use stays, and one left open is
-     * undone.
+     * With nothing on: an addition that is over is undone, and the motorcycle chosen takes its place, whichever connected since it was chosen. With the switch off ([on] false) there is no choice to follow and no addition:
+     * what is in use stays, and one left open is undone.
      */
     fun settle(on: Boolean) {
         if (!on) {
@@ -61,8 +61,11 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, pri
             bike == null -> if (kept.wanted?.let(book::has) == false) kept.wanted = null
             // Nothing was chosen: only an empty place is filled, by the current one. A name typed and erased, or an addition cut as it began.
             kept.wanted == null -> if (places.missing(bike)) places.put(bike)
-            // Another one connected since, and is the current one: it stays.
-            bike.number != book.current || places.put(bike) -> kept.wanted = null
+            places.put(bike) -> {
+                // It is already, unless the process ended in the middle of [choose] or of a connection ([came]).
+                book.current = bike.number
+                kept.wanted = null
+            }
         }
     }
 
@@ -87,7 +90,7 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, pri
     fun add(type: PanelType): Boolean {
         giveUp()
         settle(on = true)
-        val can = ready && kept.adding == null && !places.slots.getValue(type).unreadable
+        val can = ready && kept.adding == null && kept.wanted == null && !places.slots.getValue(type).unreadable
         val back = if (can) places.owner(type) else null
         val begun = can && places.clear(type) && kept.add(BikeAddition(type, back?.number ?: 0, world.wallMs()))
         if (can && !begun) {
@@ -112,10 +115,14 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, pri
         kept.adding?.takeUnless { it.givenUp }?.let { kept.add(it.copy(sinceMs = 0)) }
     }
 
-    /** [bike] connected and is the current one: its pairing is kept as it is now, and an addition of its kind of panel has its motorcycle. */
+    /**
+     * [bike] connected: its pairing is kept as it is now, and an addition of its kind of panel has its motorcycle. It is the current one, unless the rider chose another that the connection does not go to yet: what was on then
+     * may connect after the choice, or again after a drop, and that takes no choice back.
+     */
     fun came(bike: Bike) {
         if (kept.adding?.type == bike.type) kept.add(null)
         places.keep(bike)
+        kept.wanted?.takeIf(book::has)?.let { book.current = it }
     }
 
     /** The kind of panel of the motorcycle being added; null with none. */

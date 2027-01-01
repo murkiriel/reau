@@ -48,5 +48,4 @@ internal fun stopAddingBike(context: Context) = BikeWatch.change(context) {
 }
 
 /** What the switch adds to what the screens show. */
-internal fun BikesShown.withLinks(app: Context): BikesShown =
-    BikeLinks.of(app).step { on -> copy(linked = on, adding = adding, pending = on && kept.wanted != null) } ?: this
+internal fun BikesShown.withLinks(app: Context): BikesShown = BikeLinks.of(app).step { on -> linkedBy(on, adding, kept.wanted) } ?: this

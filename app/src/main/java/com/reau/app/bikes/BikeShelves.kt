@@ -46,6 +46,8 @@ internal fun bikeShelf(app: Context): BikeShelf = object : BikeShelf {
         BikeLinks.of(app).step { on -> if (on) came(bike) }
     }
 
+    override fun chosen(): Int? = BikeLinks.of(app).step { on -> if (on) kept.wanted else null }
+
     override fun forgot(number: Int?) = BikeLinks.of(app).forgotten(number)
 
     override fun paired(type: PanelType): Int? = BikeLinks.of(app).step { on -> if (on) inUse(type) else null }
@@ -56,7 +58,7 @@ internal fun bikeSources(app: Context, steps: BikeSteps) = BikeSources(
     wifiName = { DashPairing.open(app).ssid },
     podAddress = { PodStore.open(app).address },
     wallMs = System::currentTimeMillis,
-    dashCame = { DashReadings.use(it, connected = true) },
+    dashCame = steps::dashCame,
     found = steps::found,
 )
 

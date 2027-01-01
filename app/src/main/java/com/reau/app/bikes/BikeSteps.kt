@@ -33,8 +33,11 @@ internal interface BikeShelf {
     /** The rider chose the motorcycle [number]: [become] makes it the current one, and the connection goes to it when it may. */
     fun choose(number: Int, become: () -> Unit) = become()
 
-    /** [bike] connected, and is the current one. */
+    /** [bike] connected, and is the current one: one chosen that the connection does not go to yet ([chosen]) is that again. */
     fun came(bike: Bike) = Unit
+
+    /** The motorcycle that the rider chose with another one in use, until the connection goes to it. */
+    fun chosen(): Int? = null
 
     /** The panel of the motorcycle [number] was forgotten; null: of none that is known. */
     fun forgot(number: Int?) = Unit
@@ -62,6 +65,13 @@ internal class BikeSteps(private val book: BikeBook, private val shelf: BikeShel
         if (!book.waits && book.all().count { it.type == bike.type } == 1) shelf.adopt(bike)
         if (bike.type == PanelType.DASH) shelf.useReadings(bike.number, connected = false)
         shelf.came(bike)
+    }
+
+    /** A dash is ready, and it is the motorcycle [live] (null: it is not known which): what it said goes into its set. The screens look at the one chosen meanwhile, if there is one, as they did before it came. */
+    fun dashCame(live: Int?) {
+        shelf.useReadings(live, connected = true)
+        val chosen = runCatching { shelf.chosen()?.let(book::of) }.getOrNull() ?: return
+        if (chosen.type == PanelType.DASH && chosen.number != live) shelf.useReadings(chosen.number, connected = false)
     }
 
     fun choose(number: Int) {

@@ -41,7 +41,7 @@ class BikeStepsTest {
         }
     }
     private val steps = BikeSteps(book, shelf)
-    private val rides = BikeRides(book, BikeSources({ name }, { null }, { 7 }, { shelf.useReadings(it, true) }, steps::found))
+    private val rides = BikeRides(book, BikeSources({ name }, { null }, { 7 }, steps::dashCame, steps::found))
 
     @Test
     fun `at the start the readings are held from the first moment, also with no motorcycle yet`() {
@@ -120,7 +120,7 @@ class BikeStepsTest {
     }
 
     /** The shelf of the switch "Parear mais de uma moto": it is told of each step, and may have a motorcycle of its own for a panel. */
-    private inner class Linked(var inUse: Int? = null) : BikeShelf by shelf {
+    private inner class Linked(var inUse: Int? = null, var chosen: () -> Int? = { null }) : BikeShelf by shelf {
         override fun choose(number: Int, become: () -> Unit) {
             said += "choose $number, now ${book.current}"
             become()
@@ -134,6 +134,8 @@ class BikeStepsTest {
         override fun forgot(number: Int?) {
             said += "forgot $number, here ${number?.let(book::of)?.here}"
         }
+
+        override fun chosen(): Int? = chosen.invoke()
 
         override fun paired(type: PanelType): Int? = inUse
     }
@@ -155,6 +157,24 @@ class BikeStepsTest {
         steps.forgetDash("RE_ZZ99_000999")
         steps.forgetPod(testAddress(), null)
         assertEquals("nothing known was forgotten, and that is said too", listOf("forget null", "forgot null, here null", "forgot null, here null"), said)
+    }
+
+    @Test
+    fun `with a dash chosen that the connection does not go to yet, its readings stay on the screen when the one in use comes`() {
+        val one = book.connectedDash(name, 1)!!
+        val two = book.connectedDash("RE_ZZ99_000222", 2)!!
+        val pod = book.connectedPod("ZQ7K4XW9P", testAddress(), 3)!!
+        val linked = Linked()
+        val steps = BikeSteps(book, linked)
+        for (chosen in listOf(two.number, one.number, pod.number, 99, null)) {
+            linked.chosen = { chosen }
+            steps.dashCame(one.number)
+            assertEquals("$chosen", listOfNotNull("use 1 true", "use 2 false".takeIf { chosen == two.number }), said)
+            said.clear()
+        }
+        linked.chosen = { error("the pairings failed") }
+        steps.dashCame(null)
+        assertEquals("what it said has its set all the same", listOf("use null true"), said)
     }
 
     @Test

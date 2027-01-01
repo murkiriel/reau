@@ -50,6 +50,15 @@ class BikeScreensTest {
         book.connectedDash(name, 1)
         val shown = book.snapshot(live = null)
         assertEquals(listOf(false, null, false), listOf(shown.linked, shown.adding, shown.pending))
+        assertEquals("one that was left open when it was turned off", shown.copy(adding = PanelType.DASH), shown.linkedBy(false, PanelType.DASH, 2))
+    }
+
+    @Test
+    fun `a choice waits while the connection is with another one, and not when it is with that one already`() {
+        val shown = BikesShown(listOf(dash, pod, dash.copy(number = 3)), current = 3, paired = mapOf(PanelType.DASH to 1, PanelType.POD to 2))
+        assertEquals(listOf(false, true, false, false), listOf(null, 3, 1, 2).map { shown.linkedBy(true, null, it).pending })
+        assertTrue(shown.linkedBy(true, null, null).linked)
+        assertEquals(PanelType.POD, shown.linkedBy(true, PanelType.POD, null).adding)
     }
 
     @Test

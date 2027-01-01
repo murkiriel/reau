@@ -40,6 +40,10 @@ internal data class BikesShown(
     val several: Boolean get() = all.size >= 2
 }
 
+/** What the switch "Parear mais de uma moto" adds: whether it is [on], the panel of the motorcycle being [added], and the one [chosen] that the connection does not go to yet, unless it is the one that it is with. */
+internal fun BikesShown.linkedBy(on: Boolean, added: PanelType?, chosen: Int?): BikesShown =
+    copy(linked = on, adding = added, pending = on && chosen != null && chosen !in paired.values)
+
 internal fun BikeBook.snapshot(live: Int?, paired: Map<PanelType, Int> = emptyMap()): BikesShown {
     val all = all().map { BikeShown(it.number, it.type, it.nickname, it.key.name, it.version, it.here, it.imported) }
     val alike = all.filter { it.unnamed }.groupingBy { it.type }.eachCount()

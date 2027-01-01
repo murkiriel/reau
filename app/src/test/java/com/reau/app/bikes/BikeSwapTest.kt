@@ -60,14 +60,35 @@ class BikeSwapTest {
     }
 
     @Test
-    fun `one that connected after the choice is the current one and stays in use`() {
+    fun `the one in use connects after the choice, or again, and the choice stays`() {
         val (one, two) = twoDashes()
         phone.idle = false
         phone.choose(one)
-        phone.rideDash(second)
+        repeat(2) {
+            phone.rideDash(second, points = listOf(9))
+            assertEquals("the one chosen is the current one all the same", one.number, phone.book.current)
+            assertEquals("and the connection is with the other one until it stops", second, phone.dash.ssid)
+        }
         phone.swap.settle(on = true)
-        assertEquals(two.number, phone.book.current)
-        assertEquals(second, phone.dash.ssid)
+        assertEquals(BikeLink(first, "secret one", true, listOf(7, 8)), phone.inUse[0])
+        assertEquals(one.number, phone.book.current)
+        assertFalse(phone.kept.open)
+        phone.choose(two)
+        assertEquals(BikeLink(second, "12345678", true, listOf(9)), phone.inUse[0])
+        // With nothing chosen, the one that connects is the current one.
+        phone.rideDash(first)
+        assertEquals(one.number, phone.book.current)
+    }
+
+    @Test
+    fun `the process ends between a connection and the choice that it found waiting, and the choice is done`() {
+        val (one, _) = twoDashes()
+        phone.idle = false
+        phone.choose(one)
+        phone.book.connectedDash(second, phone.now)
+        phone.restart()
+        assertEquals(first, phone.dash.ssid)
+        assertEquals(one.number, phone.book.current)
         assertFalse(phone.kept.open)
     }
 
@@ -119,7 +140,10 @@ class BikeSwapTest {
             phone.swap.add(PanelType.DASH)
             phone.swap.giveUp()
             phone.swap.settle(on = true)
+            phone.idle = false
             phone.choose(one)
+            phone.tryDash(second, points = listOf(9))
+            phone.swap.settle(on = true)
             if (left == MOST_WRITINGS) assertTrue("all of it was tried", phone.writes.left > 0)
             phone.restart()
             comesBack("after $left writings", one, two)
@@ -224,7 +248,7 @@ class BikeSwapTest {
     }
 
     @Test
-    fun `given up while it connects, it is undone when it stops, unless it did connect`() {
+    fun `given up while it connects, it is undone when it stops, and if it did connect it is kept`() {
         val (one, two) = twoDashes()
         phone.swap.add(PanelType.DASH)
         phone.idle = false
@@ -239,9 +263,11 @@ class BikeSwapTest {
         phone.choose(two)
         val three = phone.rideDash(third)
         phone.swap.settle(on = true)
-        assertEquals(three.number, phone.book.current)
-        assertEquals(third, phone.dash.ssid)
+        assertEquals("another one was chosen since", two.number, phone.book.current)
+        assertEquals(second, phone.dash.ssid)
         assertFalse(phone.kept.open)
+        phone.choose(three)
+        assertEquals(BikeLink(third, "12345678", true), phone.inUse[0])
     }
 
     @Test
@@ -404,6 +430,18 @@ class BikeSwapTest {
         phone.book.heedStart(broken = false)
         phone.swap.settle(on = true)
         assertEquals(second, phone.dash.ssid)
+        // The one chosen cannot be read: none is added before it is gone to.
+        val record = phone.files[0].map.entries.first { first in "${it.value}" }.key
+        val bike = phone.files[0].map[record]
+        phone.idle = false
+        phone.choose(one)
+        phone.files[0].map[record] = null
+        phone.idle = true
+        assertFalse(phone.swap.add(PanelType.DASH))
+        assertEquals(second, phone.dash.ssid)
+        phone.files[0].map[record] = bike
+        phone.swap.settle(on = true)
+        assertEquals(first, phone.dash.ssid)
     }
 
     @Test
