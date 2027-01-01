@@ -64,6 +64,13 @@ internal fun bikeAddingTile(): PodDataTile? {
     return bikes?.adding?.let { PodDataTile(true, stringResource(R.string.moto_adding_short)) }
 }
 
+/** What the main screen's shortcut "Dados da moto" calls the motorcycle chosen, as its page does ([BikesShown.onTile]). */
+@Composable
+internal fun bikeTileName(type: PanelType): String? {
+    val bikes by BikeWatch.shown.collectAsStateWithLifecycle()
+    return bikes?.onTile(type)?.let { bikeTitle(it) }
+}
+
 /** [then] each time that the connection goes to another motorcycle, or to none, for the one being added. */
 @Composable
 internal fun FollowBikeSwaps(then: () -> Unit) {

@@ -40,6 +40,9 @@ internal data class BikesShown(
 
     val shown: BikeShown? get() = all.firstOrNull { it.number == current }
 
+    /** The one that the main screen's shortcut names with the panel [type] in use: one that has a nickname, or any when there are others to take it for. Null leaves what the shortcut says of the panel. */
+    fun onTile(type: PanelType): BikeShown? = shown?.takeIf { it.type == type && (it.nickname.isNotEmpty() || all.size >= 2) }
+
     /** Of which motorcycle the trips on the screens are, when they say it ([several]). */
     val shownTrips: BikeShown? get() = if (several) all.firstOrNull { it.number == trips } else null
 
