@@ -25848,6 +25848,8 @@ MUTATIONS += [
     ("Varias motos, fios: a sugestao ao Android fica a da outra moto", MAIN + "bikes/BikeLinks.kt", "DashWifiSuggestions.sync(app) else", "Unit else", _MF),
     ("Varias motos, fios: a adicao esquecida aberta nunca acaba", MAIN + "bikes/BikeLinkSteps.kt", "    Handler(Looper.getMainLooper()).postDelayed({ settleBikes(app) }, BikeAddition.MOST_MS)\n", "", _MF),
     ("Varias motos, fios: o app publicado pergunta o que a busca deixa passar", MAIN + "bikes/BikeLinkSteps.kt", "    if (!BuildConfig.DEBUG) return\n", "", ["DashPassOverTest"]),
+    ("Varias motos, fios: o app publicado le a chave a cada Ligar", MAIN + "bikes/BikeLinks.kt", "on = { BuildConfig.DEBUG && runCatching {", "on = { runCatching {", _MF),
+    ("Varias motos, vez: a busca cai quando o guardado nao abre", MAIN + "bikes/BikeTurns.kt", "if (passed == null) runCatching { step { } }", "if (passed == null) step { }", _MT),
 ]
 MUTATIONS += [
     ("Varias motos, busca: a ja pareada e achada com o melhor sinal", MAIN + "dash/DashScan.kt", "DashPick.strongest(DashPassOver.left(seen, passed), prefix, nowUs)", "DashPick.strongest(seen, prefix, nowUs)", ["DashPassOverTest"]),
