@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reau.app.R
@@ -111,6 +112,7 @@ fun ShortcutTile(
     external: Boolean = false,
     onUnavailable: (String) -> Unit = {},
     tag: String = "",
+    oneLine: Boolean = false,
 ) {
     val dark = LocalREauDark.current
     val colors = MaterialTheme.colorScheme
@@ -136,7 +138,10 @@ fun ShortcutTile(
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, modifier = Modifier.alpha(fade))
-                Text(said, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.testTag("${tag}_sub"))
+                Text(
+                    said, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.testTag("${tag}_sub"),
+                    maxLines = if (oneLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         if (external) {

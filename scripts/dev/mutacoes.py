@@ -9326,7 +9326,7 @@ MUTATIONS += [
     ("Atalhos: a sobra do cartão é contada em dp contra a palavra em px", MAIN + "ui/MainParts.kt",
      "MainLook.twoColumnTextDp(maxWidth.value) * density.density", "MainLook.twoColumnTextDp(maxWidth.value)", ["MainLookTest"]),
     ("Atalhos: os subtítulos não entram na medida da palavra mais longa", MAIN + "ui/MainParts.kt",
-     "ShortcutWords.longestPx(titles, subtitles),", "ShortcutWords.longestPx(titles, emptyList()),", ["MainLookTest"]),
+     "ShortcutWords.longestPx(titles, ShortcutWords.measured(subtitles, nickname)),", "ShortcutWords.longestPx(titles, emptyList()),", ["MainLookTest"]),
     ("Atalhos: a fileira ignora a coluna única", MAIN + "ui/MainShortcutRows.kt",
      "        left(Modifier.fillMaxWidth())\n", "        left(Modifier.fillMaxWidth().height(0.dp))\n", ["MainLookTest"]),
 ]
@@ -24284,7 +24284,7 @@ MUTATIONS += [
     ('lista060: o que a pessoa escondeu no pedaço some', 'app/src/main/java/com/reau/app/trips/TripCopy.kt', 'val hiding = arrived.cuts + parts.flatMap(store.cuts::of)', 'val hiding = if (parts.isEmpty()) arrived.cuts else emptyList()', ['TripCopyTest']),
     ('lista060: as áreas da cópia não chegam ao pedaço', 'app/src/main/java/com/reau/app/trips/TripCopy.kt', '} else if (id !in here || store.partials.of(id) != null) {', '} else if (id !in here) {', ['TripCopyTest']),
     ('lista060: o GPX não fica marcado', MAIN + "trips/TripCopy.kt",
-     'note ?: TripNote(), emptySet(), bike = null), bytes)', 'null, emptySet(), bike = null), bytes)', ['TripCopyTest']),
+     'note ?: TripNote(), emptySet(), bike = null), bytes, parts)', 'null, emptySet(), bike = null), bytes, parts)', ['TripCopyTest']),
     ('lista060: a cópia perde a marca do pedaço', 'app/src/main/java/com/reau/app/trips/TripCopy.kt', '        store.partials.of(trip.id)?.let { add(TripPartials.EXTENSION to it.content().toByteArray()) }\n', '', ['TripCopyTest']),
     ('lista060: o que a pessoa escreveu se perde', 'app/src/main/java/com/reau/app/trips/TripPartials.kt', 'now.name.isNotEmpty() && now.name != came.name', 'false', ['TripCopyTest']),
     ('lista060: a observação da pessoa se perde', 'app/src/main/java/com/reau/app/trips/TripPartials.kt', 'now.text != came.text }', 'false }', ['TripCopyTest']),
@@ -25177,7 +25177,7 @@ MUTATIONS += [
     ("video060: a chave da câmera aparece no vídeo 2D", _RU + "TripSharePage.kt", "if (video && ui.look.solid && ui.look.rises == true) {", "if (video) {", _RCARD),
     ("video060: o vídeo sai sem as duas escolhas", _RU + "TripShareScreen.kt",
      "TripFilmWish(choice.solid, seen, moving, fullHd, choice.light)", "TripFilmWish(choice.solid, seen, light = choice.light)", _RCARD),
-    ("lista060: um pedaço toma o lugar do que há", _RA + "TripCopy.kt", "} else if (isThere(id..endMs)) {", "} else if (false) {", ["TripCopyTest"]),
+    ("lista060: um pedaço toma o lugar do que há", _RA + "TripCopy.kt", "} else if (came != null && isThere(id..endMs)) {", "} else if (false) {", ["TripCopyTest"]),
     ("estacionei: apagar o trajeto deixa o ponto", _RA + "TripParked.kt", "spot.read()?.takeIf { !it.byHand }?.let { tripAt(it.atMs) } != id || spot.forget()", "true", _RPARK),
     ("estacionei: apagar outro trajeto leva o ponto", _RA + "TripParked.kt", "spot.read()?.takeIf { !it.byHand }?.let { tripAt(it.atMs) } != id || spot.forget()", "spot.forget()", _RPARK),
     ("estacionei: o ponto fica sem nenhum trajeto", _RA + "TripParked.kt", "!none || it.read()?.byHand == true || it.forget()", "true", _RPARK),
@@ -26281,6 +26281,18 @@ MUTATIONS += [
      "motos.add, alone, motos.toList)", "motos.add, alone)", MOTOUNICA),
     ("Moto única: o texto de tocar some em coreano", "app/src/main/res/values-ko/strings.xml",
      '<string name="moto_tap_to_change">', '<string name="moto_tap_to_change_x">', MOTOUNICA),
+]
+
+
+MUTATIONS += [
+    ("Raros cópia: a leitura cortada esquece de quais a cópia ainda diz a moto", MAIN + "trips/TripCopy.kt", "        loose += book.owed\n", "", ["TripBikesTest"]),
+    ("Raros cópia: o que foi dito entre duas leituras é desfeito", MAIN + "trips/TripCopy.kt", "alone = all.singleOrNull()?.number?.takeIf { !book.apart }", "alone = all.singleOrNull()?.number", ["TripBikesTest"]),
+    ("Raros cópia: o que a cópia já disse continua devido", MAIN + "trips/TripCopy.kt", "if (written && theirs != null) book.owed -= id", "", ["TripBikesTest"]),
+    ("Raros cópia: o pedaço unido depois fica com a moto sozinha", MAIN + "trips/TripCopy.kt", "        joined += label.pieces.filterKeys { it != id && store.fileOf(it).isFile }\n", "", ["TripBikesTest"]),
+    ("Raros cópia: o inteiro de um GPX não toma o lugar do pedaço", MAIN + "trips/TripCopy.kt", "put(Arrived(id, note, emptyList(), note ?: TripNote(), emptySet(), bike = null), bytes, parts)", "put(Arrived(id, note, emptyList(), note ?: TripNote(), emptySet(), bike = null), bytes)", ["TripCopyTest"]),
+    ("Raros cópia: o inteiro que a cópia tem de um GPX fica ao lado do pedaço", MAIN + "trips/TripCopy.kt", "} else if (came != null && isThere(id..endMs)) {\n                        stays()\n                    } else {", "} else if (came != null && isThere(id..endMs)) {\n                        stays()\n                    } else if (came != null) {\n                        put(arrived, whole)\n                    } else {", ["TripCopyTest"]),
+    ("Raros tela inicial: o apelido decide quantos atalhos vão por linha", MAIN + "ui/ShortcutWords.kt", "texts.filterNot { it == nickname }", "texts", ["MainLookTest"]),
+    ("Raros tela inicial: o apelido não é cortado no atalho", MAIN + "ui/MainShortcutRows.kt", "oneLine = wifi == bikeTileNickname(PanelType.DASH),", "oneLine = false,", ["PodDataTest"]),
 ]
 
 

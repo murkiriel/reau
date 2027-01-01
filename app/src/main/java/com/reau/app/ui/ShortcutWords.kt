@@ -59,6 +59,9 @@ object ShortcutWords {
         }
     }
 
+    /** The [texts] whose words say how many shortcuts go to a line: all but the motorcycle's [nickname], which its tile cuts with an ellipsis whatever its length. */
+    fun measured(texts: List<String>, nickname: String?): List<String> = texts.filterNot { it == nickname }
+
     /** The width in px, at the tiles' text styles and the system's font scale, of the widest word among the [titles] and the [subtitles]. */
     @Composable
     fun longestPx(titles: List<String>, subtitles: List<String>): Int {

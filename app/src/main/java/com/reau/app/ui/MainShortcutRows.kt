@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
+import com.reau.app.settings.PanelType
 import com.reau.app.ui.components.ShortcutTile
 
 /** The shortcuts' rows: [shortcuts] two by two, the last one with no pair on the whole line. */
@@ -64,7 +65,7 @@ private fun BikeTile(podData: PodDataTile?, wifi: String, extras: MainExtras, sa
     if (podData == null) {
         ShortcutTile(
             R.drawable.ic_ms_two_wheeler, stringResource(R.string.tile_wifi), wifi,
-            extras.onOpenWifi, modifier, tag = "tile_wifi",
+            extras.onOpenWifi, modifier, tag = "tile_wifi", oneLine = wifi == bikeTileNickname(PanelType.DASH),
         )
     } else {
         // The Tripper Pod mode: dimmed until the pod has answered (or one is kept), and a tap says why.
@@ -72,6 +73,7 @@ private fun BikeTile(podData: PodDataTile?, wifi: String, extras: MainExtras, sa
         ShortcutTile(
             R.drawable.ic_ms_two_wheeler, title, podData.sub, extras.onOpenWifi, modifier,
             enabled = podData.on, reason = podData.sub, onUnavailable = { why -> say("$title: ${why.lowercase()}.") }, tag = "tile_wifi",
+            oneLine = podData.sub == bikeTileNickname(PanelType.POD),
         )
     }
 }
