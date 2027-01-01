@@ -148,6 +148,21 @@ class TripGpxReaderTest {
         assertEquals(0, tracks.size)
     }
 
+    /** By the watch on the text itself, which not every parser has an equal of: what the parser says is another exception. The declaration falls on each place a chunk may be cut at. */
+    @Test
+    fun `a declaration after a comment, wherever it falls, is refused`() {
+        val sound = gpx(track(points(5)))
+        val head = sound.substringBefore("<gpx")
+        val rest = sound.removePrefix(head)
+        for (fill in 1..1_100) {
+            val comment = "<!--" + "x".repeat(fill) + "--><!--y-->"
+            read(head + comment + rest)
+            val whole = tracks.size
+            assertThrows("$fill", IllegalStateException::class.java) { read("$head$comment<!DOCTYPE gpx>$rest") }
+            assertEquals(whole, tracks.size)
+        }
+    }
+
     @Test
     fun `what is no GPX file, is cut short, is too deep or too long is refused`() {
         for (text in listOf("", "hello", "<kml/>", gpx(track(points(5))).dropLast(30), gpx("<a>".repeat(100) + "</a>".repeat(100)))) {

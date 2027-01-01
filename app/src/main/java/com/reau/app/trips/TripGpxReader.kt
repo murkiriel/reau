@@ -142,9 +142,19 @@ internal class TripGpxReader(
             if (left < 0 || total < 0) throw TripsTooMuch()
             for (i in at until at + had) count(into[i])
             val seen = tail + String(into, at, had)
-            check(seen.indexOf('\u0000') < 0 && REFUSED.none { seen.contains(it, ignoreCase = true) })
+            check(seen.indexOf('\u0000') < 0 && !refused(seen))
             tail = seen.takeLast(LONGEST_REFUSED)
             return had
+        }
+
+        /** Looked for in any case, but only where a declaration may begin: to look for both at each character took a good part of the time of a large file. */
+        private fun refused(text: String): Boolean {
+            var at = text.indexOf(DECLARES)
+            while (at >= 0) {
+                if (REFUSED.any { text.startsWith(it, at, ignoreCase = true) }) return true
+                at = text.indexOf(DECLARES, at + 1)
+            }
+            return false
         }
 
         /** A track began, or ended: what comes is counted from nothing. */
@@ -176,6 +186,7 @@ internal class TripGpxReader(
         private companion object {
             val REFUSED = listOf("<!DOCTYPE", "<!ENTITY")
             const val LONGEST_REFUSED = 8
+            const val DECLARES = "<!"
             const val CHAR = 0xFFFFL
             const val CHUNK = 1024
         }
