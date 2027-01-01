@@ -34,9 +34,7 @@ import com.reau.app.trips.TripDays
 import com.reau.app.trips.TripEdit
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripLog
-import com.reau.app.trips.TripPin
 import com.reau.app.trips.TripPoint
-import com.reau.app.trips.nearPins
 import com.reau.app.trips.TripNote
 import com.reau.app.trips.TripPlaceMark
 import com.reau.app.trips.TripReading
@@ -73,8 +71,8 @@ internal data class TripUi(
     val logShown: Boolean = com.reau.app.BuildConfig.DEBUG,
     /** The places marked on the way, each a flag on the drawing. */
     val places: List<TripPlaceMark> = emptyList(),
-    /** The waypoints that the trip came with, in every build; those near the path are flags too. */
-    val pins: List<TripPin> = emptyList(),
+    /** Those of the waypoints that the trip came with that are near its path, in every build: flags too. Found off the screen's thread. */
+    val pins: List<TripPoint> = emptyList(),
 )
 
 /** How the trip is being looked at: where its replay is, and the drawing. */
@@ -179,7 +177,7 @@ private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, se
             val points = remember(ui.log, ui.logShown) { shownSigns(ui.log, ui.logShown) }
             val signs = remember(shape, points) { points.map(shape::placeOf) }
             val spots = remember(ui.places, ui.trip.id) { ui.places.map { it.point((it.atMs - ui.trip.id).toInt()) } }
-            val flags = remember(spots, path, ui.pins) { spots + nearPins(path.points, ui.pins) }
+            val flags = remember(spots, ui.pins) { spots + ui.pins }
             val marked = remember(shape, flags) { flags.map(shape::placeOf) }
             // Being recorded, its end is only where the bike is: no arrival is marked.
             val arrived = !ui.current

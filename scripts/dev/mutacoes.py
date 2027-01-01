@@ -25432,11 +25432,11 @@ MUTATIONS += [
     ("Lugares: a pagina em 3D nao passa o alcance", MAIN + "ui/TripSolidDrawing.kt",
      "MARGIN.toPx(), reach)", "MARGIN.toPx())", ["TripsScreenIsWiredTest"]),
     ("Lugares: a pagina do trajeto nao tem as bandeiras dos waypoints", MAIN + "ui/TripPage.kt",
-     "spots + nearPins(path.points, ui.pins)", "spots", ["TripsScreenIsWiredTest"]),
+     "spots + ui.pins", "spots", ["TripsScreenIsWiredTest"]),
     ("Lugares: a pagina nao le os waypoints", MAIN + "ui/TripScreen.kt",
      "pinsRead.of(trip.id).orEmpty()),", "emptyList()),", ["TripsScreenIsWiredTest"]),
     ("Lugares: a previa nao desenha os waypoints", MAIN + "ui/TripOpenOne.kt",
-     "TripBeside(places = nearPins(path.points, offer.pins))", "TripBeside()", ["TripsScreenIsWiredTest"]),
+     "TripBeside(places = near)", "TripBeside()", ["TripsScreenIsWiredTest"]),
     ("Lugares: a previa nao diz quantos waypoints", MAIN + "ui/TripOpenOne.kt",
      "if (waypoints > 0) {", "if (waypoints < 0) {", ["TripsScreenIsWiredTest"]),
     ("Lugares: os lugares nascem desligados na imagem", MAIN + "trips/TripChoices.kt",
@@ -25477,6 +25477,10 @@ MUTATIONS += [
      "onPlaces = { changed(choice.showPlaces(it)) }", "onPlaces = { choice.showPlaces(it) }", ["TripShareBesideTest"]),
     ("Lugares: a pagina nao tem a chave dos lugares", MAIN + "ui/TripSharePage.kt",
      "ui.look.places?.let", "null?.let", ["TripShareBesideTest"]),
+    ("Lugares: waypoints perto procurados na thread da tela, na pagina", MAIN + "ui/TripScreen.kt",
+     "withContext(Dispatchers.IO) { nearPins(points, store.pins.of(trip.id)) }", "nearPins(points, store.pins.of(trip.id))", ["TripsScreenIsWiredTest"]),
+    ("Lugares: waypoints perto procurados na thread da tela, na previa", MAIN + "ui/TripOpenOne.kt",
+     "value = withContext(Dispatchers.IO) { nearPins(path.points, offer.pins) }", "value = nearPins(path.points, offer.pins)", ["TripsScreenIsWiredTest"]),
 ]
 
 if __name__ == "__main__":

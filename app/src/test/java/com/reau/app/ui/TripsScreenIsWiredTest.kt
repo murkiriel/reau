@@ -136,7 +136,10 @@ class TripsScreenIsWiredTest {
         val page = source("ui/TripPage.kt")
         assertTrue("val signs = remember(shape, points) { points.map(shape::placeOf) }" in page && "val beside = TripBeside(points, flags)" in page)
         assertEquals(setOf("ui/TripPage.kt"), all.filterValues { "it.point }" in it }.keys)
-        assertTrue("TripBeside(places = nearPins(path.points, offer.pins))" in source("ui/TripOpenOne.kt"))
+        val one = source("ui/TripOpenOne.kt")
+        assertTrue("value = withContext(Dispatchers.IO) { nearPins(path.points, offer.pins) }" in one && "TripBeside(places = near)" in one)
+        // Never in composition: 500 waypoints along 2,000 points of the path.
+        assertEquals(1, one.split("nearPins(").size - 1)
         assertEquals(setOf("ui/TripInk.kt", "ui/TripDrawing.kt", "ui/TripSolidDrawing.kt"), all.filterValues { "signMark(" in it }.keys - "ui/TripMarks.kt")
     }
 
@@ -155,8 +158,8 @@ class TripsScreenIsWiredTest {
     @Test
     fun `the waypoints of a trip are flags on its page and in the preview of an opened file, in every build, and the preview says how many`() {
         val screen = source("ui/TripScreen.kt")
-        assertTrue("value = TripRead(trip.id, withContext(Dispatchers.IO) { store.pins.of(trip.id) })" in screen && "pinsRead.of(trip.id).orEmpty())," in screen)
-        assertTrue("spots + nearPins(path.points, ui.pins)" in source("ui/TripPage.kt"))
+        assertTrue("value = TripRead(trip.id, withContext(Dispatchers.IO) { nearPins(points, store.pins.of(trip.id)) })" in screen && "pinsRead.of(trip.id).orEmpty())," in screen)
+        assertTrue("spots + ui.pins" in source("ui/TripPage.kt") && "nearPins(" !in source("ui/TripPage.kt"))
         val open = source("ui/TripOpenOne.kt")
         assertTrue("if (waypoints > 0) {" in open && "R.plurals.trip_open_waypoints, waypoints, waypoints" in open && "HIGHEST, emptyList(), flags)" in open)
         val solid = source("ui/TripSolidDrawing.kt")
