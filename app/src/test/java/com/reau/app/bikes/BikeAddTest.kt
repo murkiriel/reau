@@ -161,6 +161,19 @@ class BikeAddTest {
     }
 
     @Test
+    fun `with the name of another known dash typed while one is being added, the update does not give the addition up`() {
+        asBefore(first, second)
+        updates()
+        phone.book.current = phone.book.dashNamed(second)!!.number
+        turns.add(PanelType.DASH)
+        phone.dash.ssid = first
+        phone.kept.takenOn = false
+        updates()
+        assertTrue(phone.kept.adding!!.live(phone.now))
+        assertEquals(first, phone.dash.ssid)
+    }
+
+    @Test
     fun `with a projection that the system cut and may bring back, it waits for the stop`() {
         asBefore(first, second)
         phone.book.current = phone.book.dashNamed(first)!!.number
