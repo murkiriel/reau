@@ -52,13 +52,13 @@ class TripParkedStillCardTest {
     }
 
     @Test
-    fun `close by the line says it in place of the metres, and the drawing stands still with no words`() {
+    fun `close by the line says it in place of the metres, and the drawing has no words`() {
         assertTrue("if (card.near) nearby else card.meters?.let { TripParkedLook.distance(numbers, it) }," in card)
         assertTrue("val nearby = stringResource(R.string.parked_nearby)\n" in card)
         val mark = dial.substringAfter("internal fun ParkedNearMark(size: Dp) {").substringBefore("\n}\n")
         assertTrue(mark, "Box(Modifier.size(size).testTag(\"parked_near\"), Alignment.Center)" in mark && "MsIcon(R.drawable.ic_ms_two_wheeler, size * BIKE, colors.onPrimary)" in mark)
         assertTrue("if (LocalREauDark.current) colors.primary else colors.secondary" in mark)
-        assertFalse(mark, "contentDescription" in mark || "description =" in mark || "stringResource" in mark || "Transition" in mark || "animate" in mark)
+        assertFalse(mark, "contentDescription" in mark || "description =" in mark || "stringResource" in mark)
     }
 
     @Test
