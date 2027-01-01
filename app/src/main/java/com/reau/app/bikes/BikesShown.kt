@@ -11,8 +11,6 @@ internal data class BikeShown(
     val version: String = "",
     /** Paired with this phone ([Bike.here]). */
     val here: Boolean = true,
-    /** Only a copy brought it ([Bike.imported]). */
-    val imported: Boolean = false,
     /** Another one of its type is also with no nickname and no [name]: its number tells them apart. */
     val numbered: Boolean = false,
 ) {
@@ -31,31 +29,36 @@ internal data class BikesShown(
     val adding: PanelType? = null,
     /** The connection goes to the current one only when the projection stops. */
     val pending: Boolean = false,
+    /** The one that the book has as current, also while the panel is of the other kind and [current] is not it: the one there was before a motorcycle began to be added. */
+    val before: Int? = null,
+    /** There are trips of a motorcycle that was deleted, and they are not of the one left alone. */
+    val apart: Boolean = false,
 ) {
     override fun toString(): String = "BikesShown"
 
     val shown: BikeShown? get() = all.firstOrNull { it.number == current }
 
-    /** With two or more, what is on the screens is of one of them, and they say which. With one, nothing of this shows. */
-    val several: Boolean get() = all.size >= 2
+    /** With two or more, what is on the screens is of one of them, and they say which. With one, nothing of this shows, unless there are trips [apart]. */
+    val several: Boolean get() = all.size >= 2 || apart && all.size == 1
 }
 
 /** What the switch "Parear mais de uma moto" adds: whether it is [on], the panel of the motorcycle being [added], and the one [chosen] that the connection does not go to yet, unless it is the one that it is with. */
 internal fun BikesShown.linkedBy(on: Boolean, added: PanelType?, chosen: Int?): BikesShown =
     copy(linked = on, adding = added, pending = on && chosen != null && chosen !in paired.values)
 
-internal fun BikeBook.snapshot(live: Int?, paired: Map<PanelType, Int> = emptyMap()): BikesShown {
-    val all = all().map { BikeShown(it.number, it.type, it.nickname, it.key.name, it.version, it.here, it.imported) }
+internal fun BikeBook.snapshot(live: Int?, paired: Map<PanelType, Int> = emptyMap(), apart: Boolean = false): BikesShown {
+    val all = all().map { BikeShown(it.number, it.type, it.nickname, it.key.name, it.version, it.here) }
     val alike = all.filter { it.unnamed }.groupingBy { it.type }.eachCount()
-    return BikesShown(all.map { if (it.unnamed && (alike[it.type] ?: 0) > 1) it.copy(numbered = true) else it }, shownNow()?.number, live, paired)
+    val named = all.map { if (it.unnamed && (alike[it.type] ?: 0) > 1) it.copy(numbered = true) else it }
+    return BikesShown(named, shownNow()?.number, live, paired, before = current, apart = apart)
 }
 
 /** What choosing a motorcycle does to the panel's mode. */
 internal enum class PanelAnswer { STAY, SWITCH, WAIT }
 
-/** [inUse] is the mode now, and [stopped] that no projection is on or connecting. One that only a copy brought is looked at, and changes no mode. */
+/** [inUse] is the mode now, and [stopped] that no projection is on or connecting. Any motorcycle brings its panel, also one that was forgotten or that a copy brought: the card and the settings never say two. */
 internal fun panelAnswer(bike: BikeShown?, inUse: PanelType, stopped: Boolean): PanelAnswer = when {
-    bike == null || bike.imported || bike.type == inUse -> PanelAnswer.STAY
+    bike == null || bike.type == inUse -> PanelAnswer.STAY
     stopped -> PanelAnswer.SWITCH
     else -> PanelAnswer.WAIT
 }

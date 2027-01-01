@@ -49,10 +49,13 @@ internal object BikeLinks {
     private fun comesBack(app: Context): Boolean = PanelWait.applied.value == 0 &&
         ProjectionResume.mayComeBack(ProjectionResumeBook.open(app).read(), SettingsStore.open(app).load().resumeAfterKillInUse(), System.currentTimeMillis())
 
+    /** The motorcycle whose pairing of [type] was in use was deleted: nothing is in its place. */
+    fun emptied(context: Context, type: PanelType) = swapped(context.applicationContext, type, none = true)
+
     /** What the phone holds of the panel of [type] that was in use goes, and the screens look again. The log says that it changed, and nothing of which motorcycle it is. */
     private fun swapped(app: Context, type: PanelType, none: Boolean) {
         swaps.update { it + 1 }
-        val now = if (none) "none: one is being added" else "another motorcycle's"
+        val now = if (none) "none, until one is paired" else "another motorcycle's"
         RideDiagnostics.log("bikes", "the ${type.name.lowercase()} that REau connects to is now $now")
         runCatching { if (type == PanelType.DASH) DashWifiSuggestions.sync(app) else PodReadings.shared.clearAnswers() }
         BikeWatch.refresh(app)

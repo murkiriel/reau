@@ -51,9 +51,9 @@ internal class TripBikes(private val dir: File) {
         return fileOf(id).writeWhole { it.write(bytes) }.also { if (it) all[id] = label }
     }
 
-    /** What was of the motorcycle [from], whole trips and pieces, is of [into]; false when some of it could not be written. */
+    /** What was of the motorcycle [from], whole trips and pieces, is of [into], or of none (null); false when some of it could not be written. */
     @Synchronized
-    fun renumber(from: Int, into: Int): Boolean = read().filterValues { it.bike == from || from in it.pieces.values }
+    fun renumber(from: Int, into: Int?): Boolean = read().filterValues { it.bike == from || from in it.pieces.values }
         .map { (id, label) -> write(id, label.mapped { if (it == from) into else it }) }.all { it }
 
     @Synchronized

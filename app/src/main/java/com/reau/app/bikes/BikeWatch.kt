@@ -10,6 +10,7 @@ import com.reau.app.settings.PanelChoice
 import com.reau.app.settings.PanelType
 import com.reau.app.settings.REauSettings
 import com.reau.app.trips.TripWatch
+import com.reau.app.trips.anyLoose
 import com.reau.app.trips.highestBike
 import java.util.concurrent.Executors
 import kotlin.coroutines.CoroutineContext
@@ -61,6 +62,7 @@ internal object BikeWatch {
             book.floor = { maxOf(TripWatch.store(app).highestBike, DashReadingsStore.open(app).highest()) }
             runCatching { book.heedStart(bikesUnreadable(app, book)) }
             val steps = BikeSteps(book, bikeShelf(app))
+            runCatching { finishErasing(app, book, steps) }
             steps.start { migrateBikes(app, book, settings) }
             runCatching { BikeLinks.of(app).begin() }
             val all = BikeRides(book, bikeSources(app, steps)).also { rides = it }
@@ -102,7 +104,10 @@ internal object BikeWatch {
 
     private fun publish(app: Context, book: BikeBook) {
         runCatching { PanelWait.heed(app, book.current) }
-        runCatching { told.value = book.snapshot(rides?.live, runCatching { pairedBikes(app, book) }.getOrDefault(emptyMap())).withLinks(app) }
+        runCatching {
+            val apart = book.apart && runCatching { TripWatch.store(app).anyLoose() }.getOrDefault(false)
+            told.value = book.snapshot(rides?.live, runCatching { pairedBikes(app, book) }.getOrDefault(emptyMap()), apart).withLinks(app)
+        }
     }
 
     fun rename(context: Context, number: Int, nickname: String) = change(context) { it.rename(number, nickname) }

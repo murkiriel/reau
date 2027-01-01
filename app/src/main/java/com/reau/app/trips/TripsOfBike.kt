@@ -10,18 +10,18 @@ import kotlinx.coroutines.withContext
 
 /**
  * The trips as the screens are to show them: [mine], of the motorcycle in use, and [loose], of none that the book knows. There is no sum of all of them anywhere: the totals, the periods and the search are of one list.
- * With fewer than two motorcycles nothing is apart. A trip received from someone else is of no motorcycle, counts in no number and is in the list of each one: it never is out of sight. [every] is all that there is on the phone.
+ * With fewer than two motorcycles nothing is apart, save with one left after another that had trips was deleted. With none of them on show (the panel in use has none yet) the list is of all. A trip received from someone else is of no motorcycle, counts in no number and is in the list of each one: it never is out of sight. [every] is all that there is on the phone.
  * The trips of a motorcycle that the book has and cannot read now are in the list of each one too: they are not of none, so that nobody says by mistake that they are of another.
  */
 internal class TripsOfBike(val mine: List<TripEntry>, val loose: List<TripEntry>, val every: List<TripEntry> = mine) {
     override fun toString(): String = "TripsOfBike"
 
     companion object {
-        /** Of [all], with [shown] in use among the motorcycles [known]; [unread] are the ones in the book that cannot be read now. */
-        fun of(all: List<TripEntry>, shown: Int?, known: Set<Int>, unread: Set<Int> = emptySet()): TripsOfBike {
-            if (known.size < 2) return TripsOfBike(all, emptyList())
+        /** Of [all], with [shown] in use among the motorcycles [known]; [unread] are the ones in the book that cannot be read now, and [apart]: one that had trips was deleted ([com.reau.app.bikes.BikeBook.apart]). */
+        fun of(all: List<TripEntry>, shown: Int?, known: Set<Int>, unread: Set<Int> = emptySet(), apart: Boolean = false): TripsOfBike {
+            if (known.isEmpty() || known.size == 1 && !apart) return TripsOfBike(all, emptyList())
             fun unknown(trip: TripEntry) = trip.bike == null || trip.bike !in known && trip.bike !in unread
-            val mine = all.filter { it.bike == shown || it.bike in unread || it.received && unknown(it) }
+            val mine = if (shown == null) all else all.filter { it.bike == shown || it.bike in unread || it.received && unknown(it) }
             return TripsOfBike(mine, all.filter { unknown(it) && !it.received }, all)
         }
     }
@@ -32,7 +32,7 @@ internal fun TripStore.entriesByBike(): TripsOfBike {
     val known = book?.all().orEmpty().mapTo(HashSet()) { it.number }
     val all = entries()
     val unread = all.mapNotNullTo(HashSet()) { trip -> trip.bike?.takeIf { it !in known && book?.has(it) == true } }
-    return TripsOfBike.of(all, book?.shownNow()?.number, known, unread)
+    return TripsOfBike.of(all, book?.shownNow()?.number, known, unread, apart = book?.apart == true)
 }
 
 /** The rider says that the trips [ids] are of the motorcycle [bike]. True when all of them were marked. */

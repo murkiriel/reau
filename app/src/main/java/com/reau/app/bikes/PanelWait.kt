@@ -42,6 +42,15 @@ internal object PanelWait {
         waiting.value = bike.takeIf { type != null }
     }
 
+    /** The panel that the app is about: the one that waits, or else the one of the settings. */
+    fun panel(context: Context): PanelType = panel(prefs(context)) { SettingsStore.open(context.applicationContext) }
+
+    // Not between the two writings of [take], when neither says it.
+    @Synchronized
+    internal fun panel(prefs: SharedPreferences, store: () -> SettingsStore): PanelType = kept(prefs) ?: PanelChoice.inUse(store().load())
+
+    private fun kept(prefs: SharedPreferences): PanelType? = prefs.getString(TYPE, null)?.let { kept -> PanelType.entries.firstOrNull { it.name == kept } }
+
     /** Another motorcycle that became the [current] one ends the wait. */
     fun heed(context: Context, current: Int?) {
         val of = waiting.value
@@ -64,7 +73,7 @@ internal object PanelWait {
     /** Takes what waits into the settings; the type of panel when that changed them, else null. [store] is not asked for with nothing waiting. */
     @Synchronized
     internal fun take(prefs: SharedPreferences, store: () -> SettingsStore): PanelType? {
-        val type = prefs.getString(TYPE, null)?.let { kept -> PanelType.entries.firstOrNull { it.name == kept } } ?: return null
+        val type = kept(prefs) ?: return null
         keep(prefs, null, null)
         val settings = store()
         val before = settings.load()

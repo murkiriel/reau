@@ -49,8 +49,33 @@ class BikeScreensWiredTest {
     }
 
     @Test
+    fun `the pencil of the card and of the list open the same box, whose button asks before it deletes, and only with the projection off`() {
+        val screen = source("ui/BikeDataScreen.kt")
+        assertTrue("{ renaming = shown?.number }" in screen && "onRename = { renaming = it.number }" in screen)
+        assertTrue("BikeDialogs(all?.all?.firstOrNull { it.number == renaming }, stopped) { renaming = null }" in screen)
+        assertTrue("with no motorcycle left the list is over", "all == null || all.all.isEmpty() || page == BikePage.DATA -> data(" in screen)
+        val dialogs = source("ui/BikeDelete.kt")
+        assertTrue("if (deleting && stopped) {\n        BikeDeleteDialog(bike," in dialogs)
+        assertTrue("canDelete = stopped, onDelete = { deleting = true }" in dialogs)
+        assertEquals("nowhere else", 1, dialogs.substringAfter("\n@Composable").split("eraseMotorcycle(").size - 1)
+        assertTrue("= DialogTheme {\n    EraseDialog(" in dialogs)
+        assertTrue("BikeDeleteButton(canDelete, onDelete)" in source("ui/BikeRename.kt"))
+    }
+
+    @Test
+    fun `with no motorcycle of the panel in use the page still leads to the others, and the first question of the panel tells the motorcycles`() {
+        val page = source("ui/WifiScreen.kt")
+        assertTrue("} else if (motos != null) {\n                    BikesDoor(motos.note, motos.onChange)" in page)
+        assertTrue("when (bikeGroups(bike?.type, podMode = pod != null)) {" in page)
+        assertTrue("all?.takeIf { it.all.isNotEmpty() }?.let { BikeOnData(it, note," in source("ui/BikeDataScreen.kt"))
+        val ask = source("ui/PanelAsk.kt").substringAfter("fun choose(")
+        assertTrue(ask.indexOf("store.save(") in 0 until ask.indexOf("BikeWatch.panelChosen(context, before, now)"))
+        assertTrue("it.panel = { runCatching { PanelWait.panel(app) }.getOrNull() }" in source("bikes/BikeBook.kt"))
+    }
+
+    @Test
     fun `the screens of the motorcycles never touch the connection, say nothing to a log, and read no file while composing`() {
-        val screens = listOf("ui/BikeDataScreen.kt", "ui/BikesPage.kt", "ui/BikesLoosePage.kt", "ui/BikeCard.kt", "ui/BikeRename.kt", "ui/BikeWords.kt", "ui/BikeAdd.kt", "bikes/BikesShown.kt")
+        val screens = listOf("ui/BikeDataScreen.kt", "ui/BikesPage.kt", "ui/BikesLoosePage.kt", "ui/BikeCard.kt", "ui/BikeRename.kt", "ui/BikeWords.kt", "ui/BikeAdd.kt", "ui/BikeDelete.kt", "bikes/BikesShown.kt")
         for (name in screens) {
             val text = source(name)
             for (never in listOf("Log.", "RideDiagnostics", "ProjectionService", "DashPairing", "PodStore", "WifiManager", "Bluetooth")) {
@@ -98,8 +123,8 @@ class BikeScreensWiredTest {
         val screen = source("ui/BikeDataScreen.kt")
         val note = screen.substringAfter("private fun bikeNote(").substringBefore("\n}\n")
         val order = listOf(
-            "val shown = bikes?.shown ?: return null", "bikes.adding != null -> stringResource(R.string.moto_adding)", "waiting == shown.number || bikes.pending -> stringResource(R.string.moto_mode_later)",
-            "shown.imported && shown.type != inUse ->", "paired != null && bikes.linked -> if (shown.here) null else stringResource(R.string.moto_pair_again, paired)",
+            "bikes == null -> null", "bikes.adding != null -> stringResource(R.string.moto_adding)", "waiting == shown.number || bikes.pending -> stringResource(R.string.moto_mode_later)",
+            "paired != null && bikes.linked -> if (shown.here) null else stringResource(R.string.moto_pair_again, paired)",
             "paired != null -> stringResource(R.string.moto_still_paired, paired)",
         ).map { note.indexOf(it) }
         assertTrue("$order", order.all { it >= 0 } && order == order.sorted())
@@ -110,7 +135,7 @@ class BikeScreensWiredTest {
         val screen = source("ui/BikeDataScreen.kt")
         val one = screen.substringAfter("fun addOne(type: PanelType) {").substringBefore("\n    }\n")
         assertTrue(one, one.indexOf("addBike(context, type)") in 0 until one.indexOf("if (type != inUse) save(PanelChoice.withType(settings, type))"))
-        assertTrue("bikeAdd(bikes, stopped, ::addOne) { shown?.let(::choose) ?: stopAddingBike(context) }" in screen)
+        assertTrue("bikeAdd(bikes, stopped, ::addOne) { bikes?.all?.firstOrNull { it.number == bikes.before }?.let(::choose) ?: stopAddingBike(context) }" in screen)
         val add = source("ui/BikeAdd.kt")
         assertTrue("without the switch there is nothing of it", "if (bikes?.linked != true) return null" in add)
         assertTrue("if (asking && stopped && !going) {\n        DialogTheme {" in add)

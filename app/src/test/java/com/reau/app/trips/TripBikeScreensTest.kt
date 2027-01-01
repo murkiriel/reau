@@ -49,6 +49,18 @@ class TripBikeScreensTest {
     }
 
     @Test
+    fun `with one left after another was deleted, what has none is apart, and with none on show the list is of all`() {
+        val all = listOf(entry(1, 1), entry(2, null), entry(4, null, received = true))
+        val left = TripsOfBike.of(all, shown = 1, known = setOf(1), apart = true)
+        assertEquals(listOf(1L, 4L), ids(left.mine))
+        assertEquals(listOf(2L), ids(left.loose))
+        assertEquals("none is left", 3, TripsOfBike.of(all, shown = null, known = emptySet(), apart = true).mine.size)
+        val none = TripsOfBike.of(all, shown = null, known = setOf(1, 2))
+        assertEquals(listOf(1L, 2L, 4L), ids(none.mine))
+        assertEquals(listOf(2L), ids(none.loose))
+    }
+
+    @Test
     fun `with two, each has its own, the ones of none are apart, and a received one is in the list of each`() {
         val all = listOf(entry(1, 1), entry(2, null), entry(3, 9), entry(4, null, received = true), entry(5, 2))
         val first = TripsOfBike.of(all, shown = 1, known = setOf(1, 2))

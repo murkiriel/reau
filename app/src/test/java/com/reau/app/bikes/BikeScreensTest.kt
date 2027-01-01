@@ -5,6 +5,8 @@ import com.reau.app.pod.testAddress
 import com.reau.app.settings.PanelType
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripTotals
+import com.reau.app.ui.BikeGroups
+import com.reau.app.ui.bikeGroups
 import com.reau.app.ui.forgetPodShown
 import com.reau.app.ui.stillPaired
 import com.reau.app.ui.tripMayMove
@@ -32,7 +34,6 @@ class BikeScreensTest {
         assertEquals(2, shown.current)
         assertEquals(2, shown.live)
         assertTrue(shown.several)
-        assertFalse(book.snapshot(null).all.first().imported)
         assertFalse("one is not two", BikesShown(listOf(dash), 1).several)
     }
 
@@ -42,7 +43,7 @@ class BikeScreensTest {
         book.add(Bike(0, PanelType.DASH, print = BikePrint("0".repeat(32), "1".repeat(32))))
         book.add(Bike(0, PanelType.POD, print = BikePrint("0".repeat(32), "2".repeat(32))))
         assertEquals(1, book.snapshot(null).current)
-        assertTrue(book.snapshot(null).all.all { it.imported && !it.here })
+        assertTrue(book.snapshot(null).all.none { it.here })
     }
 
     @Test
@@ -72,13 +73,78 @@ class BikeScreensTest {
     }
 
     @Test
-    fun `the mode changes at once with the projection stopped, waits while it is on, and never for one of a copy`() {
+    fun `the mode is always the one of the motorcycle chosen, at once with the projection stopped and after it while it is on`() {
         assertEquals(PanelAnswer.SWITCH, panelAnswer(pod, PanelType.DASH, stopped = true))
         assertEquals(PanelAnswer.WAIT, panelAnswer(pod, PanelType.DASH, stopped = false))
         assertEquals(PanelAnswer.STAY, panelAnswer(dash, PanelType.DASH, stopped = true))
-        assertEquals(PanelAnswer.STAY, panelAnswer(pod.copy(here = false, imported = true), PanelType.DASH, stopped = true))
-        assertEquals("a forgotten one is the rider's", PanelAnswer.SWITCH, panelAnswer(pod.copy(here = false), PanelType.DASH, stopped = true))
+        assertEquals("forgotten, or brought by a copy", PanelAnswer.SWITCH, panelAnswer(pod.copy(here = false), PanelType.DASH, stopped = true))
+        assertEquals(PanelAnswer.SWITCH, panelAnswer(dash.copy(here = false), PanelType.POD, stopped = true))
+        assertEquals(PanelAnswer.WAIT, panelAnswer(dash.copy(here = false), PanelType.POD, stopped = false))
         assertEquals(PanelAnswer.STAY, panelAnswer(null, PanelType.DASH, stopped = true))
+    }
+
+    @Test
+    fun `the motorcycle on show is of the panel in use, whichever the book has as current, and none with none of it`() {
+        book.connectedPod(serial, testAddress(), 1)
+        book.connectedDash(name, 2)
+        for ((panel, number) in listOf(PanelType.DASH to 2, PanelType.POD to 1)) {
+            book.panel = { panel }
+            assertEquals("$panel", number, book.snapshot(null).current)
+            assertEquals("$panel", panel, book.snapshot(null).shown?.type)
+            assertEquals("the one there was is still known", 2, book.snapshot(null).before)
+        }
+        book.remove(1)
+        assertNull("the panel in use has none yet", book.snapshot(null).shown)
+        assertEquals(1, book.snapshot(null).all.size)
+        book.panel = { PanelType.DASH }
+        assertEquals(2, book.snapshot(null).current)
+    }
+
+    @Test
+    fun `a panel chosen brings also one that was forgotten or never connected, after the ones paired, and the one just chosen stays`() {
+        val steps = BikeSteps(book, shelf)
+        val dash = book.connectedDash(name, 9)!!.number
+        val made = book.ensurePod(testAddress())!!.number
+        book.forget(made)
+        steps.panelChosen(PanelType.POD)
+        assertEquals("the update made it, and it never connected", made, book.current)
+        val copied = book.add(Bike(0, PanelType.POD, print = BikePrint("0".repeat(32), "2".repeat(32)), seenAtMs = 5))!!.number
+        steps.panelChosen(PanelType.DASH)
+        assertEquals(dash, book.current)
+        steps.panelChosen(PanelType.POD)
+        assertEquals("the last one seen", copied, book.current)
+        steps.panelChosen(PanelType.DASH)
+        val paired = book.add(Bike(0, PanelType.POD, BikeKey("ZQ7K4XW9Q")))!!.number
+        steps.panelChosen(PanelType.POD)
+        assertEquals("before them, the one that is paired here", paired, book.current)
+        steps.choose(made)
+        steps.panelChosen(PanelType.POD)
+        assertEquals("what was chosen is what changed the panel", made, book.current)
+    }
+
+    private val shelf = object : BikeShelf {
+        override fun adopt(bike: Bike) = true
+        override fun move(from: Int, into: Int) = true
+        override fun useReadings(number: Int?, connected: Boolean) = Unit
+        override fun forgetReadings(number: Int?) = Unit
+    }
+
+    @Test
+    fun `under each card are the groups of its own panel alone, and with no card the ones of the mode`() {
+        assertEquals(BikeGroups.DASH, bikeGroups(PanelType.DASH, podMode = false))
+        assertEquals("nothing of the Pod to pair or forget", BikeGroups.DASH_KEPT, bikeGroups(PanelType.DASH, podMode = true))
+        assertEquals(BikeGroups.POD, bikeGroups(PanelType.POD, podMode = true))
+        assertEquals("no Wi-Fi to forget", BikeGroups.POD_KEPT, bikeGroups(PanelType.POD, podMode = false))
+        assertEquals("where the dash's name is typed", BikeGroups.DASH, bikeGroups(null, podMode = false))
+        assertEquals("where the Pod is paired", BikeGroups.POD, bikeGroups(null, podMode = true))
+    }
+
+    @Test
+    fun `one left alone is said apart only with trips of one that was deleted`() {
+        book.connectedDash(name, 1)
+        assertFalse(book.snapshot(null).several)
+        assertTrue(book.snapshot(null, apart = true).several)
+        assertFalse("with none there is nothing to tell it from", BikesShown(emptyList(), apart = true).several)
     }
 
     @Test

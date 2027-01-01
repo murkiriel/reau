@@ -59,8 +59,9 @@ internal class BikeSteps(private val book: BikeBook, private val shelf: BikeShel
 
     private fun showReadings() = shelf.useReadings(book.shownOf(PanelType.DASH)?.number, connected = false)
 
-    /** [bike] is connected: whatever turns out to be the same is made one with it, and the first of its type takes what was kept while none was known. */
+    /** [bike] is connected: whatever turns out to be the same is made one with it, and the first of its type takes what was kept while none was known. One whose deleting was left half done is the rider's again. */
     fun found(bike: Bike) {
+        if (book.leaving == bike.number) book.leaving = null
         book.joinTwins(bike, shelf::move)
         if (!book.waits && book.all().count { it.type == bike.type } == 1) shelf.adopt(bike)
         if (bike.type == PanelType.DASH) shelf.useReadings(bike.number, connected = false)
@@ -80,9 +81,13 @@ internal class BikeSteps(private val book: BikeBook, private val shelf: BikeShel
         if (bike.type == PanelType.DASH) shelf.useReadings(number, connected = false)
     }
 
-    /** The rider chose the panel of [type] in the settings: the app is about the motorcycle that it connects to, or that it shows ([shownOf]), if there is one of that type. */
+    /**
+     * The rider chose the panel of [type] in the settings: the app is about the motorcycle that it connects to, or the last one of that type, also one that was forgotten or that a copy brought; with none of it, about none
+     * ([shownNow]). When a motorcycle of it was just chosen, which is what changed the panel, it is that one.
+     */
     fun panelChosen(type: PanelType) {
-        shelf.paired(type)?.let(::choose) ?: book.shownOf(type)?.let { choose(it.number) }
+        if (book.current?.let(book::of)?.type == type) return
+        shelf.paired(type)?.let(::choose) ?: book.lastOf(type)?.let { choose(it.number) }
     }
 
     fun rename(number: Int, nickname: String) {

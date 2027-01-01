@@ -129,4 +129,40 @@ class BikeLinksWiredTest {
             assertTrue(rules, "<exclude domain=\"sharedpref\" path=\".\" />" in said && "<include" !in said)
         }
     }
+
+    @Test
+    fun `what is deleted of a motorcycle on this phone is its own alone, held until the book has it no more`() {
+        val text = code("bikes/BikeErase.kt")
+        inOrder(
+            text.between("override fun unpair(", "override fun forgetReadings("), "BikeLinks.of(app).holdForForget()",
+            "val inUse = bike.panelId.isNotEmpty() && slot.read()?.id == bike.panelId", "if (slot.unreadable || inUse && !slot.write(null)) return false",
+            "if (inUse) BikeLinks.emptied(app, bike.type)", "if (!dash) leavePod(bike, last)",
+            "val dropped = BikeLinks.of(app).step(evenOff = true) { kept.drop(bike.number) } != false", "dropped && (!dash || DashPairing.open(app).unjoin(bike.key.name))", "PodReadings.shared.clearAnswers()", "leavePodCompanion(app, bike.key.address, all = last)",
+        )
+        inOrder(
+            text.between("override fun forgetReadings(", "override fun become("), "DashReadings.clear(bike.number)", "if (last) DashReadings.clear(null)",
+            "return DashReadingsStore.open(app).erase(bike.number)",
+        )
+        inOrder(text.between("override fun become(", "override fun released("), "PanelWait.keep(app, next.number, next.type)", "steps.choose(next.number)", "PanelWait.apply(app)")
+        inOrder(text.between("override fun released(", "internal fun finishErasing("), "BikeLinks.of(app).forgotten(number)", "DashReadings.use(book.shownOf(PanelType.DASH)?.number)")
+        assertTrue("override val free: Boolean get() = nothingOn() && trips.restoring.get() == 0 && !erasingBike.value" in text)
+        assertTrue("it.phase == Phase.STOPPED && !it.stopping } && TripWatch.runs?.run == null" in text)
+        inOrder(text.substringAfter("internal fun eraseMotorcycle("), "while (!nothingOn()) delay(LOOK_MS)", "BikeWatch.change(app)", ".erase(number)")
+        assertTrue("if (!book.waits && book.leaving != null) BikeErasing(book, bikeThings(app, book, steps)).finish()" in text)
+        inOrder(
+            code("bikes/BikeWatch.kt").between("fun start(", "fun choose("), "book.heedStart(", "finishErasing(app, book, steps)", "steps.start { migrateBikes(", "BikeLinks.of(app).begin()",
+        )
+        val said = Regex("""RideDiagnostics\.\w+\((.*)\)""").findAll(text).map { it.groupValues[1] }.toList()
+        assertEquals(listOf("\"ui\", \"the rider deleted a motorcycle\${if (gone) \"\" else \": not done\"}\""), said)
+    }
+
+    @Test
+    fun `the association with a Pod that goes is let go by its address, and every one with the last Pod`() {
+        val leave = code("pod/PodCompanionLeave.kt")
+        inOrder(
+            leave, "all || address.isNotEmpty() && address.equals(other, ignoreCase = true)", "its(it.deviceMacAddress?.toString())", "manager.disassociate(it.id)",
+            "manager.associations.filter(::its).forEach(manager::disassociate)",
+        )
+        for (word in listOf("RideDiagnostics", "Log.", "println")) assertFalse(word, word in leave)
+    }
 }

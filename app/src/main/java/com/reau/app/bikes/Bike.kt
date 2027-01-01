@@ -34,7 +34,7 @@ data class Bike(
     /** Paired with this phone, and not forgotten since: one that only a copy brought, or that was forgotten, has no key. */
     val here: Boolean get() = key != BikeKey()
 
-    /** Only a copy brought it. */
+    /** No panel was ever seen with it: only a copy brought it, or an update made it and it was forgotten before it connected. What is counted of what copies may bring ([MOST_IMPORTED]), and nothing for the screens to tell. */
     val imported: Boolean get() = !here && seenAtMs == 0L && print != null
 
     /** As the book keeps it: one field to a line, none with a line break in it. */

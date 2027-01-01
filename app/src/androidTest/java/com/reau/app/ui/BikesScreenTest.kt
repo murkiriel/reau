@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -111,10 +112,38 @@ class BikesScreenTest {
 
     @Test
     fun theNicknameIsAskedAndSaved() {
-        compose.setContent { AppTheme { BikeRenameDialog(one, {}) { done += it } } }
+        compose.setContent { AppTheme { BikeRenameDialog(one, canDelete = true, { done += "delete" }, {}) { done += it } } }
         compose.onNodeWithTag("moto_nickname").performTextReplacement("City")
         compose.onNodeWithTag("moto_nickname_save").performClick()
-        assertEquals(listOf("City"), done)
+        compose.onNodeWithTag("moto_delete_running").assertDoesNotExist()
+        compose.onNodeWithTag("moto_delete").performClick()
+        assertEquals(listOf("City", "delete"), done)
+    }
+
+    @Test
+    fun withTheProjectionOnTheBoxSaysToTurnItOffAndDeletesNothing() {
+        compose.setContent { AppTheme { BikeDialogs(one, stopped = false) { done += "closed" } } }
+        compose.onNodeWithTag("moto_delete").assertIsNotEnabled()
+        compose.onNodeWithTag("moto_delete_running").assertIsDisplayed()
+    }
+
+    @Test
+    fun toDeleteAsksFirstAndToGiveUpGoesBackToTheNickname() {
+        compose.setContent { AppTheme { BikeDialogs(one, stopped = true) { done += "closed" } } }
+        compose.onNodeWithTag("moto_delete").performClick()
+        compose.onNodeWithTag("moto_nickname").assertDoesNotExist()
+        compose.onNodeWithTag("erase_confirm").assertIsDisplayed()
+        compose.onNodeWithTag("erase_cancel").performClick()
+        compose.onNodeWithTag("moto_nickname").assertIsDisplayed()
+        assertEquals(emptyList<String>(), done)
+    }
+
+    @Test
+    fun withNoMotorcycleOfThePanelInUseTheWayToTheOthersIsThere() {
+        compose.setContent { AppTheme { Column { BikesDoor("note") { done += "list" } } } }
+        compose.onNodeWithTag("moto_note").assertIsDisplayed()
+        compose.onNodeWithTag("moto_door").performClick()
+        assertEquals(listOf("list"), done)
     }
 
     @Test

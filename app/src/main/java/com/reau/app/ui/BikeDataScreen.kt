@@ -42,14 +42,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** What "Dados da moto" has of the motorcycles: which there are, the [note] under the card, and what its buttons do. */
+/** What "Dados da moto" has of the motorcycles: which there are, the [note] under the card, and what its buttons do. With none on the card, since the panel in use has none yet, [onChange] is still the way to them. */
 internal class BikeOnData(val bikes: BikesShown, val note: String?, val onRename: () -> Unit, val onChange: () -> Unit, val add: BikeAdd? = null)
 
 private enum class BikePage { DATA, LIST, LOOSE }
 
 /**
  * "Dados da moto" with the motorcycles around it: [data] draws the page itself, and over it come "Minhas motos", "Trajetos sem moto" and the nickname's question. To choose a motorcycle changes what the whole app shows,
- * and the panel's mode too, now with the projection [stopped] or when it stops ([PanelWait]); the connection is never touched from here. With the switch "Parear mais de uma moto" it follows the choice by itself, and another
+ * and always the panel's mode too, so that the card is never of one panel and the settings of the other: now with the projection [stopped] or when it stops ([PanelWait]); the connection is never touched from here. With the switch "Parear mais de uma moto" it follows the choice by itself, and another
  * motorcycle can be added ([BikeAdd]).
  */
 @Composable
@@ -78,12 +78,12 @@ internal fun BikeDataScreen(
     }
     val shown = bikes?.shown
     // To give up is to choose the one there was, with the mode of its panel.
-    val add = bikeAdd(bikes, stopped, ::addOne) { shown?.let(::choose) ?: stopAddingBike(context) }
-    val note = bikeNote(bikes, waiting, inUse)
+    val add = bikeAdd(bikes, stopped, ::addOne) { bikes?.all?.firstOrNull { it.number == bikes.before }?.let(::choose) ?: stopAddingBike(context) }
+    val note = bikeNote(bikes, waiting)
     val all = bikes
     when {
-        all == null || page == BikePage.DATA -> data(
-            all?.shown?.let { bike -> BikeOnData(all, note, { renaming = bike.number }, { page = BikePage.LIST }, add) },
+        all == null || all.all.isEmpty() || page == BikePage.DATA -> data(
+            all?.takeIf { it.all.isNotEmpty() }?.let { BikeOnData(it, note, { renaming = shown?.number }, { page = BikePage.LIST }, add) },
         )
         page == BikePage.LIST -> {
             BackHandler { page = BikePage.DATA }
@@ -97,23 +97,19 @@ internal fun BikeDataScreen(
         }
         else -> LooseTrips(loose, all, settings, pod, onShareLogs) { page = BikePage.LIST }
     }
-    all?.all?.firstOrNull { it.number == renaming }?.let { bike ->
-        BikeRenameDialog(bike, onCancel = { renaming = null }) {
-            renaming = null
-            BikeWatch.rename(context, bike.number, it)
-        }
-    }
+    BikeDialogs(all?.all?.firstOrNull { it.number == renaming }, stopped) { renaming = null }
 }
 
 /** The line under the card: what is open or waits ([waiting]: the motorcycle whose panel's mode does), or which motorcycle the connection goes to when it is not this one; null with nothing to say. */
 @Composable
-private fun bikeNote(bikes: BikesShown?, waiting: Int?, inUse: PanelType): String? {
-    val shown = bikes?.shown ?: return null
+private fun bikeNote(bikes: BikesShown?, waiting: Int?): String? {
+    val shown = bikes?.shown
     val paired = stillPaired(bikes)?.let { bikeTitle(it) }
     return when {
+        bikes == null -> null
         bikes.adding != null -> stringResource(R.string.moto_adding)
+        shown == null -> null
         waiting == shown.number || bikes.pending -> stringResource(R.string.moto_mode_later)
-        shown.imported && shown.type != inUse -> stringResource(R.string.moto_view_only)
         paired != null && bikes.linked -> if (shown.here) null else stringResource(R.string.moto_pair_again, paired)
         paired != null -> stringResource(R.string.moto_still_paired, paired)
         else -> null

@@ -1873,7 +1873,6 @@
     <string name="moto_current">Moto actual</string>
     <string name="moto_new_hint">Una moto nueva aparece aquí cuando REau se conecta a ella.</string>
     <string name="moto_mode_later">El panel cambia cuando apagues la proyección.</string>
-    <string name="moto_view_only">Esta vino de una copia. El panel no cambia.</string>
     <string name="moto_loose">Trayectos sin moto</string>
     <string name="moto_loose_none">Ningún trayecto sin moto</string>
     <string name="moto_loose_all">Seleccionar todos</string>
@@ -1938,6 +1937,11 @@
     <string name="moto_add_stop_sub">Si lo dejas, REau vuelve a la moto actual</string>
     <string name="moto_pair_again">Esta moto no está emparejada en este teléfono: REau se conecta a la otra, %1$s. Para usar esta, añádela de nuevo en Mis motos.</string>
     <string name="moto_trip_change">Cambiar la moto de este trayecto</string>
+    <string name="moto_delete">Borrar moto</string>
+    <string name="moto_delete_running">Apaga la proyección para borrar esta moto</string>
+    <string name="moto_delete_ask">¿Borrar la moto %1$s?</string>
+    <string name="moto_delete_text">Se borran el apodo, los datos del panel, el lugar donde quedó estacionada y el emparejamiento. Sus trayectos se quedan guardados, sin moto. Una copia antigua de los trayectos puede traer la moto de vuelta. Esto no se puede deshacer.</string>
+    <string name="moto_delete_failed">No se pudo borrar la moto. Inténtalo de nuevo.</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">Hay %1$d trayecto sin moto en Datos de la moto, en “Cambiar de moto”.</item>
         <item quantity="many">Hay %1$d de trayectos sin moto en Datos de la moto, en “Cambiar de moto”.</item>

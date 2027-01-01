@@ -35,7 +35,6 @@ import com.reau.app.R
 import com.reau.app.bikes.BikesShown
 import com.reau.app.dash.DashSighting
 import com.reau.app.dash.DashWifiSuggestions
-import com.reau.app.settings.PanelType
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.ActionsRow
 import com.reau.app.ui.components.ButtonRow
@@ -70,18 +69,26 @@ internal fun WifiScreen(
                     .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                // The pairing is of the panel's mode, and what is said of the motorcycle is of the one on the card.
                 val bike = motos?.bikes?.shown
-                if (bike != null) BikeCard(bike, motos.bikes.several, motos.note, motos.onRename, motos.onChange, motos.add)
+                if (bike != null) {
+                    BikeCard(bike, motos.bikes.several, motos.note, motos.onRename, motos.onChange, motos.add, alone = motos.bikes.all.size == 1)
+                } else if (motos != null) {
+                    BikesDoor(motos.note, motos.onChange)
+                }
                 val other = motos?.bikes?.let { it.several && it.live != it.current } == true
-                if (pod != null) {
+                // What can be forgotten or paired is of the panel's mode, and is never under the card of a motorcycle with the other panel: it may be so while the mode waits for the projection to stop.
+                when (bikeGroups(bike?.type, podMode = pod != null)) {
                     // The Tripper Pod mode ([PodLook.podSide]): what the pod said, in place of the dash's groups.
-                    PodDataGroups(podOf(pod, motos?.bikes), actions.onForgetPod, podBack, actions.onAllowPodBack, forgetPodShown(motos?.bikes))
-                    if (bike?.type == PanelType.DASH) BikeDataGroups(other)
-                } else {
-                    WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel, locationOff)
-                    // Everything the dash says goes on this screen.
-                    if (bike?.type == PanelType.POD) PodBikeGroup(bike) else BikeDataGroups(other)
+                    BikeGroups.POD -> if (pod != null) {
+                        PodDataGroups(podOf(pod, motos?.bikes), actions.onForgetPod, podBack, actions.onAllowPodBack, forgetPodShown(motos?.bikes))
+                    }
+                    BikeGroups.POD_KEPT -> bike?.let { PodBikeGroup(it) }
+                    BikeGroups.DASH -> {
+                        WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel, locationOff)
+                        // Everything the dash says goes on this screen.
+                        BikeDataGroups(other)
+                    }
+                    BikeGroups.DASH_KEPT -> BikeDataGroups(other)
                 }
             }
         }

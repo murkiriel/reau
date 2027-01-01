@@ -77,6 +77,16 @@ class DashReadingsBikesTest {
     }
 
     @Test
+    fun `what a deleted one said goes from the disk at once, and the others keep theirs`() {
+        store.save(mapOf("0C07" to DashReading("0A", 1_000L, 1)), 1)
+        store.save(mapOf("0C07" to DashReading("14", 2_000L, 1)), 2)
+        assertTrue(store.erase(1))
+        assertTrue(store.load(1).isEmpty())
+        assertEquals("14", store.load(2).getValue("0C07").hex)
+        assertTrue("with nothing of it there is nothing left to do", store.erase(1))
+    }
+
+    @Test
     fun `forgetting one leaves the others`() {
         DashReadings.use(1)
         connect(1, 10)

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import com.reau.app.data.KeystoreBackedPrefs
+import com.reau.app.settings.PanelType
 import com.reau.app.util.Once
 
 /** What the update from a version without the book decided of the trips kept then: the motorcycle they are of ([bike], 0 for none) and the newest of them ([upTo]). */
@@ -23,6 +24,9 @@ internal class BikeBook(private val prefs: SharedPreferences) {
 
     /** The highest number that anything kept outside the book has: a book begun anew gives none of those again. */
     var floor: () -> Int = { 0 }
+
+    /** The panel that the app is about ([PanelWait.panel]); null when it is not asked, or does not say. */
+    var panel: () -> PanelType? = { null }
 
     /** Something kept cannot be read in this start ([heedStart]): no motorcycle is made for a panel, since it may be one of those. */
     @Volatile var waits = false
@@ -85,8 +89,27 @@ internal class BikeBook(private val prefs: SharedPreferences) {
             }
         }
 
-    /** Takes out one that turned out to be another one of the book ([joinTwins]); its number is not given again. */
-    fun remove(number: Int): Boolean = locked { prefs.edit().remove("$ONE$number").commit() }
+    /** Takes out one that turned out to be another one of the book ([joinTwins]), or that the rider deleted ([BikeErasing]), and with it, in one writing, what the book says of it; its number is not given again. */
+    fun remove(number: Int): Boolean = locked {
+        val edit = prefs.edit().remove("$ONE$number")
+        if (current == number) edit.remove(CURRENT)
+        if (leaving == number) edit.remove(LEAVING)
+        edit.commit()
+    }
+
+    /** The motorcycle that the rider deleted, from before anything of it goes until all of it went: an end of the app in the middle is gone on with at the next start. */
+    var leaving: Int?
+        get() = prefs.getInt(LEAVING, 0).takeIf { it > 0 }
+        set(value) {
+            prefs.edit().putInt(LEAVING, value ?: 0).commit()
+        }
+
+    /** One that had trips was deleted: they are of none, and not of the one left alone. */
+    var apart: Boolean
+        get() = prefs.getBoolean(APART, false)
+        set(value) {
+            prefs.edit().putBoolean(APART, value).commit()
+        }
 
     /** Whether all that an update has to move was moved. */
     var migrated: Boolean
@@ -106,6 +129,8 @@ internal class BikeBook(private val prefs: SharedPreferences) {
         private const val ONE = "bike."
         private const val NEXT = "next"
         private const val CURRENT = "current"
+        private const val LEAVING = "leaving"
+        private const val APART = "apart"
         private const val MIGRATED = "migrated"
         private const val PLAN = "plan"
         private const val SALT = "salt"
@@ -114,7 +139,10 @@ internal class BikeBook(private val prefs: SharedPreferences) {
         private const val MOST_NUMBERS = 500
         private val shared = Once<BikeBook>()
 
-        fun open(context: Context): BikeBook = shared.get { BikeBook(KeystoreBackedPrefs.open(context.applicationContext, FILE)) }
+        fun open(context: Context): BikeBook = shared.get {
+            val app = context.applicationContext
+            BikeBook(KeystoreBackedPrefs.open(app, FILE)).also { it.panel = { runCatching { PanelWait.panel(app) }.getOrNull() } }
+        }
 
         /** Test-only: the next [open] makes a new one. */
         internal fun testOnlyForget() = shared.forget()

@@ -1822,7 +1822,6 @@
     <string name="moto_current">मौजूदा बाइक</string>
     <string name="moto_new_hint">नई बाइक यहाँ तब दिखती है जब REau उससे कनेक्ट होता है।</string>
     <string name="moto_mode_later">प्रोजेक्शन बंद करने पर पैनल बदलेगा।</string>
-    <string name="moto_view_only">यह एक कॉपी से आई है। पैनल नहीं बदलेगा।</string>
     <string name="moto_loose">बिना बाइक वाले सफ़र</string>
     <string name="moto_loose_none">बिना बाइक वाला कोई सफ़र नहीं</string>
     <string name="moto_loose_all">सभी चुनें</string>
@@ -1879,6 +1878,11 @@
     <string name="moto_add_stop_sub">रोकने पर REau मौजूदा बाइक पर लौटता है</string>
     <string name="moto_pair_again">यह बाइक इस फ़ोन से पेयर नहीं है: REau दूसरी बाइक %1$s से जुड़ता है। इसे इस्तेमाल करने के लिए मेरी बाइकें में इसे फिर से जोड़ें।</string>
     <string name="moto_trip_change">इस सफ़र की बाइक बदलें</string>
+    <string name="moto_delete">बाइक मिटाएँ</string>
+    <string name="moto_delete_running">इस बाइक को मिटाने के लिए प्रोजेक्शन बंद करें</string>
+    <string name="moto_delete_ask">बाइक %1$s मिटाएँ?</string>
+    <string name="moto_delete_text">इसका उपनाम, पैनल का डेटा, इसे खड़ी करने की जगह और पेयरिंग मिट जाएगी। इसके सफ़र बिना बाइक के सहेजे रहेंगे। सफ़र की पुरानी कॉपी इस बाइक को वापस ला सकती है। इसे वापस नहीं किया जा सकता।</string>
+    <string name="moto_delete_failed">बाइक मिटाई नहीं जा सकी। फिर कोशिश करें।</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">बाइक डेटा में “बाइक बदलें” के अंदर बिना बाइक वाला %1$d सफ़र है।</item>
         <item quantity="other">बाइक डेटा में “बाइक बदलें” के अंदर बिना बाइक वाले %1$d सफ़र हैं।</item>

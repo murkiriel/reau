@@ -1873,7 +1873,6 @@
     <string name="moto_current">Moto atual</string>
     <string name="moto_new_hint">Uma moto nova aparece aqui quando o REau se conecta a ela.</string>
     <string name="moto_mode_later">O painel muda quando você desligar a projeção.</string>
-    <string name="moto_view_only">Esta veio de uma cópia. O painel não muda.</string>
     <string name="moto_loose">Trajetos sem moto</string>
     <string name="moto_loose_none">Nenhum trajeto sem moto</string>
     <string name="moto_loose_all">Selecionar todos</string>
@@ -1938,6 +1937,11 @@
     <string name="moto_add_stop_sub">Se parar, o REau volta para a moto atual</string>
     <string name="moto_pair_again">Esta moto não está pareada neste celular: o REau se conecta à outra, %1$s. Para usar esta, adicione de novo em Minhas motos.</string>
     <string name="moto_trip_change">Mudar a moto deste trajeto</string>
+    <string name="moto_delete">Apagar moto</string>
+    <string name="moto_delete_running">Desligue a projeção para apagar esta moto</string>
+    <string name="moto_delete_ask">Apagar a moto %1$s?</string>
+    <string name="moto_delete_text">Saem o apelido, os dados do painel, o lugar onde ela ficou estacionada e o pareamento. Os trajetos dela ficam guardados, sem moto. Uma cópia antiga dos trajetos pode trazer a moto de volta. Não dá para desfazer.</string>
+    <string name="moto_delete_failed">Não deu para apagar a moto. Tente de novo.</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">Há %1$d trajeto sem moto em Dados da moto, em “Trocar de moto”.</item>
         <item quantity="other">Há %1$d trajetos sem moto em Dados da moto, em “Trocar de moto”.</item>

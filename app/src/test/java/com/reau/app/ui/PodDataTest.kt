@@ -59,16 +59,20 @@ class PodDataTest {
             extras.onOpenWifi, modifier, tag = "tile_wifi",
         )""" in rows,
         )
-        // The dash's screen: the same two groups, in the branch with no pod.
+        // The dash's screen: the same two groups, for a motorcycle with a dash or with none on the card, in the dash's mode.
         assertTrue(
-            """                if (pod != null) {
+            """                when (bikeGroups(bike?.type, podMode = pod != null)) {
                     // The Tripper Pod mode ([PodLook.podSide]): what the pod said, in place of the dash's groups.
-                    PodDataGroups(podOf(pod, motos?.bikes), actions.onForgetPod, podBack, actions.onAllowPodBack, forgetPodShown(motos?.bikes))
-                    if (bike?.type == PanelType.DASH) BikeDataGroups(other)
-                } else {
-                    WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel, locationOff)
-                    // Everything the dash says goes on this screen.
-                    if (bike?.type == PanelType.POD) PodBikeGroup(bike) else BikeDataGroups(other)
+                    BikeGroups.POD -> if (pod != null) {
+                        PodDataGroups(podOf(pod, motos?.bikes), actions.onForgetPod, podBack, actions.onAllowPodBack, forgetPodShown(motos?.bikes))
+                    }
+                    BikeGroups.POD_KEPT -> bike?.let { PodBikeGroup(it) }
+                    BikeGroups.DASH -> {
+                        WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel, locationOff)
+                        // Everything the dash says goes on this screen.
+                        BikeDataGroups(other)
+                    }
+                    BikeGroups.DASH_KEPT -> BikeDataGroups(other)
                 }""" in wifi,
         )
         assertTrue("pod = live.state().let { if (com.reau.app.ui.PodLook.podSide(it.projection, it.podInUse)) it.podFacts else null }," in screens)

@@ -1845,7 +1845,6 @@
     <string name="moto_current">Moto actuelle</string>
     <string name="moto_new_hint">Une nouvelle moto apparaît ici quand REau s\'y connecte.</string>
     <string name="moto_mode_later">L\'afficheur change quand vous désactivez la projection.</string>
-    <string name="moto_view_only">Celle-ci vient d\'une copie. L\'afficheur ne change pas.</string>
     <string name="moto_loose">Trajets sans moto</string>
     <string name="moto_loose_none">Aucun trajet sans moto</string>
     <string name="moto_loose_all">Tout sélectionner</string>
@@ -1910,6 +1909,11 @@
     <string name="moto_add_stop_sub">Si vous arrêtez, REau revient à la moto actuelle</string>
     <string name="moto_pair_again">Cette moto n\'est pas associée sur ce téléphone : REau se connecte à l\'autre, %1$s. Pour utiliser celle-ci, ajoutez-la de nouveau dans Mes motos.</string>
     <string name="moto_trip_change">Changer la moto de ce trajet</string>
+    <string name="moto_delete">Supprimer la moto</string>
+    <string name="moto_delete_running">Désactivez la projection pour supprimer cette moto</string>
+    <string name="moto_delete_ask">Supprimer la moto %1$s ?</string>
+    <string name="moto_delete_text">Le surnom, les données de l\'afficheur, l\'endroit où elle était garée et l\'association sont supprimés. Ses trajets restent enregistrés, sans moto. Une ancienne copie des trajets peut faire revenir la moto. Cette action est irréversible.</string>
+    <string name="moto_delete_failed">Impossible de supprimer la moto. Réessayez.</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">Il y a %1$d trajet sans moto dans Données de la moto, sous « Changer de moto ».</item>
         <item quantity="many">Il y a %1$d de trajets sans moto dans Données de la moto, sous « Changer de moto ».</item>

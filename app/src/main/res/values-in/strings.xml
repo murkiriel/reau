@@ -1821,7 +1821,6 @@
     <string name="moto_current">Motor saat ini</string>
     <string name="moto_new_hint">Motor baru muncul di sini saat REau terhubung dengannya.</string>
     <string name="moto_mode_later">Panel berganti saat Anda menonaktifkan proyeksi.</string>
-    <string name="moto_view_only">Yang ini berasal dari salinan. Panel tidak berganti.</string>
     <string name="moto_loose">Perjalanan tanpa motor</string>
     <string name="moto_loose_none">Tidak ada perjalanan tanpa motor</string>
     <string name="moto_loose_all">Pilih semua</string>
@@ -1870,6 +1869,11 @@
     <string name="moto_add_stop_sub">Jika berhenti, REau kembali ke motor saat ini</string>
     <string name="moto_pair_again">Motor ini belum dipasangkan di ponsel ini: REau terhubung ke yang lain, %1$s. Untuk memakai yang ini, tambahkan lagi di Motor saya.</string>
     <string name="moto_trip_change">Ubah motor perjalanan ini</string>
+    <string name="moto_delete">Hapus motor</string>
+    <string name="moto_delete_running">Nonaktifkan proyeksi untuk menghapus motor ini</string>
+    <string name="moto_delete_ask">Hapus motor %1$s?</string>
+    <string name="moto_delete_text">Menghapus julukan, data panel, tempat motor itu diparkir, dan pemasangannya. Perjalanannya tetap tersimpan, tanpa motor. Salinan perjalanan yang lama dapat mengembalikan motor ini. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="moto_delete_failed">Motor tidak dapat dihapus. Coba lagi.</string>
     <plurals name="moto_empty_loose">
         <item quantity="other">Ada %1$d perjalanan tanpa motor di Data motor, di “Ganti motor”.</item>
     </plurals>

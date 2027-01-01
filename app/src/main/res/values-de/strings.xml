@@ -1833,7 +1833,6 @@
     <string name="moto_current">Aktuelles Motorrad</string>
     <string name="moto_new_hint">Ein neues Motorrad erscheint hier, sobald REau sich damit verbindet.</string>
     <string name="moto_mode_later">Die Anzeige wechselt, wenn du die Projektion ausschaltest.</string>
-    <string name="moto_view_only">Dieses stammt aus einer Kopie. Die Anzeige bleibt gleich.</string>
     <string name="moto_loose">Fahrten ohne Motorrad</string>
     <string name="moto_loose_none">Keine Fahrt ohne Motorrad</string>
     <string name="moto_loose_all">Alle auswählen</string>
@@ -1890,6 +1889,11 @@
     <string name="moto_add_stop_sub">Wenn du aufhörst, kehrt REau zum aktuellen Motorrad zurück</string>
     <string name="moto_pair_again">Dieses Motorrad ist auf diesem Handy nicht gekoppelt: REau verbindet sich mit dem anderen, %1$s. Um dieses zu nutzen, füge es unter Meine Motorräder erneut hinzu.</string>
     <string name="moto_trip_change">Motorrad dieser Fahrt ändern</string>
+    <string name="moto_delete">Motorrad löschen</string>
+    <string name="moto_delete_running">Schalte die Projektion aus, um dieses Motorrad zu löschen</string>
+    <string name="moto_delete_ask">Motorrad %1$s löschen?</string>
+    <string name="moto_delete_text">Löscht den Spitznamen, die Daten der Anzeige, den Ort, wo das Motorrad geparkt war, und die Kopplung. Seine Fahrten bleiben gespeichert, ohne Motorrad. Eine alte Kopie der Fahrten kann das Motorrad zurückbringen. Das lässt sich nicht rückgängig machen.</string>
+    <string name="moto_delete_failed">Das Motorrad konnte nicht gelöscht werden. Versuche es erneut.</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">%1$d Fahrt ohne Motorrad findest du in Motorraddaten unter „Motorrad wechseln“.</item>
         <item quantity="other">%1$d Fahrten ohne Motorrad findest du in Motorraddaten unter „Motorrad wechseln“.</item>

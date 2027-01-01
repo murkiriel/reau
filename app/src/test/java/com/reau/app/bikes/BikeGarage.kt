@@ -35,12 +35,13 @@ internal class BikeGarage {
         swap = BikeSwap(book, kept, places, SwapWorld({ idle }) { now })
     }
 
-    /** The process ends and the app is opened again: only what reached the disk is there. */
-    fun restart(switchedOn: Boolean = true) {
+    /** The process ends and the app is opened again: only what reached the disk is there. [first] is done before the pairings are looked at. */
+    fun restart(switchedOn: Boolean = true, first: () -> Unit = {}) {
         files.forEach { it.restart() }
         writes.left = Int.MAX_VALUE
         idle = true
         begin()
+        first()
         if (switchedOn) places.keepAll()
         swap.settle(switchedOn)
     }

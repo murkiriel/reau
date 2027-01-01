@@ -44,6 +44,20 @@ class PanelWaitTest {
     }
 
     @Test
+    fun `the panel that the app is about is the one that waits, or else the one of the settings`() {
+        fun panel() = PanelWait.panel(kept) { settings }
+        assertEquals(PanelType.DASH, panel())
+        PanelWait.keep(kept, 2, PanelType.POD)
+        assertEquals("already while it waits", PanelType.POD, panel())
+        take()
+        assertEquals(PanelType.POD, panel())
+        PanelWait.keep(kept, 1, PanelType.DASH)
+        assertEquals(PanelType.DASH, panel())
+        PanelWait.keep(kept, null, null)
+        assertEquals("given up", PanelType.POD, panel())
+    }
+
+    @Test
     fun `another motorcycle that became the current one ends the wait`() {
         val context = object : android.content.ContextWrapper(null) {
             override fun getSharedPreferences(name: String?, mode: Int) = kept

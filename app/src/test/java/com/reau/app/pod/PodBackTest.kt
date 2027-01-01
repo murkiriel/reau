@@ -459,9 +459,9 @@ class PodBackTest {
         val activity = File("src/main/java/com/reau/app/MainActivity.kt").readText()
         assertTrue("onAllowPodBack = podBackHost::allow," in activity)
         assertTrue("ask.ask(PodLook.podSide(projection, settings.load().tripperPodInUse()), running = projection.phase != Phase.STOPPED)" in File("src/main/java/com/reau/app/ui/PodBackHost.kt").readText())
-        // The only user of the service besides the pod's screen is the pod's own side.
+        // The only users of the service besides the pod's screen are the pod's own side and the deleting of its motorcycle.
         val users = File("src/main/java/com/reau/app").walkTopDown().filter { it.extension == "kt" && "PodCompanionCheck" in it.readText() }.map { it.name }.toSet()
-        assertEquals(setOf("AndroidPodCompanion.kt", "PodSides.kt"), users)
+        assertEquals(setOf("AndroidPodCompanion.kt", "PodSides.kt", "PodCompanionLeave.kt"), users)
         val sides = File("src/main/java/com/reau/app/service/PodSides.kt").readText()
         assertTrue("association = { runCatching { com.reau.app.pod.PodCompanionCheck.associated(appContext) }.getOrNull() }," in sides)
         for (name in listOf("DashSession.kt", "LiveSides.kt", "ProjectionService.kt")) {

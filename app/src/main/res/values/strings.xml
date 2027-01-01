@@ -1916,7 +1916,6 @@
     <string name="moto_current">Current motorcycle</string>
     <string name="moto_new_hint">A new motorcycle shows up here when REau connects to it.</string>
     <string name="moto_mode_later">The panel changes when you turn the projection off.</string>
-    <string name="moto_view_only">This one came from a copy. The panel stays the same.</string>
     <string name="moto_loose">Trips with no motorcycle</string>
     <string name="moto_loose_none">No trip without a motorcycle</string>
     <string name="moto_loose_all">Select all</string>
@@ -1973,6 +1972,11 @@
     <string name="moto_add_stop_sub">If you stop, REau goes back to the current motorcycle</string>
     <string name="moto_pair_again">This motorcycle is not paired on this phone: REau connects to the other one, %1$s. To use this one, add it again in My motorcycles.</string>
     <string name="moto_trip_change">Change this trip\'s motorcycle</string>
+    <string name="moto_delete">Delete motorcycle</string>
+    <string name="moto_delete_running">Turn the projection off to delete this motorcycle</string>
+    <string name="moto_delete_ask">Delete motorcycle %1$s?</string>
+    <string name="moto_delete_text">This removes its nickname, the panel’s data, where it was parked and its pairing. Its trips are kept, with no motorcycle. An old copy of the trips may bring the motorcycle back. There is no way back.</string>
+    <string name="moto_delete_failed">Could not delete the motorcycle. Try again.</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">There is %1$d trip with no motorcycle in Bike data, under “Switch motorcycle”.</item>
         <item quantity="other">There are %1$d trips with no motorcycle in Bike data, under “Switch motorcycle”.</item>

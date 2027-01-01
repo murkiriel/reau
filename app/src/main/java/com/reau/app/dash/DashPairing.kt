@@ -110,6 +110,15 @@ class DashPairing(private val prefs: SharedPreferences) : JoinMemory {
         return edit.commit()
     }
 
+    /** [name] is no dash of the rider's any more: it is not among the ones joined, whichever is the one remembered. False when that did not go to the disk. */
+    @SuppressLint("ApplySharedPref", "UseKtx") // what is written is asked whether it was: the KTX edit does not say
+    fun unjoin(name: String): Boolean {
+        if (name !in joinedSsids) return true
+        val edit = prefs.edit().putString(KEY_JOINED_ALL, (joinedSsids - name).joinToString("\n"))
+        if (joinedSsid == name) edit.remove(KEY_JOINED).remove(KEY_JOINED_POINTS)
+        return edit.commit()
+    }
+
     private fun String?.orDefault(default: String): String = if (isNullOrBlank()) default else this
 
     companion object {
