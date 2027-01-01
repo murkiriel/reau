@@ -51,8 +51,14 @@ internal fun TripStore.parkedAt(bike: Int?, pod: Boolean): TripParkedFile = bike
 
 internal fun TripStore.parkedLoose(pod: Boolean): TripParkedFile = if (pod) parkedPod else parked
 
-/** Where the motorcycle that the panel shows was left ([shownOf]). */
-internal fun TripStore.parkedOf(pod: Boolean): TripParkedFile = parkedAt(book?.shownOf(if (pod) PanelType.POD else PanelType.DASH)?.number, pod)
+/** Where the motorcycle that the panel shows was left ([shownOf]); with no place of its own, and it the only one of its type paired here, the place kept for none is its. */
+internal fun TripStore.parkedOf(pod: Boolean): TripParkedFile {
+    val type = if (pod) PanelType.POD else PanelType.DASH
+    val shown = book?.shownOf(type)
+    val own = parkedAt(shown?.number, pod)
+    val alone = shown?.here == true && own.read() == null && parkedLoose(pod).read() != null && book?.all()?.count { it.type == type && it.here } == 1
+    return if (alone) parkedLoose(pod) else own
+}
 
 /** Every file of a place that there may be. */
 internal fun TripStore.allParked(): List<TripParkedFile> = listOf(parked, parkedPod) + bikeSpots.all()

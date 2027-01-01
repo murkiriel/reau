@@ -270,6 +270,11 @@ internal class TripRecorder(
                     dropDue = ride == null
                     dropSpot()
                     atOnce = true
+                } else if (ride != null && phone.bike() == null) {
+                    // A link that flickered, or another motorcycle: until it is known which, nothing goes to the place of the one before.
+                    keepSpot()
+                    spot = null
+                    ride = null
                 }
             }
             linked = facts.linked

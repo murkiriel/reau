@@ -1,8 +1,12 @@
 package com.reau.app.trips
 
+import com.reau.app.bikes.Bike
 import com.reau.app.bikes.BikeBook
+import com.reau.app.bikes.BikePrint
 import com.reau.app.bikes.connectedDash
+import com.reau.app.bikes.forget
 import com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs
+import com.reau.app.settings.PanelType
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -89,6 +93,29 @@ class TripBikesTest {
         later()
         rig.now(TripRig.DASH).ride(60)
         assertEquals(listOf(null, 1), bikes)
+    }
+
+    @Test
+    fun `after a short gap, nothing goes to the place of the motorcycle before until it is known which is connected`() {
+        rig.phone.bike = 1
+        rig.turnOn(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).ride(2)
+        val before = store.bikeSpots.of(1).read()!!.line()
+        rig.phone.bike = null
+        rig.now(TripRig.DASH).ride(300).turnOff()
+        assertEquals(before, store.bikeSpots.of(1).read()!!.line())
+    }
+
+    @Test
+    fun `a motorcycle with no place of its own shows the one of none, when it is the only one paired here`() {
+        val spot = TripParked(5, -180, 10_000_000, 20_000_000)
+        store.parked.keep(spot)
+        assertEquals(null, store.parkedOf(false).read())
+        book.forget(2)
+        book.add(Bike(0, PanelType.DASH, print = BikePrint("0".repeat(32), "0".repeat(32))))
+        book.current = null
+        assertEquals("the forgotten and the imported are not counted, nor shown by themselves", spot.line(), store.parkedOf(false).read()!!.line())
+        store.bikeSpots.of(1).keep(TripParked(9, -180, 10_000_000, 20_000_000))
+        assertEquals(9L, store.parkedOf(false).read()!!.atMs)
     }
 
     @Test
