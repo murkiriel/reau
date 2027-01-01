@@ -51,6 +51,9 @@ internal class BikeBook(private val prefs: SharedPreferences) {
 
     fun of(number: Int): Bike? = prefs.getString("$ONE$number", null)?.let { Bike.of(number, it) }
 
+    /** Whether the book has a motorcycle of this number, without reading it. */
+    fun has(number: Int): Boolean = prefs.contains("$ONE$number")
+
     /** The one motorcycle in use in the whole app; null before there is any. */
     var current: Int?
         get() = prefs.getInt(CURRENT, 0).takeIf { it > 0 }

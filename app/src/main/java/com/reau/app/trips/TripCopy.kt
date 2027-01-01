@@ -457,14 +457,17 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                 if (came == null) store.partials.erase(id)
                 for (part in parts) if (part != id) store.erase(part)
             } else {
-                if (!there) {
-                    store.cuts.erase(id)
-                    store.partials.erase(id)
-                    store.origins.erase(id)
-                    store.bikes.erase(id)
-                }
+                if (!there) dropBeside(id)
                 lack(why)
             }
+        }
+
+        /** What was written beside a trip that never came goes. */
+        private fun dropBeside(id: Long) {
+            store.cuts.erase(id)
+            store.partials.erase(id)
+            store.origins.erase(id)
+            store.bikes.erase(id)
         }
     }
 

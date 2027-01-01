@@ -47,8 +47,14 @@ internal class BikeReturn(private val book: BikeBook, theirs: List<Bike>) {
     private val ours = HashMap<Int, Int?>()
     private val worked = HashMap<Pair<String, String>, String>()
 
-    /** This phone's number for the copy's [number]; null when the copy does not say which motorcycle that is, or it could not be kept. */
-    fun local(number: Int): Int? = ours.getOrPut(number) { theirs[number]?.let(::find) }
+    /**
+     * This phone's number for the copy's [number]; null when the copy does not say which motorcycle that is, or it could not be kept. One that the book has no more (it turned out to be another one, [joinTwins], while
+     * the copy was being read) is looked for again.
+     */
+    fun local(number: Int): Int? {
+        ours[number]?.takeIf(book::has)?.let { return it }
+        return theirs[number]?.let(::find).also { ours[number] = it }
+    }
 
     /**
      * Works out, ahead of [local], the prints that it will compare for [number]: they are slow on purpose, and whoever holds the trips, or the book, is not to wait for them.

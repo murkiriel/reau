@@ -125,7 +125,7 @@ class BikeBookTest {
         assertEquals("it stays while what is its could not be moved", 2, book.all().size)
         book.current = brought
         book.joinTwins(book.connectedPod(serial, address, 3)!!.also { book.current = brought }) { from, into -> moves.add(from to into) }
-        assertEquals(listOf(brought to migrated, brought to migrated), moves)
+        assertEquals("and once more after it is taken out", List(3) { brought to migrated }, moves)
         assertEquals(listOf(migrated), book.all().map { it.number })
         assertEquals("Da cópia", book.of(migrated)!!.nickname)
         assertEquals(migrated, book.current)

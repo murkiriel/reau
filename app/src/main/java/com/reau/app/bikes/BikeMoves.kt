@@ -62,12 +62,14 @@ internal fun BikeBook.forget(number: Int): Boolean = locked {
 internal fun BikeBook.joinTwins(bike: Bike, move: (from: Int, into: Int) -> Boolean) {
     for (twin in twinsOf(bike)) {
         if (!move(twin.number, bike.number)) continue
-        locked {
-            val kept = of(bike.number) ?: return@locked
-            if (kept.nickname.isEmpty() && twin.nickname.isNotEmpty() && !put(kept.copy(nickname = twin.nickname))) return@locked
+        val gone = locked {
+            val kept = of(bike.number) ?: return@locked false
+            if (kept.nickname.isEmpty() && twin.nickname.isNotEmpty() && !put(kept.copy(nickname = twin.nickname))) return@locked false
             if (current == twin.number) current = kept.number
             remove(twin.number)
         }
+        // Again: what was written under the old number while the first one went (a copy being brought back) goes too.
+        if (gone) move(twin.number, bike.number)
     }
 }
 

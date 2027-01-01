@@ -2,6 +2,7 @@ package com.reau.app.bikes
 
 import com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs
 import com.reau.app.pod.testAddress
+import com.reau.app.settings.PanelType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -27,6 +28,21 @@ class BikeCopyTest {
         val bytes = BikeCopy.write(filled()).decodeToString()
         for (secret in listOf(name, serial, address, "ZZ99", "Serra acima")) assertFalse(secret, secret in bytes)
         assertEquals(2, BikeCopy.read(bytes.toByteArray()).size)
+    }
+
+    @Test
+    fun `a number that turned out to be another's while the copy was read is looked for again`() {
+        val there = BikeBook(FakePrefs()).apply { connectedDash(name, 1) }
+        val bytes = BikeCopy.write(there)
+        val here = BikeBook(FakePrefs())
+        val read = back(here, bytes)
+        val brought = read.local(1)!!
+        // It connects while the copy is being brought back: the one of the panel takes the place of the one brought.
+        val paired = here.add(Bike(0, PanelType.DASH, BikeKey(name)))!!
+        here.joinTwins(paired) { _, _ -> true }
+        assertFalse(here.has(brought))
+        assertEquals(paired.number, read.local(1))
+        assertEquals(1, here.all().size)
     }
 
     @Test
