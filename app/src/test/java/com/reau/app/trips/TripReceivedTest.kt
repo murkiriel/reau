@@ -86,6 +86,25 @@ class TripReceivedTest {
     }
 
     @Test
+    fun `one of far points with speeds is the same as what the version before kept of it, with none`() {
+        fun file(speed: String) = ("<gpx><trk><trkseg>" + (0..40).joinToString("") { i ->
+            """<trkpt lat="${10 + i * 25 * 0.000135}" lon="20"><ele>100</ele><time>${Instant.ofEpochMilli(FakeClock.NOON + i * 25_000L)}</time>$speed</trkpt>"""
+        } + "</trkseg></trk></gpx>").toByteArray()
+        fun offer(speed: String) = openGpx({ ByteArrayInputStream(file(speed)) }, { -180 }, FakeClock.NOON + 86_400_000L).offers.single()
+        val new = offer("<speed>15</speed>")
+        assertTrue(new.reading().points.all { it.speedCms == 1_500 })
+        // What c59c283d wrote of this file: the same records, in which no speed was ever said.
+        val old = TripOffer(new.records.copyOf(), new.entry, new.shape)
+        for (at in TripFormat.RECORD_BYTES until old.records.size step TripFormat.RECORD_BYTES) {
+            TripFormat.record((TripFormat.record(old.records, at) as TripPoint).copy(speedCms = null)).copyInto(old.records, at)
+        }
+        assertTrue(old.records.contentEquals(offer("").records))
+        assertEquals(1, store.takeIn(listOf(old)).added)
+        assertEquals(1 to 0, store.takeIn(listOf(new)).let { it.had to it.added })
+        assertEquals(1, store.entries().size)
+    }
+
+    @Test
     fun `what was received adds nothing to the rider's numbers`() {
         val own = mine()
         val before = TripDays.sumOf(store.entries())

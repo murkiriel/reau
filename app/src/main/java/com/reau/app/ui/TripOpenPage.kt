@@ -5,6 +5,7 @@ package com.reau.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -27,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -81,7 +84,7 @@ internal fun TripOpenPage(ui: TripOpenUi, onClose: () -> Unit, onImport: (List<T
                         one != null -> TripOpenOne(one, ui)
                         else -> TripOpenList(ui, picking.left, picking::toggle) { looked = it }
                     }
-                    if (ui.opened?.incomplete == true && looked == null) Said(R.string.trip_open_incomplete, "trip_open_incomplete")
+                    if (looked == null) ui.opened?.let { OpenEnd(it) }
                 }
             }
             val chosen = picking.chosen
@@ -89,6 +92,13 @@ internal fun TripOpenPage(ui: TripOpenUi, onClose: () -> Unit, onImport: (List<T
             if (ui.opened == null || looked != null) Box(Modifier.navigationBarsPadding())
         }
     }
+}
+
+/** The last lines of what scrolls. */
+@Composable
+private fun OpenEnd(opened: TripOpened) {
+    if (opened.incomplete) Said(R.string.trip_open_incomplete, "trip_open_incomplete")
+    if (openOwnScrolls(LocalDensity.current.fontScale)) OwnLine()
 }
 
 /** What is to be done, always in sight under what scrolls. */
@@ -102,25 +112,56 @@ private fun OpenFoot(several: Boolean, chosen: Int, keeping: Boolean, onNo: () -
                 stringResource(if (several) R.string.trip_open_note_many else R.string.trip_open_note), Modifier.fillMaxWidth().testTag("trip_open_note"),
                 style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
             )
-            // Whoever brings the trips of another phone one by one would have them as received, adding up to nothing.
-            Text(
-                stringResource(R.string.trip_open_own, stringResource(R.string.trips_back), stringResource(R.string.trips_copy)),
-                Modifier.fillMaxWidth().testTag("trip_open_own"),
-                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
-            )
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                val tall = Modifier.heightIn(min = REauSpace.touch)
-                OutlinedButton(onNo, tall.weight(1f).testTag("trip_open_no"), !keeping, MaterialTheme.shapes.small) {
-                    Text(stringResource(R.string.trip_open_no), textAlign = TextAlign.Center)
-                }
-                Button(onYes, tall.weight(YES_WIDE).testTag("trip_open_yes"), !keeping && chosen > 0, MaterialTheme.shapes.small) {
-                    MsIcon(R.drawable.ic_ms_download, 20.dp, androidx.compose.material3.LocalContentColor.current)
-                    val words = if (several) stringResource(R.string.trip_open_yes_many, chosen) else stringResource(R.string.trip_open_yes)
-                    Text(words, Modifier.padding(start = 8.dp), textAlign = TextAlign.Center)
+            if (!openOwnScrolls(LocalDensity.current.fontScale)) OwnLine()
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val yes = @Composable { modifier: Modifier -> YesButton(if (several) chosen else null, !keeping && chosen > 0, onYes, modifier) }
+                if (openStacked(maxWidth.value, LocalDensity.current.fontScale)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        yes(Modifier.fillMaxWidth())
+                        NoButton(!keeping, onNo, Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                        NoButton(!keeping, onNo, Modifier.weight(1f))
+                        yes(Modifier.weight(YES_WIDE))
+                    }
                 }
             }
         }
     }
 }
 
+/** Whoever brings the trips of another phone one by one would have them as received, adding up to nothing. */
+@Composable
+private fun OwnLine() = Text(
+    stringResource(R.string.trip_open_own, stringResource(R.string.trips_back), stringResource(R.string.trips_copy)),
+    Modifier.fillMaxWidth().testTag("trip_open_own"),
+    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+)
+
+@Composable
+private fun NoButton(ready: Boolean, onNo: () -> Unit, modifier: Modifier) =
+    OutlinedButton(onNo, modifier.heightIn(min = REauSpace.touch).testTag("trip_open_no"), ready, MaterialTheme.shapes.small) {
+        Text(stringResource(R.string.trip_open_no), textAlign = TextAlign.Center)
+    }
+
+/** [count]: how many are to be imported, of a file with several. */
+@Composable
+private fun YesButton(count: Int?, ready: Boolean, onYes: () -> Unit, modifier: Modifier) =
+    Button(onYes, modifier.heightIn(min = REauSpace.touch).testTag("trip_open_yes"), ready, MaterialTheme.shapes.small) {
+        MsIcon(R.drawable.ic_ms_download, 20.dp, LocalContentColor.current)
+        val words = if (count != null) stringResource(R.string.trip_open_yes_many, count) else stringResource(R.string.trip_open_yes)
+        Text(words, Modifier.padding(start = 8.dp), textAlign = TextAlign.Center)
+    }
+
+/** As [outStacked], from a little wider: with "large" letters a 360 dp phone still broke a German word of these. Whether the two buttons go one over the other in a foot [widthDp] wide, with letters [fontScale] times theirs. */
+internal fun openStacked(widthDp: Float, fontScale: Float): Boolean = widthDp < OPEN_BESIDE * fontScale
+
+/** Whether the foot has no room for all of its lines, however wide it is: with letters this large ([fontScale]) it would take half of the screen. */
+internal fun openOwnScrolls(fontScale: Float): Boolean = fontScale >= LARGE_LETTERS
+
+private const val OPEN_BESIDE = 260f
+
+/** "Large" in Android's settings. */
+private const val LARGE_LETTERS = 1.3f
 private const val YES_WIDE = 1.2f

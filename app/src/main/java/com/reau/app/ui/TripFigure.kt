@@ -10,7 +10,13 @@ import com.reau.app.trips.TripTotals
 internal class TripFigure(
     @param:StringRes val label: Int, val tag: String, @param:DrawableRes val icon: Int,
     val ms: Int? = null, val text: String? = null, @param:StringRes val sub: Int? = null,
-)
+) {
+    /** It is worked out and no reading: its text has a "≈" before it, and a screen reader is told in words. */
+    var about = false
+        private set
+
+    fun worked() = TripFigure(label, tag, icon, ms, text?.let { "≈ $it" }, sub).also { it.about = true }
+}
 
 /**
  * The numbers of a trip, in their order. What there was none of (a stop, a stretch with no GPS) and what the phone did not say (the speed, the altitude) have none. The times shown add up to the total shown
@@ -37,12 +43,13 @@ internal fun tripFigures(totals: TripTotals, numbers: TripNumbers): List<TripFig
 }
 
 /**
- * Of one with no times, only what comes of the places: how far, and how much climbed. On the page of a trip, whose replay is the [ride], the highest speed is that of its chart when some of it is worked out
- * ([com.reau.app.trips.TripReplay.guessed]).
+ * Of one with no times, only what comes of the places: how far, and how much climbed. On the page of a trip, whose replay is the [ride], the highest speed is that of its chart when the trip has
+ * none that was read and the chart is worked out ([com.reau.app.trips.TripReplay.guessed]).
  */
 internal fun tripFiguresOf(trip: TripEntry, numbers: TripNumbers, ride: TripRide? = null): List<TripFigure> {
-    val top = ride?.takeIf { it.replay.guessed }?.top ?: trip.totals.topCms
-    return tripFigures(trip.totals.copy(topCms = top), numbers).filter { !trip.untimed || it.tag in UNTIMED_FIGURES }
+    val top = ride?.takeIf { trip.totals.topCms == 0 && it.replay.guessed }?.top
+    val figures = tripFigures(if (top != null) trip.totals.copy(topCms = top) else trip.totals, numbers)
+    return figures.map { if (top != null && it.tag == "trip_top") it.worked() else it }.filter { !trip.untimed || it.tag in UNTIMED_FIGURES }
 }
 
 private val UNTIMED_FIGURES = setOf("trip_distance", "trip_climb")

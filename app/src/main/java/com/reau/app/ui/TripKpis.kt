@@ -14,7 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.reau.app.R
 import com.reau.app.ui.components.KpiTile
 
 /**
@@ -47,7 +50,10 @@ private fun Tile(figure: TripFigure, modifier: Modifier) {
     val value = figure.text ?: tripTime((figure.ms ?: 0).toLong())
     val name = stringResource(figure.label)
     val label = figure.sub?.let { "$name\n${stringResource(it)}" } ?: name
-    KpiTile(figure.icon, value, label, figure.tag, modifier, filled = figure.tag == "trip_distance")
+    // The sign before the number may be read as nothing at all.
+    val about = if (figure.about) stringResource(R.string.trip_speed_about) else null
+    val said = if (about != null) modifier.semantics { stateDescription = about } else modifier
+    KpiTile(figure.icon, value, label, figure.tag, said, filled = figure.tag == "trip_distance")
 }
 
 /** How many tiles go side by side in [widthDp] of room with letters [fontScale] times their usual size. */

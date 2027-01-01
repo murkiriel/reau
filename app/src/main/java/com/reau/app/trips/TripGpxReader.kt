@@ -353,6 +353,7 @@ internal class TripGpxReader(
             for (i in 1 until steps) {
                 fun part(a: Int, b: Int) = (a + (b - a).toLong() * i / steps).toInt()
                 val heightThere = from.altitudeHalfM?.let { a -> to.altitudeHalfM?.let { b -> part(a, b) } }
+                speeds.made(count)
                 write(TripPoint(TripKind.MOVE, part(from.tMs, to.tMs), part(from.latE7, to.latE7), part(from.lonE7, to.lonE7), altitudeHalfM = heightThere))
             }
         }
@@ -379,8 +380,7 @@ internal class TripGpxReader(
                 if (untimed > 0) this@TripGpxReader.untimed = true
                 return
             }
-            val whole = records.toByteArray()
-            onTrack(TripGpxTrack(startMs, if (DATE_ALONE.matches(name)) "" else name, if (speeds.holds) whole else TripSaidSpeed.without(whole)))
+            onTrack(TripGpxTrack(startMs, if (DATE_ALONE.matches(name)) "" else name, speeds.settled(records.toByteArray())))
         }
     }
 
