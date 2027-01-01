@@ -207,6 +207,82 @@ class TripStopsTest {
     }
 
     @Test
+    fun `a mark taken away before a join comes back in the joined trip`() {
+        val first = rode(at = intArrayOf(40))
+        rig.clock.pass(TripRules.PAUSE_MS)
+        val second = rode(at = intArrayOf(40))
+        val gone = stops(second).onWay.single()
+        assertTrue(store.dropStop(second, gone))
+        assertTrue(TripEditor(store, null).edit(TripEdit.Join(first, second)))
+        assertTrue(store.restoreStop(second, gone))
+        assertEquals(2, store.marksOf(first).size)
+        // As the app erases a trip: its places go first.
+        assertTrue(store.dropMarksOf(first))
+        store.erase(first)
+        assertFalse("no trip has that moment", store.restoreStop(second, gone))
+        assertTrue(store.marks.all().isEmpty())
+    }
+
+    @Test
+    fun `a waypoint of a way that goes by twice is at the time it was made, when the path was there then`() {
+        // Out to the north for 100 s and back by the same road.
+        val road = (0..200).map { TripPoint(TripKind.MOVE, it * 1_000, 100_000_000 + (if (it <= 100) it else 200 - it) * 2_000, 200_000_000, 1_500, 10, 5, 5) }
+        val reading = TripReading(1_000_000_000L, 0, keepPoints = true).apply { road.forEach(::add) }
+        val trip = TripEntry(1_000_000_000L, 0, 0, reading.sum.totals)
+        fun of(atMs: Long?) = tripStops(trip, road, emptyList(), listOf(pin(road[50], "P", atMs))).onWay.single()
+        val back = of(trip.id + 150_000)
+        assertEquals(150_000, back.onPath!!.tMs)
+        assertTrue(back.meters!! > of(trip.id + 50_000).meters!!)
+        // Made at another moment than the path was there, or with no time: the nearest pass, as before.
+        assertEquals(50_000, of(trip.id + 100_000).onPath!!.tMs)
+        assertEquals(50_000, of(null).onPath!!.tMs)
+    }
+
+    @Test
+    fun `a waypoint taken away comes back to its line of the file`() {
+        val id = rode(at = intArrayOf())
+        val way = points(id)
+        store.pins.write(id, listOf(pin(way[2], "One"), pin(way[20], "Two"), pin(way[40], "Three")))
+        val file = File(rig.dir, "$id${TripPins.EXTENSION}")
+        val before = file.readText()
+        val asked = stopStep(id, stops(id).onWay[1], null)
+        assertTrue(asked.step(store))
+        assertTrue(asked.back!!(store))
+        assertEquals(before, file.readText())
+    }
+
+    @Test
+    fun `the pencil names a place, takes it away and puts it back`() {
+        val id = rode()
+        val named = stopStep(id, stops(id).onWay.first(), "Lookout")
+        assertNull(named.back)
+        assertTrue(named.step(store))
+        assertEquals("Lookout", store.marksOf(id).first().name)
+        val gone = stopStep(id, stops(id).onWay.first(), null)
+        assertTrue(gone.step(store))
+        assertEquals(listOf(""), store.marksOf(id).map { it.name })
+        assertTrue(gone.back!!(store))
+        assertEquals(listOf("Lookout", ""), store.marksOf(id).map { it.name })
+    }
+
+    @Test
+    fun `a waypoint keeps the joiners that emoji and scripts need, and loses the marks of direction`() {
+        val family = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
+        val hindi = "\u0915\u094D\u200D\u0937 \u0915\u094D\u200C\u0937"
+        assertEquals("$family $hindi", TripPin.clean("$family $hindi"))
+        assertEquals("ab", TripPin.clean("a\u202E\u200E\u2066b"))
+        assertEquals("", TripPin.clean("\u200D\u200C"))
+    }
+
+    @Test
+    fun `the places of a path that grew are the same as before`() {
+        val id = rode()
+        val way = points(id)
+        fun of(points: List<TripPoint>) = tripStops(store.entry(id)!!, points, store.marksOf(id), emptyList())
+        assertEquals(of(way.dropLast(5)), of(way))
+    }
+
+    @Test
     fun `nothing of a place is in a text`() {
         val id = rode()
         val stops = stops(id)

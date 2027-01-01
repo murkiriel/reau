@@ -26,16 +26,23 @@ internal data class TripPin(val latE7: Int, val lonE7: Int, val atMs: Long? = nu
         private val DIGITS = List(256) { it.toString(16).padStart(2, '0') }
         private val LINE = Regex("$VERSION (-?\\d{1,10}) (-?\\d{1,10}) (-|\\d{1,18}) ((?:[0-9a-f]{2}){0,240})")
 
-        /** Never a character that is not seen or that turns the text around (controls, formats as those of the two directions, separators of lines, half of a pair), in no more than a trip's name has. */
+        /**
+         * Never a character that is not seen or that turns the text around (controls, formats as those of the two directions, separators of lines, half of a pair), in no more than a trip's name has. The two joiners
+         * stay: an emoji made of several and the letters of some scripts need them; alone they are no name.
+         */
         fun clean(text: String): String {
             val seen = buildString {
                 for (code in text.codePoints()) when {
                     Character.isWhitespace(code) || Character.isSpaceChar(code) -> if (isNotEmpty() && last() != ' ') append(' ')
-                    Character.getType(code).toByte() !in UNSEEN -> appendCodePoint(code)
+                    code in JOINERS || Character.getType(code).toByte() !in UNSEEN -> appendCodePoint(code)
                 }
             }
-            return TripNote.cut(seen, TripNote.NAME_MOST).trim()
+            val cut = TripNote.cut(seen, TripNote.NAME_MOST).trim()
+            return if (cut.all { it.code in JOINERS }) "" else cut
         }
+
+        /** The zero width non-joiner and joiner. */
+        private val JOINERS = setOf(0x200C, 0x200D)
 
         private val UNSEEN = setOf(Character.CONTROL, Character.FORMAT, Character.SURROGATE, Character.PRIVATE_USE, Character.UNASSIGNED)
 
@@ -78,22 +85,21 @@ internal class TripPins(private val dir: File, private val isTrip: (Long) -> Boo
 
     /**
      * Puts [to] in the place of the waypoint [from] of the trip [id]: with no [to] it goes, and with no [from] it is added. The other lines stay as they are, those that this version cannot read too. False when
-     * [from] is not there, or it could not be written.
+     * [from] is not there, or it could not be written. One that is added goes at the line [at] of the file, or at its end when there is no such line.
      */
     @Synchronized
-    fun change(id: Long, from: TripPin?, to: TripPin?): Boolean {
+    fun change(id: Long, from: TripPin?, to: TripPin?, at: Int = -1): Boolean {
         val file = fileOf(id)
-        val text = if (!file.exists()) "" else runCatching { file.takeIf { it.length() <= MOST_BYTES }?.readText() }.getOrNull()
-        val lines = text?.split('\n')?.filter { it.isNotEmpty() }?.toMutableList()
-        val at = from?.let { lines?.indexOfFirst { line -> TripPin.read(line) == from } }
-        return lines != null && at != -1 && isTrip(id) && rewrite(file, lines, at, to)
+        val lines = pinLines(file)
+        val found = from?.let { lines?.indexOfFirst { line -> TripPin.read(line) == from } }
+        return lines != null && found != -1 && isTrip(id) && rewrite(file, lines, found, to, at)
     }
 
-    private fun rewrite(file: File, lines: MutableList<String>, at: Int?, to: TripPin?): Boolean {
+    private fun rewrite(file: File, lines: MutableList<String>, found: Int?, to: TripPin?, at: Int): Boolean {
         when {
-            at == null -> to?.let { lines += it.line() }
-            to == null -> lines.removeAt(at)
-            else -> lines[at] = to.line()
+            found == null -> to?.let { lines.add(if (at in 0..lines.size) at else lines.size, it.line()) }
+            to == null -> lines.removeAt(found)
+            else -> lines[found] = to.line()
         }
         if (lines.isEmpty()) return file.vanish()
         val content = lines.joinToString("") { "$it\n" }.toByteArray()
@@ -119,7 +125,7 @@ internal class TripPins(private val dir: File, private val isTrip: (Long) -> Boo
         for (file in files()) if (file.name.removeSuffix(EXTENSION).toLongOrNull()?.let(isTrip) != true) file.delete()
     }
 
-    private fun fileOf(id: Long) = File(dir, "$id$EXTENSION")
+    fun fileOf(id: Long) = File(dir, "$id$EXTENSION")
 
     private fun files(): List<File> = dir.listFiles { file -> file.name.endsWith(EXTENSION) || file.name.endsWith("$EXTENSION$NEW") }.orEmpty().toList()
 
@@ -139,6 +145,15 @@ internal class TripPins(private val dir: File, private val isTrip: (Long) -> Boo
         fun read(bytes: ByteArray): List<TripPin> = bytes.decodeToString().lineSequence().mapNotNull(TripPin::read).take(MOST_OF_TRIP).toList()
     }
 }
+
+/** The lines of a file of waypoints, each as it is; none when there is no file, and null when it is there and cannot be read, or is larger than any is written. */
+private fun pinLines(file: File): MutableList<String>? {
+    val text = if (!file.exists()) "" else runCatching { file.takeUnless { it.length() > TripPins.MOST_BYTES }?.readText() }.getOrNull()
+    return text?.split('\n')?.filter { it.isNotEmpty() }?.toMutableList()
+}
+
+/** The line of the file of the trip [id] that has [pin]; -1 when none does. */
+internal fun TripPins.lineOf(id: Long, pin: TripPin): Int = pinLines(fileOf(id))?.indexOfFirst { TripPin.read(it) == pin } ?: -1
 
 /**
  * A waypoint is drawn, and widens the drawing, when it is within half of the larger side of the path from it: one farther off would leave the path too small to be seen. Never less than [PIN_NEAR_LEAST_M] of it, nor
