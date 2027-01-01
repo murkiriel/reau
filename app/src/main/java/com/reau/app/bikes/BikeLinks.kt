@@ -32,7 +32,8 @@ internal object BikeLinks {
         BikeTurns.Phone(
             // A build without the switch does not even read the settings for it.
             on = { BuildConfig.DEBUG && runCatching { SettingsStore.open(app).load().severalBikesInUse() }.getOrDefault(false) },
-            made = { BikeLinkStore.made(app) },
+            // Nor does it look for the file of the pairings, which it never has.
+            made = { if (BuildConfig.DEBUG) BikeLinkStore.made(app) else null },
             projection = { ProjectionService.projection.value },
             comesBack = { comesBack(app) },
             swap = { idle ->

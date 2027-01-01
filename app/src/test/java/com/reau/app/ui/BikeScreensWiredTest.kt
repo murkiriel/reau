@@ -67,7 +67,11 @@ class BikeScreensWiredTest {
         assertTrue(app.indexOf("PanelWait.apply(this)") in 0 until app.indexOf("var settings = SettingsStore.open(this).load()"))
         val service = source("service/ProjectionService.kt")
         assertTrue("if (controller.state.phase == Phase.STOPPED) runCatching { com.reau.app.bikes.PanelWait.apply(this) }\n        SidesChoice.podMode(card)" in service)
-        assertTrue("if (stopped) runCatching { PanelWait.apply(app) }" in source("bikes/BikeWatch.kt"))
+        val watch = source("bikes/BikeWatch.kt")
+        assertTrue("if (stopped) runCatching { PanelWait.apply(app) }" in watch)
+        // While it lets go of everything a mode waits, and no motorcycle can begin to be added: what was asked for then is done once that is over.
+        assertTrue("projection.map { (it.phase == Phase.STOPPED) to it.stopping }.distinctUntilChanged().collect { (stopped) ->" in watch)
+        assertTrue("stopped = live.projection.phase == com.reau.app.service.Phase.STOPPED && !live.projection.stopping,\n" in source("MainScreens.kt"))
     }
 
     @Test

@@ -94,6 +94,7 @@ class BikeLinksWiredTest {
             "a build without the switch does not read it",
             "on = { BuildConfig.DEBUG && runCatching { SettingsStore.open(app).load().severalBikesInUse() }.getOrDefault(false) }," in code("bikes/BikeLinks.kt"),
         )
+        assertTrue("nor does it look for what is kept", "made = { if (BuildConfig.DEBUG) BikeLinkStore.made(app) else null }," in code("bikes/BikeLinks.kt"))
         val chosen = code("bikes/BikeWatch.kt").between("fun panelChosen(", "fun refresh(")
         inOrder(
             chosen, "if (after.severalBikes != before.severalBikes) bikeLinksSwitched(context)", "if (after.tripperPod == before.tripperPod) return",

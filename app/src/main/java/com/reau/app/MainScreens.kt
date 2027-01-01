@@ -172,7 +172,7 @@ private fun PageScreen(nav: Nav, live: Live) {
 private fun BikeData(nav: Nav, live: Live) {
     val settings = live.settings
     com.reau.app.ui.BikeDataScreen(
-        settings, live.saveSettings, stopped = live.projection.phase == com.reau.app.service.Phase.STOPPED,
+        settings, live.saveSettings, stopped = live.projection.phase == com.reau.app.service.Phase.STOPPED && !live.projection.stopping,
         pod = com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),
         onShareLogs = { com.reau.app.util.DiagnosticsExport.shareFrom(live.activity, withRecordings = false) },
     ) { motos ->
