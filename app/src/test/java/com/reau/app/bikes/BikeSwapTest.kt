@@ -335,7 +335,7 @@ class BikeSwapTest {
         phone.dash.ssid = third
         phone.swap.turnedOn()
         assertEquals(third, phone.dash.ssid)
-        assertNull(phone.swap.inUse(PanelType.DASH))
+        assertNull(phone.places.owner(PanelType.DASH))
     }
 
     @Test

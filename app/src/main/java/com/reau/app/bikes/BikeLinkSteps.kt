@@ -28,25 +28,20 @@ internal suspend fun followStops(app: Context) =
         if (idle) Handler(Looper.getMainLooper()).post { settleBikes(app) }
     }
 
-private fun settleBikes(app: Context) = BikeWatch.change(app, due = { BikeLinks.of(app).open }) { BikeLinks.of(app).step { settle(it) } }
+private fun settleBikes(app: Context) = BikeWatch.change(app, due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }
 
 /** The switch was turned on, or off. */
-internal fun bikeLinksSwitched(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).step { on -> if (on) turnedOn() else settle(on = false) } }
+internal fun bikeLinksSwitched(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).switched() }
 
 /** The rider adds a motorcycle with the panel [type]: with the projection off, the next one found is it. Left open, it ends by itself. */
 internal fun addBike(context: Context, type: PanelType) {
     val app = context.applicationContext
-    BikeWatch.change(app) { BikeLinks.of(app).step { on -> if (on) add(type) } }
+    BikeWatch.change(app) { BikeLinks.of(app).add(type) }
     Handler(Looper.getMainLooper()).postDelayed({ settleBikes(app) }, BikeAddition.MOST_MS)
 }
 
 /** The rider adds none any more: what was in use before comes back. */
-internal fun stopAddingBike(context: Context) = BikeWatch.change(context) {
-    BikeLinks.of(context).step { on ->
-        giveUp()
-        settle(on)
-    }
-}
+internal fun stopAddingBike(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).stopAdding() }
 
 /** What the switch adds to what the screens show. */
-internal fun BikesShown.withLinks(app: Context): BikesShown = BikeLinks.of(app).step { on -> linkedBy(on, adding, kept.wanted) } ?: this
+internal fun BikesShown.withLinks(app: Context): BikesShown = BikeLinks.of(app).shown(this)

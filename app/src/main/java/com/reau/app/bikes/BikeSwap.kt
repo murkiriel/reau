@@ -15,7 +15,7 @@ internal class SwapWorld(
  * chose takes that place, and only with nothing on. What is to be done is written before it is begun and stays written until it is done ([kept]), so that a process that ends in the middle does it at its next start.
  * It never chooses by itself: a dash's name typed or found by a search stays where it is, and so does the motorcycle chosen with another one near. Not thread safe ([BikeLinks]).
  */
-internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, private val places: BikePlaces, private val world: SwapWorld) {
+internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, val places: BikePlaces, private val world: SwapWorld) {
     /** Nothing is on, and the book is whole: what the connection reads may change. */
     private val ready: Boolean get() = world.idle() && !book.waits && book.migrated
 
@@ -29,11 +29,8 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, pri
     fun turnedOn() {
         begin(on = true)
         val current = book.current?.let(book::of) ?: return
-        if (inUse(current.type).let { it != null && it != current.number }) choose(current.number) {}
+        if (places.owner(current.type).let { it != null && it.number != current.number }) choose(current.number) {}
     }
-
-    /** The motorcycle whose pairing is in use with the panel [type]; null with none that the book has. */
-    fun inUse(type: PanelType): Int? = places.owner(type)?.number
 
     /** The rider chose the motorcycle [number], and [become] makes it the current one: the connection goes to it now, or when what is on ends. An addition is given up. */
     fun choose(number: Int, become: () -> Unit) {

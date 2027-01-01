@@ -38,7 +38,7 @@ internal object BikeLinks {
             swap = { idle ->
                 val book = BikeBook.open(app)
                 val kept = BikeLinkStore.open(app)
-                val slots = mapOf(PanelType.DASH to DashSlot(DashPairing.open(app)), PanelType.POD to PodSlot(PodStore.open(app)))
+                val slots = linkSlots(DashPairing.open(app), PodStore.open(app))
                 val places = BikePlaces(book, kept, slots) { swapped(app, it, none = slots.getValue(it).read() == null) }
                 BikeSwap(book, kept, places, SwapWorld(idle, System::currentTimeMillis))
             },

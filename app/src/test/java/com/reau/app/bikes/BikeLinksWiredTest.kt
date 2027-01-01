@@ -72,11 +72,13 @@ class BikeLinksWiredTest {
     @Test
     fun `the app's start keeps the pairings once what an update moves was moved, and follows each stop after what the stop left to the main thread`() {
         val watch = code("bikes/BikeWatch.kt")
-        inOrder(watch.between("fun start(", "fun choose("), "scope.launch { followStops(app) }", "steps.start { migrateBikes(", "BikeLinks.of(app).begin()", "publish(app, book)")
+        inOrder(
+            watch.between("fun start(", "fun choose("), "passOverPaired(app)", "scope.launch { followStops(app) }", "steps.start { migrateBikes(", "BikeLinks.of(app).begin()", "publish(app, book)",
+        )
         val steps = code("bikes/BikeLinkSteps.kt")
         assertTrue("the first look is the app's start, and no stop", "projection.map { it.phase == Phase.STOPPED && !it.stopping }.distinctUntilChanged().drop(1).collect" in steps)
         assertTrue("if (idle) Handler(Looper.getMainLooper()).post { settleBikes(app) }" in steps)
-        assertTrue("with the switch off a stop does nothing", "due = { BikeLinks.of(app).open }" in steps)
+        assertTrue("with the switch off a stop does nothing", "due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }" in steps)
         assertTrue("if (!due()) return@launch" in watch)
         assertTrue("one left open ends by itself", "postDelayed({ settleBikes(app) }, BikeAddition.MOST_MS)" in steps)
     }
@@ -92,16 +94,26 @@ class BikeLinksWiredTest {
             chosen, "if (after.severalBikes != before.severalBikes) bikeLinksSwitched(context)", "if (after.tripperPod == before.tripperPod) return",
             "step { on -> on && adds(type) } != true) it.panelChosen(type)",
         )
-        assertTrue("step { on -> if (on) turnedOn() else settle(on = false) }" in code("bikes/BikeLinkSteps.kt"))
+        val steps = code("bikes/BikeLinkSteps.kt")
+        assertTrue("bikeLinksSwitched(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).switched() }" in steps)
+        assertTrue("BikeWatch.change(app) { BikeLinks.of(app).add(type) }" in steps)
+        assertTrue("stopAddingBike(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).stopAdding() }" in steps)
     }
 
     @Test
-    fun `a connection is told to the pairings, and a choice that it found waiting to the screens, all with the switch on alone`() {
-        val shelves = code("bikes/BikeShelves.kt")
-        assertTrue("BikeLinks.of(app).step { on -> if (on) came(bike) }" in shelves)
-        assertTrue("override fun chosen(): Int? = BikeLinks.of(app).step { on -> if (on) kept.wanted else null }" in shelves)
-        inOrder(shelves.substringAfter("internal fun bikeSources("), "dashCame = steps::dashCame,", "found = steps::found,")
-        assertTrue("BikeLinks.of(app).step { on -> linkedBy(on, adding, kept.wanted) } ?: this" in code("bikes/BikeLinkSteps.kt"))
+    fun `the running app gives the pairings its own stores, the clock that outlives the process and the real projection`() {
+        val links = code("bikes/BikeLinks.kt")
+        assertTrue("val slots = linkSlots(DashPairing.open(app), PodStore.open(app))" in links)
+        assertTrue("BikeSwap(book, kept, places, SwapWorld(idle, System::currentTimeMillis))" in links)
+        assertTrue("projection = { ProjectionService.projection.value }," in links)
+        val shelf = code("bikes/BikeShelves.kt").between("internal fun bikeShelf(", "internal fun bikeSources(")
+        inOrder(shelf, "BikeShelf = LinkedShelf(", "TripWatch.store(app).joinBikes(from, into) && DashReadingsStore.open(app).join(from, into)", "BikeLinks.of(app),")
+    }
+
+    @Test
+    fun `a connection is told to the pairings, and a choice that it found waiting to the screens`() {
+        inOrder(code("bikes/BikeShelves.kt").substringAfter("internal fun bikeSources("), "dashCame = steps::dashCame,", "found = steps::found,")
+        assertTrue("withLinks(app: Context): BikesShown = BikeLinks.of(app).shown(this)" in code("bikes/BikeLinkSteps.kt"))
         // The mode of the panel that waits is looked at once the choice is the current one again.
         inOrder(code("bikes/BikeWatch.kt").substringAfter("distinctUntilChanged().collect { now ->"), "all.see(now)", "publish(app, book)")
     }
@@ -116,7 +128,7 @@ class BikeLinksWiredTest {
         val said = Regex("""RideDiagnostics\.\w+\((.*)\)""").findAll(links).map { it.groupValues[1] }.toList()
         assertEquals(1, said.size)
         assertFalse(Regex("""ssid|address|number|nickname|\.id\b""").containsMatchIn(links.substringAfter("private fun swapped(").substringBefore("runCatching")))
-        for (name in listOf("BikeLink", "BikeLinkStore", "BikePlaces", "BikeSwap", "BikeTurns", "BikeLinkSteps")) assertFalse(name, "RideDiagnostics" in code("bikes/$name.kt") || "Log." in code("bikes/$name.kt"))
+        for (name in listOf("BikeLink", "BikeLinkStore", "BikePlaces", "BikeSwap", "BikeTurns", "LinkedShelf", "BikeLinkSteps")) assertFalse(name, "RideDiagnostics" in code("bikes/$name.kt") || "Log." in code("bikes/$name.kt"))
     }
 
     @Test

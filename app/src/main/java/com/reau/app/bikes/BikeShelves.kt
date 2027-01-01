@@ -24,34 +24,22 @@ internal fun migrateBikes(app: Context, book: BikeBook, settings: REauSettings) 
 }
 
 /** What is kept of the motorcycles outside the book, on this phone. */
-internal fun bikeShelf(app: Context): BikeShelf = object : BikeShelf {
-    override fun adopt(bike: Bike): Boolean {
-        val pod = bike.type == PanelType.POD
-        val read = pod || DashReadingsStore.open(app).adopt(bike.number)
-        return TripWatch.store(app).adoptParked(bike.number, pod) && read
-    }
+internal fun bikeShelf(app: Context): BikeShelf = LinkedShelf(
+    object : BikeShelf {
+        override fun adopt(bike: Bike): Boolean {
+            val pod = bike.type == PanelType.POD
+            val read = pod || DashReadingsStore.open(app).adopt(bike.number)
+            return TripWatch.store(app).adoptParked(bike.number, pod) && read
+        }
 
-    override fun move(from: Int, into: Int): Boolean = TripWatch.store(app).joinBikes(from, into) && DashReadingsStore.open(app).join(from, into) &&
-        BikeLinks.of(app).step(evenOff = true) { kept.join(from, into) } != false
+        override fun move(from: Int, into: Int): Boolean = TripWatch.store(app).joinBikes(from, into) && DashReadingsStore.open(app).join(from, into)
 
-    override fun useReadings(number: Int?, connected: Boolean) = DashReadings.use(number, connected)
+        override fun useReadings(number: Int?, connected: Boolean) = DashReadings.use(number, connected)
 
-    override fun forgetReadings(number: Int?) = DashReadings.clear(number)
-
-    override fun choose(number: Int, become: () -> Unit) {
-        if (BikeLinks.of(app).step { on -> if (on) choose(number, become) else null } == null) become()
-    }
-
-    override fun came(bike: Bike) {
-        BikeLinks.of(app).step { on -> if (on) came(bike) }
-    }
-
-    override fun chosen(): Int? = BikeLinks.of(app).step { on -> if (on) kept.wanted else null }
-
-    override fun forgot(number: Int?) = BikeLinks.of(app).forgotten(number)
-
-    override fun paired(type: PanelType): Int? = BikeLinks.of(app).step { on -> if (on) inUse(type) else null }
-}
+        override fun forgetReadings(number: Int?) = DashReadings.clear(number)
+    },
+    BikeLinks.of(app),
+)
 
 /** What the connection is told apart by, on this phone. */
 internal fun bikeSources(app: Context, steps: BikeSteps) = BikeSources(
