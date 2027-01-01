@@ -25882,7 +25882,7 @@ MUTATIONS += [
     ("Varias motos, telas: a linha nao diz que uma esta sendo adicionada", MAIN + "ui/BikeDataScreen.kt", "        bikes.adding != null -> stringResource(R.string.moto_adding)\n", "", _MU),
     ("Varias motos, telas: a linha nao diz que a troca espera", MAIN + "ui/BikeDataScreen.kt", "waiting == shown.number || bikes.pending ->", "waiting == shown.number ->", _MU),
     ("Varias motos, telas: manda esquecer uma para usar a outra", MAIN + "ui/BikeDataScreen.kt",
-     "        paired != null && bikes.linked -> if (shown.here) null else stringResource(R.string.moto_pair_again, paired)\n", "", _MU),
+     "        paired != null && bikes.linked -> stringResource(if (shown.here) R.string.moto_connects_other else R.string.moto_pair_again, paired)\n", "", _MU),
     ("Varias motos, telas: o atalho nao diz que uma esta sendo adicionada", MAIN + "ui/MainShortcutRows.kt", "BikeTile(bikeAddingTile() ?: podData,", "BikeTile(podData,", _MU),
 ]
 
@@ -25901,6 +25901,14 @@ MUTATIONS += [
     ("Apagar moto: o grupo do Pod no cartao do Dash", MAIN + "ui/PodBikeGroup.kt", "if (podMode) BikeGroups.DASH_KEPT else BikeGroups.DASH", "if (podMode) BikeGroups.POD else BikeGroups.DASH", _EB),
     ("Apagar moto: sem moto do painel nao ha onde parear o Pod", MAIN + "ui/PodBikeGroup.kt", "null -> if (podMode) BikeGroups.POD else BikeGroups.DASH", "null -> BikeGroups.DASH", _EB),
     ("Apagar moto: sem moto do painel nao ha caminho para as outras", MAIN + "ui/WifiScreen.kt", "BikesDoor(motos.note, motos.onChange)", "Unit", _MU),
+    ("Apagar moto: sem Pod a pagina nao abre com outras motos", MAIN + "ui/PodDataTile.kt", "bikes != null && bikes.all.isNotEmpty()", "false", _EB),
+    ("Apagar moto: instalacao nova abre a pagina vazia do Pod", MAIN + "ui/PodDataTile.kt", "bikes != null && bikes.all.isNotEmpty()", "bikes != null", _EB),
+    ("Apagar moto: o Esquecer do Dash age na moto que nao esta no cartao", MAIN + "ui/PodBikeGroup.kt", "forgetDashShown(bikes: BikesShown?): Boolean = forgetShown(bikes, PanelType.DASH)", "forgetDashShown(bikes: BikesShown?): Boolean = true", _EB),
+    ("Apagar moto: o Esquecer do Dash olha o Pod", MAIN + "ui/PodBikeGroup.kt", "= forgetShown(bikes, PanelType.DASH)", "= forgetShown(bikes, PanelType.POD)", _EB),
+    ("Apagar moto: o botao do Esquecer nao segue a regra", MAIN + "ui/WifiScreen.kt", "}.takeIf { canForget },", "},", ["SavePairingTest"]),
+    ("Apagar moto: a pergunta do Esquecer fica aberta com outra moto no lugar", MAIN + "ui/WifiScreen.kt", "if (confirmForget && canForget) Forget", "if (confirmForget) Forget", ["SavePairingTest"]),
+    ("Apagar moto: a tela nao diz ao Esquecer qual e a moto", MAIN + "ui/WifiScreen.kt", "val canForget = forgetDashShown(motos?.bikes)", "val canForget = true", ["DashFindingLookTest"]),
+    ("Apagar moto: com as duas pareadas nao avisa que se conecta a outra", MAIN + "ui/BikeDataScreen.kt", "stringResource(if (shown.here) R.string.moto_connects_other else R.string.moto_pair_again, paired)", "if (shown.here) null else stringResource(R.string.moto_pair_again, paired)", _MU),
     ("Apagar moto: parar de adicionar fica na do outro painel", MAIN + "ui/BikeDataScreen.kt", "bikes?.all?.firstOrNull { it.number == bikes.before }?.let(::choose)", "shown?.let(::choose)", _MU),
     ("Apagar moto: a moto de antes nao e dita", MAIN + "bikes/BikesShown.kt", "before = current, apart = apart", "apart = apart", _EB),
     ("Apagar moto: a primeira pergunta do painel nao chega as motos", MAIN + "ui/PanelAsk.kt", "        com.reau.app.bikes.BikeWatch.panelChosen(context, before, now)\n", "", _MU),
