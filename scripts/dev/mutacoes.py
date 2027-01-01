@@ -25104,6 +25104,7 @@ MUTATIONS += [
     ("Chave do estacionei: a leitura traz o lugar de volta", MAIN + "trips/TripRecorder.kt", "!spotErased && !spotOff) spot = fix", "!spotErased) spot = fix", ["TripParkedTest"]),
     ("Chave do estacionei: Desligar guarda o lugar", MAIN + "trips/TripRecorder.kt", "it.wanted && it.keepsSpot }", "it.wanted }", ["TripParkedTest"]),
     ("Chave do estacionei: sem gravação o lugar fica", MAIN + "trips/TripWatch.kt", "if (was && !now.keepsParked)", "if (was && !now.recordsTrips)", ["TripPhoneIsWiredTest"]),
+    ("Chave do estacionei: o que sobrou no disco fica", MAIN + "trips/TripWatch.kt", "settings.keepsParked || runs == null", "settings.keepsParked", ["TripPhoneIsWiredTest"]),
     ("Chave do estacionei: o cartão fica", MAIN + "ui/TripHomeCard.kt", "if (state.parkedOn) TripHomeCard", "if (state.tripsOn == true) TripHomeCard", ["TripsScreenIsWiredTest"]),
     ("Chave do estacionei: a tela inicial não a ouve", MAIN + "MainActivity.kt", "parkedOn = settings.keepsParked,", "parkedOn = settings.recordsTrips,", ["TripsScreenIsWiredTest"]),
     ("Chave do estacionei: não diz o que falta", MAIN + "ui/SettingsHome.kt", "if (s.recordsTrips) R.string.parked_switch_sub else R.string.parked_switch_needs", "R.string.parked_switch_sub", ["SettingsByPanelTest"]),

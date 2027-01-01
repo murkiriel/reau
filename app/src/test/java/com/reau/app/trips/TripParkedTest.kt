@@ -291,8 +291,12 @@ class TripParkedTest {
         rig.recorder.look()
         assertNull(kept())
         assertEquals("the screens hear of it", before + 1, rig.status.value.changes)
-        rig.now(TripRig.DASH).ride(120).stand(20)
-        assertNull("the panel is back and the bike rode and stopped", kept())
+        rig.now(TripRig.DASH).ride(120)
+        // Reading by reading, with no look of the recorder in between, which would take away what one of them wrote.
+        repeat(9) {
+            rig.recorder.take(rig.passing(0.0))
+            assertNull("the panel is back, and the bike rode and stops", kept())
+        }
         rig.turnOff()
         assertNull(kept())
         assertTrue("the trips go on being recorded", store.ids().isNotEmpty())
@@ -317,8 +321,10 @@ class TripParkedTest {
 
     @Test
     fun `its own switch turned on again with the panel there, the next good reading is written at once`() {
-        rig.phone.settings = TripFacts(wanted = true, keepsSpot = false)
         rideAndStop()
+        assertNotNull("written, so that nothing is waited for at once any more", kept())
+        rig.phone.settings = TripFacts(wanted = true, keepsSpot = false)
+        rig.recorder.look()
         rig.ride(30)
         rig.phone.settings = TripFacts(wanted = true)
         rig.recorder.look()

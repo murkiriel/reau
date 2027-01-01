@@ -1037,7 +1037,7 @@
     <string name="group_home">Schermata iniziale</string>
     <string name="parked_switch_sub">Dov\'è la moto, a che distanza e in che direzione</string>
     <string name="parked_switch_needs">Compare solo con “Registra i tragitti” attivo</string>
-    <string name="parked_switch_info">Attivo per impostazione predefinita. Con “Registra i tragitti” anch\'esso attivo, REau conserva il luogo dove è rimasta la moto e lo mostra nella schermata iniziale. Se lo disattivi, la scheda sparisce e il luogo conservato viene cancellato; i tragitti restano come sono.</string>
+    <string name="parked_switch_info">Attivo per impostazione predefinita. Se anche “Registra i tragitti” è attivo, REau conserva il luogo dove è rimasta la moto e lo mostra nella schermata iniziale. Se lo disattivi, la scheda sparisce e il luogo conservato viene cancellato; i tragitti restano come sono.</string>
     <string name="trips_parked_no_app">Nessuna app di mappe su questo telefono</string>
     <string name="parked_auto">Si aggiorna da sola</string>
     <string name="parked_looking">Ricerca del GPS…</string>

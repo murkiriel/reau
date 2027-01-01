@@ -116,7 +116,8 @@ internal object TripWatch {
 
     /** The settings are now [now]: at the app's start and at each change of them. On the main thread. */
     fun follow(context: Context, now: REauSettings) {
-        val was = settings.keepsParked
+        // At the first news of the settings too: REau may have ended between the switch turned off and the place erased.
+        val was = settings.keepsParked || runs == null
         settings = now
         val app = context.applicationContext
         // Once, at the first news of the settings: the choice of an earlier version goes, whether the trips are on or not.
