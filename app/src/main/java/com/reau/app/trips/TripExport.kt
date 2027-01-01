@@ -21,7 +21,7 @@ internal class TripExport(
     /** Writes what may be seen of [trip] as a GPX file; all of it is in [out] when this returns. */
     fun write(trip: TripEntry, out: OutputStream): Written {
         val plan = planFor(listOf(trip))
-        val sent = sentOf(trip, plan)
+        val sent = sentOf(trip, plan, marksToGo())
         val text = out.writer()
         TripGpx(text).apply {
             begin()
@@ -40,20 +40,22 @@ internal class TripExport(
     fun writeZip(trips: List<TripEntry>, out: OutputStream, together: String = ALL_TRIPS, done: (Int) -> Unit = {}): Written {
         val oldest = trips.sortedBy { it.id }
         val plan = planFor(oldest)
+        // Read once for the whole export, which goes through each trip several times.
+        val marks = marksToGo()
         val days = ArrayList<String>()
         val names = TripFileNames()
-        val several = oldest.asSequence().mapNotNull { sentOf(it, plan) }.take(2).count() > 1
+        val several = oldest.asSequence().mapNotNull { sentOf(it, plan, marks) }.take(2).count() > 1
         // Each trip is gone through twice with two files of it: the count is of trips all the same.
         fun gone(times: Int) = done(if (several) times / 2 else times)
         ZipOutputStream(out).use { zip ->
             if (several) {
                 // The places go before every track: the trips that have any are gone through once for them first.
-                val marked = oldest.filter { placeName != null && store.marksOf(it.id).isNotEmpty() }.flatMap { named(sentOf(it, plan)) }
-                val all = oldest.asSequence().mapIndexedNotNull { at, trip -> sentOf(trip, plan)?.let { it to trip.id }.also { gone(at + 1) } }
+                val marked = oldest.filter { store.marksOf(it.id, marks).isNotEmpty() }.flatMap { named(sentOf(it, plan, marks)) }
+                val all = oldest.asSequence().mapIndexedNotNull { at, trip -> sentOf(trip, plan, marks)?.let { it to trip.id }.also { gone(at + 1) } }
                 zip.writeTogether(together, all, marked)
             }
             for ((at, trip) in oldest.withIndex()) {
-                val sent = sentOf(trip, plan)
+                val sent = sentOf(trip, plan, marks)
                 if (sent != null) {
                     zip.putNextEntry(ZipEntry(names.of(sent.called, sent.startMs, sent.startOffsetMin, !sent.untimed)))
                     zip.writeGpx(sent, trip.id, named(sent))
@@ -65,8 +67,10 @@ internal class TripExport(
         return kept(plan, days, oldest.size, "zip")
     }
 
-    private fun sentOf(trip: TripEntry, plan: TripHidingPlan): TripSent? =
-        read(trip)?.let { TripSent.of(trip, it, plan.hiding, if (placeName == null) emptyList() else store.marksOf(trip.id)) }
+    private fun marksToGo(): List<TripPlaceMark> = if (placeName == null) emptyList() else store.marks.all()
+
+    private fun sentOf(trip: TripEntry, plan: TripHidingPlan, marks: List<TripPlaceMark>): TripSent? =
+        read(trip)?.let { TripSent.of(trip, it, plan.hiding, store.marksOf(trip.id, marks)) }
 
     private fun named(sent: TripSent?): List<Pair<TripPlaceMark, String>> {
         val name = placeName ?: return emptyList()

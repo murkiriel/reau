@@ -431,6 +431,102 @@ class TripPlacesTest {
         assertEquals(MOST_MARKS, other.marks.all().size)
     }
 
+    private val theirs by lazy { File(folder.root, "another/trips/places.mark") }
+
+    @Test
+    fun `the marks of a copy are read from its own file of them alone, once`() {
+        val id = marked()
+        val mine = store.marks.all().single()
+        val end = rig.trips.single().endMs
+        fun lines(atMs: Long) = "${mark(atMs).line()}\n".toByteArray()
+        // Two of the same name cannot be written: the second is written under another of as many letters, and renamed in the bytes.
+        val two = zip(listOf("x/places.mark" to lines(id + 1)) + entries(copy()) + listOf("places.mark" to lines(id + 2), "reau/places.marx" to lines(end)))
+        val bytes = two.toString(Charsets.ISO_8859_1).replace("reau/places.marx", "reau/places.mark").toByteArray(Charsets.ISO_8859_1)
+        assertEquals(2, entries(bytes).count { it.first == "reau/places.mark" })
+        assertFalse(bring(bytes).lacking)
+        assertEquals(listOf(mine), other.marks.all())
+    }
+
+    @Test
+    fun `a file of marks with more lines than is read, or larger than it may be, is said to lack`() {
+        val id = marked()
+        val mine = store.marks.all().single()
+        fun with(content: String) = zip(entries(copy()).map { if (it.first == "reau/places.mark") it.first to content.toByteArray() else it })
+        assertEquals(20_000, TripMarksFile.MOST_LINES)
+        val back = bring(with("x\n".repeat(TripMarksFile.MOST_LINES - 1) + "${mine.line()}\n${mark(id + 7).line()}\n"))
+        assertEquals(1, back.added)
+        assertEquals(TripsLack.LIMIT, back.why)
+        assertEquals("the lines up to the most are read", listOf(mine), other.marks.all())
+        assertTrue(other.eraseAll())
+        val huge = bring(with("${mine.line()}\n" + "x\n".repeat(TripMarksFile.MOST_BYTES)))
+        assertEquals("the trips come all the same", 1, huge.added)
+        assertEquals(TripsLack.LIMIT, huge.why)
+        assertFalse(theirs.exists())
+    }
+
+    @Test
+    fun `no file of an export has a mark of a hidden end, neither one trip's nor the file of all of them`() {
+        rig.turnOn(TripRig.DASH).ride(300).turnOff()
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        rig.turnOn(TripRig.DASH).ride(300).turnOff()
+        val id = store.ids().last()
+        val points = store.read(id)!!.points
+        fun at(seconds: Int, name: String) = points.minBy { kotlin.math.abs(it.tMs - seconds * 1_000) }
+            .let { mark(id + it.tMs, name, it.latE7, it.lonE7) }
+        assertTrue(store.marks.add(listOf(at(2, "ponta"), at(150, "meio"))))
+        assertEquals("with nothing hidden both go", listOf("ponta", "meio"), names(zipped(0).getValue("todos.gpx")))
+        val files = zipped(200)
+        assertTrue("todos.gpx" in files && files.size == 3)
+        assertEquals(listOf("meio"), files.values.flatMap(::names).distinct())
+        assertEquals(listOf("meio"), names(files.getValue("todos.gpx")))
+        assertTrue(files.values.none { "ponta" in it })
+    }
+
+    @Test
+    fun `an export reads the marks once, for all its files`() {
+        marked()
+        marked()
+        val out = ByteArrayOutputStream()
+        // Gone while the export goes on: what it read at its start is what it writes.
+        TripExport(store, 0, { n -> "Lugar $n" }).writeZip(rig.trips, out, "todos") { file.delete() }
+        assertFalse(file.exists())
+        val files = entries(out.toByteArray()).associate { it.first to it.second.decodeToString() }
+        assertEquals(3, files.size)
+        assertEquals(listOf(1, 1, 2), files.values.map { names(it).size }.sorted())
+    }
+
+    @Test
+    fun `a failure with one thing that is erased does not skip the others`() {
+        marked()
+        // A place that cannot be taken away: a folder with something in it.
+        val stuck = File(rig.dir, "parked.spot")
+        stuck.delete()
+        assertTrue(File(stuck, "x").mkdirs())
+        assertFalse(store.eraseAll())
+        assertFalse("the marks go all the same", file.exists())
+    }
+
+    @Test
+    fun `nor with the last trip erased`() {
+        val id = marked()
+        store.marks.add(listOf(mark(1)))
+        val stuck = File(rig.dir, "parked.spot")
+        stuck.delete()
+        assertTrue(File(stuck, "x").mkdirs())
+        assertFalse(store.eraseAsked(id))
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun `a trip with its most marks takes the same copy again with nothing lacking`() {
+        val id = marked()
+        store.marks.add((1 until MOST_MARKS).map { mark(id + it) })
+        val bytes = copy()
+        assertFalse(bring(bytes).lacking)
+        assertFalse(bring(bytes).lacking)
+        assertEquals(MOST_MARKS, other.marks.all().size)
+    }
+
     @Test
     fun `nothing of a mark is said to the log`() {
         marked()

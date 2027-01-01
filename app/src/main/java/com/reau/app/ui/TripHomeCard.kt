@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import android.content.Context
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
+import com.reau.app.service.Projection
 import com.reau.app.trips.AndroidTripPhone
 import com.reau.app.trips.TripFacts
 import com.reau.app.trips.TripParked
@@ -26,19 +28,40 @@ import com.reau.app.trips.TripWatch
 import com.reau.app.trips.parkedOf
 import com.reau.app.ui.components.GroupLabel
 import com.reau.app.ui.season.rememberToday
+import com.reau.app.util.MonotonicClock
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Over the shortcuts: the places marked ([tripPlacesShown]), where the bike was left, with the trips being recorded and its own switch on, while it is of any use ([TripParkedLook.shown]), and their name. */
+/** Over the shortcuts: the places marked ([tripPlacesShown]), where the bike was left, with the trips being recorded and its own switch on, while it is of any use ([TripParkedLook.shownFromMs]), and their name. */
 @Composable
 internal fun ShortcutsHead(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG) {
-    if (tripPlacesShown(debugBuild, state.projection, state.tripsOn)) TripPlacesCard(snackbar)
+    if (tripPlacesShown(debugBuild, state.projection, state.tripsOn)) TripPlacesCard(snackbar, state.useLocation)
     // Each panel's motorcycle has its own place: another choice is another card, with nothing of the one before.
     val pod = PodLook.podSide(state.projection, state.podInUse)
-    if (state.parkedOn && TripParkedLook.shown(state.projection)) key(pod) { TripHomeCard(state, extras, snackbar, pod) }
+    // The side of a card that still has an answer to give: it stays, as it is, also when it would go or the other panel's would come.
+    var held by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val side = held ?: pod
+    // The card's answers are said also when it is gone with them.
+    val says = rememberCoroutineScope()
+    val due = parkedDue(state.projection)
+    if (state.parkedOn && (due || held != null)) key(side) { TripHomeCard(state, extras, snackbar, side, says) { held = side.takeIf { _ -> it } } }
     GroupLabel(null, stringResource(R.string.shortcuts_label))
+}
+
+/** Whether the card is due by now ([TripParkedLook.shownFromMs]); the screen is drawn again when its time comes. */
+@Composable
+private fun parkedDue(projection: Projection): Boolean {
+    val from = TripParkedLook.shownFromMs(projection)
+    val came by produceState<Long?>(null, from) {
+        if (from != null) {
+            delay((from - MonotonicClock.nowMs()).coerceAtLeast(0))
+            value = from
+        }
+    }
+    return from != null && (came == from || MonotonicClock.nowMs() >= from)
 }
 
 /**
@@ -46,7 +69,7 @@ internal fun ShortcutsHead(state: MainUiState, extras: MainExtras, snackbar: Sna
  * rider, and with the dash and the Pod not connected; with the card not shown they are off with it. The card never asks Android for a permission by itself.
  */
 @Composable
-private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState, pod: Boolean) {
+private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState, pod: Boolean, says: CoroutineScope, onHold: (Boolean) -> Unit) {
     val context = LocalContext.current
     val status by TripWatch.status.collectAsStateWithLifecycle()
     val store = remember { TripWatch.store(context) }
@@ -58,7 +81,8 @@ private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: Snack
     }
     val watched = !extras.screenCovered && !linked && state.useLocation && read?.point != null
     val watch = rememberParkedWatch(watched)
-    val update = rememberParkedUpdate(pod, state.useLocation, extras, snackbar)
+    val update = rememberParkedUpdate(pod, state.useLocation, extras, snackbar, says)
+    LaunchedEffect(update.owes) { onHold(update.owes) }
     // Of one point: another one starts anew.
     val nearness = remember(read?.point?.atMs) { ParkedNear() }
     val card = nearness.next { wasNear ->
@@ -109,17 +133,17 @@ private fun rememberParkedWatch(watched: Boolean): ParkedWatch {
 }
 
 /** The rider's tap on "update", once confirmed: [looking] while the place of now is being asked. */
-private class ParkedUpdating(val looking: Boolean, val ask: () -> Unit)
+private class ParkedUpdating(val looking: Boolean, val owes: Boolean, val ask: () -> Unit)
 
 /** Keeps the place of now as where the bike is, and says in the [snackbar] how it went. The screen going away ends the wait with nothing written, which is said at the return. */
 @Composable
-private fun rememberParkedUpdate(pod: Boolean, useLocation: Boolean, extras: MainExtras, snackbar: SnackbarHostState): ParkedUpdating {
+private fun rememberParkedUpdate(pod: Boolean, useLocation: Boolean, extras: MainExtras, snackbar: SnackbarHostState, says: CoroutineScope): ParkedUpdating {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val wait = rememberSaveable(saver = ParkedWaitSaver) { ParkedWait() }
     val words = ParkedUpdate.entries.associateWith { stringResource(parkedSaid(it)) }
     fun say(how: ParkedUpdate) {
-        scope.launch { snackbar.showSnackbar(words.getValue(how)) }
+        says.launch { snackbar.showSnackbar(words.getValue(how)) }
     }
     if (wait.looking && !extras.screenCovered) {
         LifecycleResumeEffect(Unit) {
@@ -145,12 +169,17 @@ private fun rememberParkedUpdate(pod: Boolean, useLocation: Boolean, extras: Mai
             onPauseOrDispose {}
         }
     }
-    return ParkedUpdating(wait.looking) {
-        val blocker = parkedBlocker(useLocation, TripParkedSense.fine(context), TripParkedSense.locationOn(context))
+    // Looking, or a wait ended by the screen going away that is still to be told.
+    return ParkedUpdating(wait.looking, wait.looking || wait.interrupted) {
+        val blocker = parkedBlockerNow(context, useLocation)
         if (blocker == null) wait.start() else say(blocker)
         if (blocker == ParkedUpdate.NO_PERMISSION) extras.onAskLocation()
     }
 }
+
+/** What keeps the phone's place from being asked now, if anything does. */
+internal fun parkedBlockerNow(context: Context, useLocation: Boolean): ParkedUpdate? =
+    parkedBlocker(useLocation, TripParkedSense.fine(context), TripParkedSense.locationOn(context))
 
 private fun parkedSaid(how: ParkedUpdate): Int = when (how) {
     ParkedUpdate.SAVED -> R.string.parked_saved

@@ -39,11 +39,11 @@ internal fun TripDrawing(
     now: () -> TripScene? = { null },
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth().testTag("trip_drawing").clearAndSetSemantics { contentDescription = said }) {
-        val high = (maxWidth * TripFrame.proportion(shape)).coerceIn(LOWEST, maxOf(LOWEST, highest))
+        val high = (maxWidth * TripFrame.proportion(shape, places)).coerceIn(LOWEST, maxOf(LOWEST, highest))
         val density = LocalDensity.current
         val widePx = with(density) { (maxWidth - MARGIN * 2).toPx() }
         val highPx = with(density) { (high - MARGIN * 2).toPx() }
-        val frame = remember(shape, widePx, highPx) { TripFrame(shape, widePx, highPx) }
+        val frame = remember(shape, widePx, highPx, places) { TripFrame(shape, widePx, highPx, places) }
         val bar = remember(frame, numbers) { numbers.bar(widePx / SCALE_PART / frame.pxPerMetre) }
         Column {
             Picture(shape, frame, arrived, signs, places, now, Modifier.fillMaxWidth().height(high))

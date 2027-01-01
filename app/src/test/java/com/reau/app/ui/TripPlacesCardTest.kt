@@ -1,9 +1,13 @@
 package com.reau.app.ui
 
+import com.reau.app.R
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
+import com.reau.app.trips.TripMarked
+import com.reau.app.trips.TripPlaceMark
 import com.reau.app.trips.TripRig
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,8 +30,8 @@ class TripPlacesCardTest {
     @Test
     fun `the screen asks by its build, and puts the card over where the bike was left`() {
         val home = source("ui/TripHomeCard.kt")
-        assertTrue("debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG) {\n    if (tripPlacesShown(debugBuild, state.projection, state.tripsOn)) TripPlacesCard(snackbar)\n" in home)
-        assertTrue(home.indexOf("TripPlacesCard(snackbar)") < home.indexOf("TripHomeCard(state, extras, snackbar, pod)"))
+        assertTrue("debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG) {\n    if (tripPlacesShown(debugBuild, state.projection, state.tripsOn)) TripPlacesCard(snackbar, state.useLocation)\n" in home)
+        assertTrue(home.indexOf("TripPlacesCard(snackbar,") < home.indexOf("TripHomeCard(state, extras, snackbar, side,"))
     }
 
     @Test
@@ -57,9 +61,34 @@ class TripPlacesCardTest {
         val card = source("ui/TripPlacesCard.kt")
         assertTrue("showSnackbar(said, undo, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed" in card)
         assertTrue("TripWatch.change(context) { it.marks.remove(listOf(mark.atMs)) }" in card)
-        assertTrue("TripMarked.NO_POSITION -> noPosition\n" in card && "TripMarked.NO_TRIP -> noTrip\n" in card)
+        assertTrue("snackbar.showSnackbar(resources.getString(tripPlaceRefusal(marking.how, blocker)))\n" in card)
+        assertTrue("val blocker = parkedBlockerNow(context, useLocation)\n" in card)
+        assertTrue("parkedBlocker(useLocation, TripParkedSense.fine(context), TripParkedSense.locationOn(context))\n" in source("ui/TripHomeCard.kt"))
         assertTrue("runs?.run?.mark() ?: TripMarking(TripMarked.NO_TRIP)" in source("trips/TripMarks.kt"))
         assertTrue("val done = FutureTask { recorder.mark() }" in source("trips/TripThread.kt"))
+    }
+
+    @Test
+    fun `a tap that marks nothing says why, the permission and the phone's Location first`() {
+        assertEquals(R.string.trip_places_no_fix, tripPlaceRefusal(TripMarked.NO_POSITION, null))
+        assertEquals(R.string.trip_places_no_trip, tripPlaceRefusal(TripMarked.NO_TRIP, null))
+        for (how in listOf(TripMarked.NO_POSITION, TripMarked.NO_TRIP)) {
+            assertEquals(R.string.parked_not_used, tripPlaceRefusal(how, ParkedUpdate.NOT_USED))
+            assertEquals(R.string.parked_no_permission, tripPlaceRefusal(how, ParkedUpdate.NO_PERMISSION))
+            assertEquals(R.string.parked_location_off, tripPlaceRefusal(how, ParkedUpdate.LOCATION_OFF))
+        }
+        assertEquals("a file that fails is said as that", R.string.trip_places_failed, tripPlaceRefusal(TripMarked.NOT_KEPT, ParkedUpdate.NO_PERMISSION))
+    }
+
+    @Test
+    fun `the card counts the places of the trip under way alone, never those of the one before`() {
+        val read = 7L to listOf(TripPlaceMark(8, 0, 1, 2))
+        assertEquals(read.second, tripPlacesOf(7, read))
+        assertEquals("over", emptyList<TripPlaceMark>(), tripPlacesOf(null, read))
+        assertEquals("another began and is not read yet", emptyList<TripPlaceMark>(), tripPlacesOf(9, read))
+        val card = source("ui/TripPlacesCard.kt")
+        assertTrue("val trip = status.current ?: status.held\n" in card)
+        assertTrue("TripPlacesView(tripPlacesOf(trip, read), " in card)
     }
 
     @Test
@@ -67,6 +96,8 @@ class TripPlacesCardTest {
         val page = source("ui/TripPage.kt")
         assertTrue("remember(shape, ui.places) { ui.places.map { shape.placeOf(it.point()) } }" in page)
         assertTrue("numbers, highest, signs, marked) {" in page)
-        assertTrue("for (place in places) flagMark(at(place), ink)\n" in source("ui/TripDrawing.kt"))
+        val drawing = source("ui/TripDrawing.kt")
+        assertTrue("for (place in places) flagMark(at(place), ink)\n" in drawing)
+        assertTrue("the area takes them in", "TripFrame.proportion(shape, places))" in drawing && "TripFrame(shape, widePx, highPx, places) }" in drawing)
     }
 }

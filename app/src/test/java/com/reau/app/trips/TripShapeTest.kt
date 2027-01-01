@@ -222,6 +222,28 @@ class TripShapeTest {
     }
 
     @Test
+    fun `what is marked beside the path is within the drawing too, and with nothing marked beside it nothing changes`() {
+        val shape = TripShape.of(ride(0.0 to 0.0, 1_000.0 to 500.0))!!
+        fun drawn(frame: TripFrame, vararg places: TripPlace) = places.flatMap { listOf(Math.round(frame.x(it)), Math.round(frame.y(it))) }
+        val plain = TripFrame(shape, 500f, 400f)
+        for (also in listOf(emptyList(), listOf(TripPlace(500.0, 250.0)))) {
+            val same = TripFrame(shape, 500f, 400f, also)
+            assertEquals(plain.pxPerMetre, same.pxPerMetre, 0.0)
+            assertEquals(listOf(plain.x(shape.start), plain.y(shape.start)), listOf(same.x(shape.start), same.y(shape.start)))
+            assertEquals(TripFrame.proportion(shape), TripFrame.proportion(shape, also), 0f)
+        }
+        val west = TripPlace(-1_000.0, -500.0)
+        val east = TripPlace(3_000.0, 1_500.0)
+        val wider = TripFrame(shape, 500f, 400f, listOf(west, east))
+        assertEquals(0.125, wider.pxPerMetre, 0.001)
+        assertEquals(listOf(0L, 325, 500, 75).map { it.toLong() }, drawn(wider, west, east).map { it.toLong() })
+        val below = TripPlace(500.0, -1_500.0)
+        assertEquals("the area asks for their proportion too", 2f, TripFrame.proportion(shape, listOf(below)), 0.01f)
+        val tall = TripFrame(shape, 500f, 1_000f, listOf(below))
+        assertEquals(listOf(250L, 1_000L), drawn(tall, below).map { it.toLong() })
+    }
+
+    @Test
     fun `no text of it says where`() {
         val shape = TripShape.of(ride(0.0 to 0.0, 0.0 to 20.0))!!
         assertEquals("TripPlace", shape.start.toString())

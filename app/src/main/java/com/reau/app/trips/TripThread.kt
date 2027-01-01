@@ -31,7 +31,9 @@ internal class HandlerTurns : TripTurns {
 }
 
 /** One recording: [recorder] at work in its [turns], looking around every [periodMs], until [end] closes both. */
-internal class TripThread(private val turns: TripTurns, private val recorder: TripRecorder, private val periodMs: Long = TripRecorder.TICK_MS) : TripRun {
+internal class TripThread(
+    private val turns: TripTurns, private val recorder: TripRecorder, private val periodMs: Long = TripRecorder.TICK_MS, private val markWaitMs: Long = END_MS,
+) : TripRun {
     override val movedMs: Long? get() = recorder.movedMs
     @Volatile private var over = false
 
@@ -61,7 +63,10 @@ internal class TripThread(private val turns: TripTurns, private val recorder: Tr
     override fun mark(): TripMarking {
         val done = FutureTask { recorder.mark() }
         val went = turns.put { done.run() }
-        return (if (went) runCatching { done.get(END_MS, TimeUnit.MILLISECONDS) }.getOrNull() else null) ?: TripMarking(TripMarked.NOT_KEPT)
+        val marking = if (went) runCatching { done.get(markWaitMs, TimeUnit.MILLISECONDS) }.getOrNull() else null
+        // Answered as not kept: what still waits for its turn must not write it afterwards.
+        if (marking == null) done.cancel(false)
+        return marking ?: TripMarking(TripMarked.NOT_KEPT)
     }
 
     override fun end() {

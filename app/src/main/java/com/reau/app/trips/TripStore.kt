@@ -188,7 +188,8 @@ internal class TripStore(
     @Synchronized
     fun eraseAll(): Boolean {
         emptied++
-        val forgotten = forgetParked() && marks.forget()
+        // Each is done, whatever the other said.
+        val forgotten = listOf(forgetParked(), marks.forget()).all { it }
         val apart = journal.erase() && seams.eraseAll()
         return apart &&
             (ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll() + partials.eraseAll() + origins.eraseAll()).all { it } && forgotten

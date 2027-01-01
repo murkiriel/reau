@@ -58,9 +58,12 @@ internal fun TripsSummary(ui: TripsUi, actions: TripsKeptActions) {
         SettingsGroup(null, null, buildList<@Composable () -> Unit> {
             // Words typed before the last name went are still looked for: they have to be in sight.
             if (named || ui.wish.words.isNotEmpty()) add { SearchRow(ui.wish, actions.onWish) }
+            // What the words did not find is said right under them: at the foot of the group it is behind the keyboard while they are typed.
+            val noneOfWords = none && ui.wish.words.isNotEmpty()
+            if (noneOfWords) add { Said(R.string.trips_search_none, "trips_search_none") }
             add { SpanRow(ui.wish, actions.onWish) }
             if (!all && !none) add { PeriodRow(ui, actions.onWish) }
-            if (none) add { Said(R.string.trips_search_none, "trips_search_none") }
+            if (none && !noneOfWords) add { Said(R.string.trips_search_none, "trips_search_none") }
         })
     }
 }

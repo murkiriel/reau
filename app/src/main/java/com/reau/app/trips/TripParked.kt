@@ -123,7 +123,8 @@ internal fun TripStore.eraseAsked(id: Long?): Boolean {
     val unmarked = dropMarksOf(id)
     val gone = erase(id)
     val none = ids().isEmpty()
-    val cleared = spots.map { !none || it.read()?.byHand == true || it.forget() }.all { it } && (!none || marks.forget())
+    // Each is done, whatever the others said.
+    val cleared = (spots.map { !none || it.read()?.byHand == true || it.forget() } + (!none || marks.forget())).all { it }
     return cleared && gone && forgotten && unmarked
 }
 

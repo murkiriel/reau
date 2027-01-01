@@ -316,6 +316,10 @@ class TripsScreenIsWiredTest {
         val summary = source("ui/TripsSummary.kt")
         assertTrue("remember(ui.picked) { TripDays.sumOf(ui.picked.trips) }" in summary)
         assertTrue("words that find nothing are still in sight", "if (named || ui.wish.words.isNotEmpty()) add { SearchRow(ui.wish, actions.onWish) }" in summary)
+        val said = "add { Said(R.string.trips_search_none, \"trips_search_none\") }"
+        assertTrue("val noneOfWords = none && ui.wish.words.isNotEmpty()\n" in summary)
+        assertTrue("typed words that find nothing are answered under the field", summary.indexOf("if (noneOfWords) $said") in summary.indexOf("add { SearchRow(") until summary.indexOf("add { SpanRow("))
+        assertTrue("and with no words, where it was", summary.indexOf("if (none && !noneOfWords) $said") > summary.indexOf("add { PeriodRow("))
         assertTrue("each arrow to its side", "R.string.trips_before, \"trips_before\", ui.picked.before, ::go)" in summary && "R.string.trips_after, \"trips_after\", ui.picked.after, ::go)" in summary)
         assertTrue("not the ones on show: all there are", "val toShare = remember(kept, status) { tripsToShare(kept?.first.orEmpty(), status) }" in screen)
         assertTrue("val copier = rememberTripsCopier(store, today, toShare, numbers.nearby[HIDING - 1].first, snackbar)\n" in screen)
@@ -415,7 +419,8 @@ class TripsScreenIsWiredTest {
     fun `the main screen has the card of where the bike was left over the shortcuts' name, with the trips recorded, read off the main thread`() {
         assertTrue("ShortcutsHead(state, extras, snackbar)\n" in source("ui/MainScreen.kt"))
         val card = source("ui/TripHomeCard.kt")
-        assertTrue("only with the trips and its own switch on", "if (state.parkedOn && TripParkedLook.shown(state.projection)) key(pod) { TripHomeCard(state, extras, snackbar, pod) }\n    GroupLabel(" in card)
+        assertTrue("only with the trips and its own switch on", "if (state.parkedOn && (due || held != null)) key(side) { TripHomeCard(state, extras, snackbar, side, says) { held = side.takeIf { _ -> it } } }\n    GroupLabel(" in card)
+        assertTrue("val due = parkedDue(state.projection)\n" in card && "val from = TripParkedLook.shownFromMs(projection)\n" in card)
         assertTrue("value = withContext(Dispatchers.IO) { ParkedRead(store.parkedOf(pod).read()) }" in card)
         assertTrue("useLocation = settings.useLocation," in source("MainActivity.kt"))
         assertFalse("nothing of it is written anywhere", "RideDiagnostics" in card)

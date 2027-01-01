@@ -95,6 +95,9 @@ internal class TripMarksFile(private val dir: File, private val mostBytes: Int =
     companion object {
         const val NAME = "places.mark"
         const val MOST_BYTES = 1024 * 1024
+
+        /** The most lines that are read of a copy's file. */
+        const val MOST_LINES = 20_000
     }
 }
 
@@ -130,9 +133,9 @@ private fun TripStore.momentsOf(id: Long): LongRange {
     return id..if (took == 0) next - 1 else minOf(next - 1, id + took + TripRules.PAUSE_MS)
 }
 
-/** The places marked on the trip [id], the oldest first. */
-internal fun TripStore.marksOf(id: Long): List<TripPlaceMark> {
-    val since = marks.all().filter { it.atMs >= id }
+/** The places marked on the trip [id], the oldest first, of [among]: all there are, read once by who asks for many trips. */
+internal fun TripStore.marksOf(id: Long, among: List<TripPlaceMark> = marks.all()): List<TripPlaceMark> {
+    val since = among.filter { it.atMs >= id }
     if (since.isEmpty()) return since
     val moments = momentsOf(id)
     return since.filter { it.atMs in moments }
@@ -145,16 +148,19 @@ internal fun TripStore.dropMarksOf(id: Long): Boolean = marksOf(id).let { of -> 
 internal fun TripStore.bringMarks(brought: List<TripPlaceMark>): TripsLack? {
     var lack: TripsLack? = null
     val ids = ownIds()
+    // The file is read once and written once, however many trips the copy has marks of.
+    val had = marks.all()
+    val there = had.mapTo(HashSet()) { it.atMs }
+    val fit = ArrayList<TripPlaceMark>()
     for ((id, of) in brought.distinctBy { it.atMs }.groupBy { mark -> ids.firstOrNull { it <= mark.atMs } }) {
         if (id == null) continue
-        val had = marksOf(id).mapTo(HashSet()) { it.atMs }
         val moments = momentsOf(id)
-        val new = of.filter { it.atMs in moments && it.atMs !in had }
-        val fit = new.take((MOST_MARKS - had.size).coerceAtLeast(0))
-        if (fit.size < new.size) lack = TripsLack.LIMIT
-        if (!marks.add(fit)) lack = TripsLack.ROOM
+        val new = of.filter { it.atMs in moments && it.atMs !in there }
+        val within = new.take((MOST_MARKS - had.count { it.atMs in moments }).coerceAtLeast(0))
+        if (within.size < new.size) lack = TripsLack.LIMIT
+        fit += within
     }
-    return lack
+    return if (marks.add(fit)) lack else TripsLack.ROOM
 }
 
 /** Marks where the bike is now, if a trip is being recorded; on the recorder's thread, and done even when the page is left at once. */

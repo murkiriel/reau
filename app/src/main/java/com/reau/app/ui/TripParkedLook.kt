@@ -2,7 +2,6 @@ package com.reau.app.ui
 
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
-import com.reau.app.trips.TripFacts
 import com.reau.app.trips.TripFix
 import com.reau.app.trips.TripMoment
 import com.reau.app.trips.TripParked
@@ -123,15 +122,20 @@ internal object TripParkedLook {
     private const val BESIDE_DP = 170f
 
     /**
-     * Whether the card is on the main screen at all, by what [projection] says: not while it is coming up, nor with the dash or the Pod connected (a Pod on its clock is still there), and again once the panel that had
-     * connected is gone, as with the bike parked and the rider walking away before REau turns itself off. The projection says all of it, so a screen made anew has the same answer.
+     * From when the card is on the main screen, by what [projection] says, on [com.reau.app.util.MonotonicClock]: 0 is at once, null is not as it stands. There with the projection off, and with no panel to connect to (the
+     * server for the browser alone, and the wallpaper mode). Else not while it is coming up, nor with the dash or the Pod connected (a Pod on its clock is still there), and again once the panel that had connected has been
+     * gone for [PANEL_GONE_MS], as with the bike parked and the rider walking away before REau turns itself off: a short loss does not make it blink. The projection says all of it, so a screen made anew has the same
+     * answer.
      */
-    fun shown(projection: Projection): Boolean = when (projection.phase) {
-        Phase.STOPPED -> true
-        Phase.PREPARING -> false
-        Phase.RUNNING -> {
-            val connected = if (projection.podMode) projection.podWasReady else projection.dashWasReady
-            connected && !TripFacts().with(projection).linked && !projection.podOnClock
+    fun shownFromMs(projection: Projection): Long? {
+        val noPanel = !projection.podMode && (projection.networkServer || projection.card)
+        val connected = if (projection.podMode) projection.podWasReady else projection.dashWasReady
+        val gone = connected && !projection.podOnClock
+        val goneAtMs = if (projection.podMode) projection.podLostAtMs else projection.dashGoneAtMs
+        return when {
+            projection.phase == Phase.STOPPED || noPanel -> 0
+            !gone -> null
+            else -> goneAtMs?.plus(PANEL_GONE_MS)
         }
     }
 
@@ -216,6 +220,9 @@ internal object TripParkedLook {
     fun stacked(widthDp: Float, fontScale: Float): Boolean = widthDp - BESIDE_DP < LEAST_WORDS_DP * fontScale
 
     private const val QUARTERS_LEFT = 3
+
+    /** How long the panel has to have been gone for the card to come back. */
+    const val PANEL_GONE_MS = 30_000L
 }
 
 /** What keeps the phone's place from being asked for the card, if anything does. */

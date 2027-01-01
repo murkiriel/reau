@@ -38,7 +38,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
-import com.reau.app.trips.TripMarked
 import com.reau.app.trips.TripPlaceMark
 import com.reau.app.trips.TripWatch
 import com.reau.app.trips.mark
@@ -62,28 +61,25 @@ internal fun tripPlacesStacked(widthDp: Float, fontScale: Float): Boolean = widt
 
 /** The card of the main screen that marks where the bike is now, with how many places the trip under way has. */
 @Composable
-internal fun TripPlacesCard(snackbar: SnackbarHostState) {
+internal fun TripPlacesCard(snackbar: SnackbarHostState, useLocation: Boolean) {
     val context = LocalContext.current
     val status by TripWatch.status.collectAsStateWithLifecycle()
     val store = remember { TripWatch.store(context) }
     // With the bike standing at a stop, the trip is not over: it is still this one.
     val trip = status.current ?: status.held
-    val places by produceState(emptyList<TripPlaceMark>(), status.changes, trip) {
-        value = withContext(Dispatchers.IO) { trip?.let(store::marksOf).orEmpty() }
+    val read by produceState<Pair<Long?, List<TripPlaceMark>>>(null to emptyList(), status.changes, trip) {
+        value = trip to withContext(Dispatchers.IO) { trip?.let { store.marksOf(it) }.orEmpty() }
     }
-    TripPlacesView(places, rememberMarking(snackbar))
+    TripPlacesView(tripPlacesOf(trip, read), rememberMarking(snackbar, useLocation))
 }
 
 /** A tap on "Marcar": marks, says in the [snackbar] how it went, and takes the mark back if asked to. */
 @Composable
-private fun rememberMarking(snackbar: SnackbarHostState): () -> Unit {
+private fun rememberMarking(snackbar: SnackbarHostState, useLocation: Boolean): () -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val locale = displayLocale()
     val undo = stringResource(R.string.trip_places_undo)
-    val noPosition = stringResource(R.string.trip_places_no_fix)
-    val noTrip = stringResource(R.string.trip_places_no_trip)
-    val failed = stringResource(R.string.trip_places_failed)
     val notUndone = stringResource(R.string.trip_places_undo_failed)
     val resources = LocalResources.current
     return {
@@ -93,13 +89,8 @@ private fun rememberMarking(snackbar: SnackbarHostState): () -> Unit {
             snackbar.currentSnackbarData?.dismiss()
             val mark = marking.mark
             if (mark == null) {
-                snackbar.showSnackbar(
-                    when (marking.how) {
-                        TripMarked.NO_POSITION -> noPosition
-                        TripMarked.NO_TRIP -> noTrip
-                        TripMarked.MARKED, TripMarked.NOT_KEPT -> failed
-                    },
-                )
+                val blocker = parkedBlockerNow(context, useLocation)
+                snackbar.showSnackbar(resources.getString(tripPlaceRefusal(marking.how, blocker)))
             } else {
                 val said = resources.getString(R.string.trip_places_marked, written(mark.atMs, mark.offsetMin, "HHmm", locale))
                 if (snackbar.showSnackbar(said, undo, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
