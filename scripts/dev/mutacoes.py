@@ -16705,7 +16705,7 @@ MUTATIONS += [
     ('Pod associação: o botão da linha não pede', MAIN + 'ui/PodDataGroups.kt',
      'onClick = onAllow)', 'onClick = {})', PODASSOC),
     ('Pod associação: a tela do Pod não leva o toque da linha', MAIN + 'ui/WifiScreen.kt',
-     'actions.onForgetPod, podBack, actions.onAllowPodBack, forgetPodShown', 'actions.onForgetPod, podBack, forgetPodShown = forgetPodShown', ["PodDataTest"]),
+     'podBack, actions.onAllowPodBack, forgetPodShown(', 'podBack, canForget = forgetPodShown(', ["PodDataTest"]),
     ('Pod associação: a página lê a associação sem saber que é o Pod', MAIN + 'MainScreens.kt',
      'activity.podBackHost.ask, true, state', 'activity.podBackHost.ask, false, state', PODASSOC),
     # ---- o REau ligado, o relógio de espera e o fim de uma janela só ----
