@@ -4,7 +4,7 @@ import com.reau.app.dash.DashName
 import com.reau.app.settings.PanelType
 
 /** What is looked at of the connection, as it publishes it: whether the dash is ready or the Pod linked, and what the Pod said. */
-internal data class BikeSight(val dash: Boolean = false, val pod: Boolean = false, val serial: String? = null, val version: String? = null) {
+internal data class BikeSight(val dash: Boolean = false, val pod: Boolean = false, val serial: String? = null, val version: String? = null, val session: Int = 0) {
     override fun toString(): String = "BikeSight"
 }
 
@@ -28,13 +28,17 @@ internal class BikeSources(
 internal class BikeRides(private val book: BikeBook, private val from: BikeSources) {
     @Volatile var live: Int? = null
         private set
-    private var before = BikeSight()
+    @Volatile private var before = BikeSight()
+
+    /** [live], while no other connection of the dash has begun since it was told ([session] counts them): what is not yet looked at is not taken for the motorcycle before. */
+    fun liveAt(session: Int): Int? = live.takeIf { session == before.session }
 
     /** What the connection says now. True when [live] changed. */
     fun see(now: BikeSight): Boolean {
         val had = live
         when {
-            now.dash -> if (!before.dash) dash()
+            // Another session is another look, also when the drop between the two was not seen.
+            now.dash -> if (!before.dash || now.session != before.session) dash()
             now.pod -> pod(now)
             else -> live = null
         }
@@ -44,12 +48,11 @@ internal class BikeRides(private val book: BikeBook, private val from: BikeSourc
 
     private fun dash() {
         // The prefix that every dash's name begins with is no motorcycle.
-        val name = from.wifiName()
-        val bike = if (DashName.isDashName(name)) book.connectedDash(name, from.wallMs()) else null
+        val bike = runCatching { from.wifiName().takeIf(DashName::isDashName)?.let { book.connectedDash(it, from.wallMs()) } }.getOrNull()
         live = bike?.number
-        // Before what the connection said goes into its set: what was kept with no number is older, and comes first.
-        bike?.let(from.found)
-        from.dashCame(live)
+        // Before what the connection said goes into its set: what was kept with no number is older, and comes first. Whatever fails there, what was held is not held for good.
+        val told = runCatching { bike?.let(from.found) }.isSuccess
+        from.dashCame(live.takeIf { told })
     }
 
     private fun pod(now: BikeSight) {

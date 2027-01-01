@@ -1,0 +1,74 @@
+package com.reau.app.bikes
+
+import com.reau.app.pod.PodFacts
+import com.reau.app.service.DashLink
+import com.reau.app.service.Phase
+import com.reau.app.service.Projection
+import com.reau.app.settings.PanelType
+
+/** What is looked at of what the connection publishes: the projection, what the Pod said and the count of the dash's connections ([session]). */
+internal fun bikeSight(projection: Projection, pod: PodFacts, session: Int): BikeSight {
+    val linked = projection.podLinked
+    return BikeSight(
+        dash = projection.phase == Phase.RUNNING && !projection.podMode && projection.dash == DashLink.READY,
+        pod = linked, serial = pod.serial.takeIf { linked }, version = pod.version.takeIf { linked }, session = session,
+    )
+}
+
+/** What is kept of the motorcycles outside the book; the app's is [BikeWatch]'s. */
+internal interface BikeShelf {
+    /** Hands [bike] what was kept with no number; false when it could not. */
+    fun adopt(bike: Bike): Boolean
+
+    /** What is kept under the number [from] goes under [into]; false when not all of it went. */
+    fun move(from: Int, into: Int): Boolean
+
+    fun useReadings(number: Int?, connected: Boolean)
+
+    /** What the motorcycle [number] said goes; null: what was said by none that is known, and no other's. */
+    fun forgetReadings(number: Int?)
+}
+
+/** What [BikeWatch] does with the book, apart from its thread and from Android. */
+internal class BikeSteps(private val book: BikeBook, private val shelf: BikeShelf) {
+    /**
+     * At the app's start: from the first moment what a connection says is held until its motorcycle is known, also with none yet; [migrate] then gives what an earlier version kept.
+     */
+    fun start(migrate: () -> Unit) {
+        runCatching { showReadings() }
+        runCatching(migrate)
+        runCatching { showReadings() }
+    }
+
+    private fun showReadings() = shelf.useReadings(book.shownOf(PanelType.DASH)?.number, connected = false)
+
+    /** [bike] is connected: whatever turns out to be the same is made one with it, and the first of its type takes what was kept while none was known. */
+    fun found(bike: Bike) {
+        book.joinTwins(bike, shelf::move)
+        if (book.all().count { it.type == bike.type } == 1) shelf.adopt(bike)
+        if (bike.type == PanelType.DASH) shelf.useReadings(bike.number, connected = false)
+    }
+
+    fun choose(number: Int) {
+        val bike = book.of(number) ?: return
+        book.current = number
+        if (bike.type == PanelType.DASH) shelf.useReadings(number, connected = false)
+    }
+
+    fun rename(number: Int, nickname: String) {
+        book.rename(number, nickname)
+    }
+
+    /** The rider forgot the dash of this Wi-Fi [name]: what it said goes, that motorcycle's alone. */
+    fun forgetDash(name: String) {
+        val bike = book.dashNamed(name)
+        shelf.forgetReadings(bike?.number)
+        bike?.let { book.forget(it.number) }
+    }
+
+    /** The rider forgot the Pod that was kept, at [address], which had said [serial]. */
+    fun forgetPod(address: String?, serial: String?) {
+        val bike = address?.let(book::podAt) ?: book.all().firstOrNull { it.type == PanelType.POD && it.key.name == serial }
+        bike?.let { book.forget(it.number) }
+    }
+}

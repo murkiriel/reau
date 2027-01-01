@@ -6,8 +6,6 @@ import com.reau.app.dash.DashReadings
 import com.reau.app.dash.DashReadingsStore
 import com.reau.app.pod.PodReadings
 import com.reau.app.pod.PodStore
-import com.reau.app.service.DashLink
-import com.reau.app.service.Phase
 import com.reau.app.service.ProjectionService
 import com.reau.app.settings.PanelType
 import com.reau.app.settings.REauSettings
@@ -38,7 +36,7 @@ internal object BikeWatch {
     @Volatile private var rides: BikeRides? = null
 
     /** The motorcycle connected now, or null when none is, or it is not known which. */
-    val live: Int? get() = rides?.live
+    val live: Int? get() = rides?.liveAt(DashReadings.sessions.value)
 
     /** At the app's start: what an earlier version kept is given to the motorcycles, and from then on the connection is followed. */
     fun start(context: Context, settings: REauSettings) {
@@ -46,79 +44,60 @@ internal object BikeWatch {
         scope.launch {
             if (rides != null) return@launch
             val book = BikeBook.open(app)
-            runCatching { migrate(app, book, settings) }
-            runCatching { book.shownOf(PanelType.DASH)?.let { DashReadings.use(it.number) } }
-            val all = BikeRides(book, sources(app, book)).also { rides = it }
-            combine(ProjectionService.projection, PodReadings.shared.state) { projection, pod ->
-                val linked = projection.podLinked
-                BikeSight(
-                    dash = projection.phase == Phase.RUNNING && !projection.podMode && projection.dash == DashLink.READY,
-                    pod = linked, serial = pod.serial.takeIf { linked }, version = pod.version.takeIf { linked },
-                )
-            }.distinctUntilChanged().collect { now -> runCatching { if (all.see(now)) tellTrips(app) } }
+            val steps = BikeSteps(book, shelf(app))
+            steps.start { migrate(app, book, settings, steps) }
+            val all = BikeRides(book, sources(app, steps)).also { rides = it }
+            combine(ProjectionService.projection, PodReadings.shared.state, DashReadings.sessions, ::bikeSight)
+                .distinctUntilChanged().collect { now -> runCatching { if (all.see(now)) tellTrips(app) } }
         }
     }
 
-    private fun migrate(app: Context, book: BikeBook, settings: REauSettings) {
+    private fun migrate(app: Context, book: BikeBook, settings: REauSettings, steps: BikeSteps) {
         if (book.migrated) return
         shareOutPlace(app, settings)
         val store = TripWatch.store(app)
         val panel = com.reau.app.settings.PanelChoice.inUse(settings)
         val known = BikeKnown(DashPairing.open(app).ssid, PodStore.open(app).address, panel)
-        BikeMigration(book, store) { adopt(app, it) }.run(known)
+        BikeMigration(book, store) { shelf(app).adopt(it) }.run(known)
     }
 
-    /** Hands [bike] what was kept with no number. */
-    private fun adopt(app: Context, bike: Bike): Boolean {
-        val store = TripWatch.store(app)
-        val pod = bike.type == PanelType.POD
-        val read = pod || DashReadingsStore.open(app).adopt(bike.number)
-        return store.adoptParked(bike.number, pod) && read
+    private fun shelf(app: Context) = object : BikeShelf {
+        override fun adopt(bike: Bike): Boolean {
+            val pod = bike.type == PanelType.POD
+            val read = pod || DashReadingsStore.open(app).adopt(bike.number)
+            return TripWatch.store(app).adoptParked(bike.number, pod) && read
+        }
+
+        override fun move(from: Int, into: Int): Boolean = TripWatch.store(app).joinBikes(from, into) && DashReadingsStore.open(app).join(from, into)
+
+        override fun useReadings(number: Int?, connected: Boolean) = DashReadings.use(number, connected)
+
+        override fun forgetReadings(number: Int?) = DashReadings.clear(number)
     }
 
-    private fun sources(app: Context, book: BikeBook) = BikeSources(
+    private fun sources(app: Context, steps: BikeSteps) = BikeSources(
         wifiName = { DashPairing.open(app).ssid },
         podAddress = { PodStore.open(app).address },
         wallMs = System::currentTimeMillis,
         dashCame = { DashReadings.use(it, connected = true) },
-        found = { bike ->
-            book.joinTwins(bike) { from, into -> TripWatch.store(app).joinBikes(from, into) && DashReadingsStore.open(app).join(from, into) }
-            // The first of its type takes what was kept while none was known.
-            if (book.all().count { it.type == bike.type } == 1) adopt(app, bike)
-            if (bike.type == PanelType.DASH) DashReadings.use(bike.number)
-        },
+        found = steps::found,
     )
 
     /** The rider picks the current motorcycle. The connection is not touched; what the screen shows of the panel's mode is the caller's to change. */
-    fun choose(context: Context, number: Int) = change(context) { book ->
-        val bike = book.of(number) ?: return@change
-        book.current = number
-        if (bike.type == PanelType.DASH) DashReadings.use(number)
-    }
+    fun choose(context: Context, number: Int) = change(context) { it.choose(number) }
 
     fun rename(context: Context, number: Int, nickname: String) = change(context) { it.rename(number, nickname) }
 
-    /** The rider forgot the dash of this Wi-Fi [name]: what it said goes, that motorcycle's alone. */
-    fun forgetDash(context: Context, name: String) = change(context) { book ->
-        val bike = book.dashNamed(name)
-        if (bike == null) {
-            DashReadings.clear()
-        } else {
-            DashReadings.clear(bike.number)
-            book.forget(bike.number)
-        }
-    }
+    /** The rider forgot the dash of this Wi-Fi [name] ([BikeSteps.forgetDash]). */
+    fun forgetDash(context: Context, name: String) = change(context) { it.forgetDash(name) }
 
-    /** The rider forgot the Pod that was kept, at [address], which had said [serial]. */
-    fun forgetPod(context: Context, address: String?, serial: String?) = change(context) { book ->
-        val bike = address?.let(book::podAt) ?: book.all().firstOrNull { it.type == PanelType.POD && it.key.name == serial }
-        bike?.let { book.forget(it.number) }
-    }
+    /** The rider forgot the Pod that was kept ([BikeSteps.forgetPod]). */
+    fun forgetPod(context: Context, address: String?, serial: String?) = change(context) { it.forgetPod(address, serial) }
 
-    private fun change(context: Context, step: (BikeBook) -> Unit) {
+    private fun change(context: Context, step: (BikeSteps) -> Unit) {
         val app = context.applicationContext
         scope.launch {
-            runCatching { step(BikeBook.open(app)) }
+            runCatching { step(BikeSteps(BikeBook.open(app), shelf(app))) }
             runCatching { tellTrips(app) }
         }
     }
