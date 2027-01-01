@@ -37,6 +37,8 @@ private fun TripStore.keepOffer(offer: TripOffer): Boolean {
     val marks = if (offer.entry.untimed) TripOrigins.MARKS else listOf(TripOrigins.RECEIVED)
     val header = TripHeader(offer.entry.startOffsetMin, offer.entry.endOffsetMin, offer.entry.totals, offer.records.size)
     fileOf(id).parentFile?.mkdirs()
+    // A trip of someone else is of no motorcycle of the rider's.
+    bikes.erase(id)
     val done = marks.all { origins.mark(id, it) } && (note.isEmpty || notes.write(id, note, ahead = true)) && fileOf(id).writeWhole {
         it.write(TripFormat.header(header))
         it.write(offer.records)

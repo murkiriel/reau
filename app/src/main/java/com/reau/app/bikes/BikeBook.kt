@@ -1,0 +1,75 @@
+package com.reau.app.bikes
+
+import android.content.Context
+import android.content.SharedPreferences
+import com.reau.app.data.KeystoreBackedPrefs
+import com.reau.app.util.Once
+
+/** What the update from a version without the book decided of the trips kept then: the motorcycle they are of ([bike], 0 for none) and the newest of them ([upTo]). */
+internal data class BikePlan(val bike: Int, val upTo: Long) {
+    override fun toString(): String = "BikePlan"
+}
+
+/**
+ * The book of the rider's motorcycles, with no limit of them. [prefs] is the encrypted store (out of the backup), with one value for each motorcycle, so that one that cannot be read takes no other with it, and its number
+ * is not given again. Every writing is at once and whole ([SharedPreferences.Editor.commit]); whoever reads and then writes does both within [locked]. No motorcycle is ever taken out of it, since the trips have its number.
+ */
+internal class BikeBook(private val prefs: SharedPreferences) {
+    private val lock = Any()
+
+    fun <T> locked(step: () -> T): T = synchronized(lock) { step() }
+
+    /** All of them, by their numbers. */
+    fun all(): List<Bike> = prefs.all.mapNotNull { (key, value) ->
+        val number = key.removePrefix(ONE).takeIf { key.startsWith(ONE) }?.toIntOrNull()
+        number?.let { Bike.of(it, value as? String ?: return@mapNotNull null) }
+    }.sortedBy { it.number }
+
+    fun of(number: Int): Bike? = prefs.getString("$ONE$number", null)?.let { Bike.of(number, it) }
+
+    /** The one motorcycle in use in the whole app; null before there is any. */
+    var current: Int?
+        get() = prefs.getInt(CURRENT, 0).takeIf { it > 0 }
+        set(value) {
+            prefs.edit().putInt(CURRENT, value ?: 0).commit()
+        }
+
+    /** Keeps [bike] under a number of its own, whatever the one it came with; null when it could not be written. */
+    fun add(bike: Bike): Bike? = locked {
+        var number = maxOf(prefs.getInt(NEXT, 1), (all().lastOrNull()?.number ?: 0) + 1)
+        while (prefs.contains("$ONE$number")) number++
+        val kept = bike.copy(number = number)
+        kept.takeIf { prefs.edit().putInt(NEXT, number + 1).putString("$ONE$number", kept.record()).commit() }
+    }
+
+    /** Puts [bike] in place of the one of its number. */
+    fun put(bike: Bike): Boolean = locked { prefs.edit().putString("$ONE${bike.number}", bike.record()).commit() }
+
+    /** Whether all that an update has to move was moved. */
+    var migrated: Boolean
+        get() = prefs.getBoolean(MIGRATED, false)
+        set(value) {
+            prefs.edit().putBoolean(MIGRATED, value).commit()
+        }
+
+    var plan: BikePlan?
+        get() = prefs.getString(PLAN, null)?.split(' ')?.takeIf { it.size == 2 }?.let { BikePlan(it[0].toInt(), it[1].toLong()) }
+        set(value) {
+            value?.let { prefs.edit().putString(PLAN, "${it.bike} ${it.upTo}").commit() }
+        }
+
+    companion object {
+        private const val FILE = "bike_book"
+        private const val ONE = "bike."
+        private const val NEXT = "next"
+        private const val CURRENT = "current"
+        private const val MIGRATED = "migrated"
+        private const val PLAN = "plan"
+        private val shared = Once<BikeBook>()
+
+        fun open(context: Context): BikeBook = shared.get { BikeBook(KeystoreBackedPrefs.open(context.applicationContext, FILE)) }
+
+        /** Test-only: the next [open] makes a new one. */
+        internal fun testOnlyForget() = shared.forget()
+    }
+}

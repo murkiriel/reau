@@ -141,7 +141,7 @@ object PodProtocol {
     /** The version ping: the pod answers with its version. */
     fun pingVersion(): ByteArray = seal(body(OP_PING_VERSION))
 
-    /** `30 00`: asks for the pod's serial (nine characters; kept in memory for the rider's screen only, never logged). */
+    /** `30 00`: asks for the pod's serial (nine characters; for the rider's screen and the book of the motorcycles, never logged). */
     fun serialRequest(): ByteArray = seal(body(OP_SERIAL, 0))
 
     /** The PIN the pod shows ([digits], 1 to [PIN_MAX] digits) as ASCII in bytes 1 to 6. */
@@ -299,7 +299,7 @@ sealed interface PodReply {
     /** The pod's answer to the handshake (its byte 1 is [state]). */
     data class Session(val state: Int) : PodReply
 
-    /** The pod's serial, ASCII, up to nine characters. It identifies the pod: kept only in memory, for the screen ([PodSession.podSerial]); never in a log, on disk or in a shared record (its [toString] hides it). */
+    /** The pod's serial, ASCII, up to nine characters. It identifies the pod ([PodSession.podSerial]); never in a log or in a shared record, and on disk only encrypted (its [toString] hides it). */
     data class Serial(val text: String) : PodReply {
         override fun toString(): String = "Serial(hidden)"
     }

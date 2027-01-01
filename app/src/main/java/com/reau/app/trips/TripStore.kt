@@ -18,6 +18,8 @@ internal data class TripEntry(
     val received: Boolean = false,
     /** And that file had no times: [id] is when it was imported, and nothing of hours, how long or how fast may be said of it. */
     val untimed: Boolean = false,
+    /** The number of its motorcycle in the book ([TripBikes]); null when none is known. */
+    val bike: Int? = null,
 ) {
     val endMs: Long get() = id + totals.totalMs
 
@@ -88,13 +90,26 @@ internal class TripStore(
     /** What the trips that were made of others are made of. */
     val seams = TripSeams(dir)
 
+    /** Of which motorcycle each trip is. */
+    val bikes = TripBikes(dir)
+
+    /** The book of the motorcycles, when there is one: the app's store has it ([TripWatch.store]). */
+    var book: com.reau.app.bikes.BikeBook? = null
+
+    // The files may be others: what was read of them is read again.
+    private val reread: () -> Unit = {
+        notes.forget()
+        bikes.forget()
+    }
+
     /** Changes to several of the files at once, as the joining and separating of trips. */
-    val journal: TripJournal = if (put == null) TripJournal(dir, wipe) { notes.forget() } else TripJournal(dir, wipe, put) { notes.forget() }
+    val journal: TripJournal = if (put == null) TripJournal(dir, wipe, changed = reread) else TripJournal(dir, wipe, put, reread)
 
     /** A change that the end of the app left half done is finished before anything is read. */
     @Volatile private var resumed = false
 
-    /** Where the bike with the Dash was left, and the one with the Pod ([parkedOf]). */
+    /** Where each motorcycle was left ([parkedOf]): one file for each, and the two for one that is not known, with the Dash and with the Pod. */
+    val bikeSpots = TripBikeSpots(dir)
     val parked = TripParkedFile(dir)
     val parkedPod = TripParkedFile(dir, TripParkedFile.POD)
 
@@ -111,7 +126,7 @@ internal class TripStore(
             before[id]?.takeIf { it.first == stamp } ?: (stamp to entry(id))
         }
         val kept = seen.values.mapNotNull { it.second }.filter { !it.readable || it.totals.meters >= TripRules.LEAST_TRIP_M }
-        return kept.map { it.copy(note = notes.of(it.id) ?: it.note) }
+        return kept.map { it.copy(note = notes.of(it.id) ?: it.note, bike = bikes.of(it.id)) }
     }
 
     /** The starts of all the files there are, the newest first. */
@@ -134,7 +149,7 @@ internal class TripStore(
             header != null -> TripEntry(id, header.startOffsetMin, header.endOffsetMin, header.totals)
             else -> read(id, keepPoints = false)?.entry(offsetMin)
         }
-        return entry?.copy(received = origins.isReceived(id), untimed = origins.isUntimed(id))
+        return entry?.copy(received = origins.isReceived(id), untimed = origins.isUntimed(id), bike = bikes.of(id))
     }
 
     /** Whether the top of the file has the totals of all that is in it, by the rules of now; a file not readable needs nothing. */
@@ -177,7 +192,7 @@ internal class TripStore(
         // What it was made of goes first: it has its way.
         val apart = seams.erase(id)
         if (!fileOf(id).vanish()) return false
-        val gone = listOf(apart, notes.erase(id), cuts.erase(id), partials.erase(id), origins.erase(id)).all { it }
+        val gone = listOf(apart, notes.erase(id), cuts.erase(id), partials.erase(id), origins.erase(id), bikes.erase(id)).all { it }
         // What a full disk did not let be written may be, now that the trip has left its room.
         val whole = (handed || handOn()) && gone
         journal.finish()
@@ -192,11 +207,13 @@ internal class TripStore(
         val forgotten = listOf(forgetParked(), marks.forget()).all { it }
         val apart = journal.erase() && seams.eraseAll()
         return apart &&
-            (ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll() + partials.eraseAll() + origins.eraseAll()).all { it } && forgotten
+            (ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll() + partials.eraseAll() + origins.eraseAll() + bikes.eraseAll()).all { it } &&
+            forgotten
     }
 
     /** What the trips take on the phone, with their notes and what they were made of. */
-    fun bytes(): Long = ids().sumOf { fileOf(it).length() } + notes.bytes() + cuts.bytes() + partials.bytes() + origins.bytes() + seams.bytes() + marks.bytes()
+    fun bytes(): Long =
+        ids().sumOf { fileOf(it).length() } + notes.bytes() + cuts.bytes() + partials.bytes() + origins.bytes() + seams.bytes() + marks.bytes() + bikes.bytes()
 
     fun fileOf(id: Long): File = File(dir, "$id$EXTENSION")
 

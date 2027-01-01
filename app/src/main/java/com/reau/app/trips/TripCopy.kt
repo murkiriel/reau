@@ -1,5 +1,8 @@
 package com.reau.app.trips
 
+import com.reau.app.bikes.BikeBook
+import com.reau.app.bikes.BikeCopy
+import com.reau.app.bikes.BikeReturn
 import java.io.ByteArrayOutputStream
 import java.io.FilterInputStream
 import java.io.InputStream
@@ -7,6 +10,39 @@ import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+
+/** The motorcycles of a copy that is read: its book, and of which each trip that has not come yet is. Their numbers are made this phone's ([BikeReturn]) as each trip is kept. */
+private class TripCopyBikes(private val store: TripStore) {
+    private var theirs: BikeReturn? = null
+    private val waiting = HashMap<Long, TripLabel>()
+
+    fun book(bytes: ByteArray) {
+        // Only the first one: a second is not REau's.
+        if (theirs == null) theirs = store.book?.let { BikeReturn(it, BikeCopy.read(bytes)) }
+    }
+
+    fun wait(id: Long, bytes: ByteArray) {
+        if (waiting.size >= MOST_WAITING) throw TripsTooMuch()
+        waiting[id] = TripLabel.read(bytes.decodeToString())
+    }
+
+    fun take(id: Long): TripLabel? = waiting.remove(id)
+
+    fun keep(id: Long, label: TripLabel?): Boolean = label == null || store.bikes.write(id, label)
+
+    /** [label] with this phone's numbers; when the copy says nothing that is known here, what the [parts] that the trip replaces had. */
+    fun ofWhole(label: TripLabel?, parts: List<Long>): TripLabel? =
+        ours(label) ?: parts.firstNotNullOfOrNull { store.bikes.label(it).takeIf { had -> had.bike != null } }
+
+    private fun ours(label: TripLabel?): TripLabel? {
+        val book = theirs ?: return null
+        return label?.mapped(book::local)?.takeIf { it.bytes() != null }
+    }
+
+    private companion object {
+        const val MOST_WAITING = 100_000
+    }
+}
 
 /** More than REau reads of one file. */
 internal class TripsTooMuch : IllegalStateException()
@@ -27,6 +63,13 @@ private fun ZipOutputStream.writePlaces(name: String, places: List<TripPlaceMark
     if (places.isEmpty()) return
     putNextEntry(ZipEntry(name))
     write(places.joinToString("") { "${it.line()}\n" }.toByteArray())
+}
+
+/** The book of the motorcycles, as a copy has it ([BikeCopy]), in an entry [name] of this zip. */
+private fun ZipOutputStream.writeBikes(name: String, book: BikeBook?) {
+    if (book == null) return
+    putNextEntry(ZipEntry(name))
+    write(BikeCopy.write(book))
 }
 
 /** What of [bytes], from a copy, reads as places marked, of no more than [TripMarksFile.MOST_LINES] lines; [over] is told when there are more. */
@@ -59,6 +102,8 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         ZipOutputStream(out).use { zip ->
             // First, so that a copy that ends in the middle has them. An REau of before passes over it: its name is no trip's.
             zip.writePlaces("$OWN${TripMarksFile.NAME}", store.marks.all())
+            // And the motorcycles, before the trips that are of them. An REau of before passes over both, by their names.
+            zip.writeBikes("$OWN$BIKES", store.book)
             for ((at, trip) in trips.withIndex()) {
                 goOn()
                 // Before its trip, so that a copy that ends in the middle has no trip whose name is lacking.
@@ -96,6 +141,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         if (hidden.isNotEmpty()) add(TripCuts.EXTENSION to hidden.joinToString("\n") { it.line() }.toByteArray())
         store.partials.of(trip.id)?.let { add(TripPartials.EXTENSION to it.content().toByteArray()) }
         for (mark in store.origins.of(trip.id)) add(mark to ByteArray(0))
+        store.bikes.label(trip.id).bytes()?.let { add(TripBikes.EXTENSION to it) }
         // What it was made of, so that it can still be separated where the copy goes.
         store.seams.fileOf(trip.id).takeIf { it.isFile }?.let { add(TripSeams.EXTENSION to it.readBytes()) }
     }
@@ -140,6 +186,10 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                         }
                         return@eachEntry
                     }
+                    if (entry.name == "$OWN$BIKES") {
+                        got.bikes.book(zip.all(MOST_BOOK))
+                        return@eachEntry
+                    }
                     val name = entry.name.substringAfterLast('/')
                     val id = name.substringBefore('.').toLongOrNull()?.takeIf { it in STARTS } ?: return@eachEntry
                     if (name == "$id$TRIP" || name == "$id$BARE") any = true
@@ -162,6 +212,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         when (extension) {
             NOTE -> got.take(id, note())
             TripPartials.EXTENSION -> got.take(id, note(), came = true)
+            TripBikes.EXTENSION -> got.bikes.wait(id, zip.all(MOST_BOOK))
             TripCuts.EXTENSION -> got.hide(id, TripCut.read(zip.all(TripNote.BYTES_KEPT).decodeToString()))
             TripSeams.EXTENSION -> got.seam = id to zip.all(MOST_SEAM)
             TripOrigins.RECEIVED, TripOrigins.UNTIMED -> got.origin(id, extension)
@@ -204,6 +255,9 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
     /** What came of the copy until now. */
     private inner class Bringing(private val mostWaiting: Int, private val done: (Int) -> Unit) {
         private val emptied = store.emptied
+
+        /** Of which motorcycle each trip of the copy is. */
+        val bikes = TripCopyBikes(store)
 
         /** The trips that were here before it. */
         private val here = store.ids().toHashSet()
@@ -259,7 +313,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             }
             val note = TripNote.of(TripNote.cut(track.name, TripNote.NAME_MOST), "").takeUnless { it.isEmpty }
             val before = added.size
-            put(Arrived(id, note, emptyList(), note ?: TripNote(), emptySet()), bytes)
+            put(Arrived(id, note, emptyList(), note ?: TripNote(), emptySet(), bike = null), bytes)
             if (added.size > before) spans?.add(span)
             done(added.size + had)
         }
@@ -324,7 +378,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         }
 
         fun take(id: Long, bytes: () -> ByteArray) {
-            val arrived = Arrived(id, early.remove(id), hidden.remove(id).orEmpty(), cameWith.remove(id), origins.remove(id).orEmpty())
+            val arrived = Arrived(id, early.remove(id), hidden.remove(id).orEmpty(), cameWith.remove(id), origins.remove(id).orEmpty(), bikes.take(id))
             val came = arrived.came
             waiting -= sizeOf(arrived.note) + sizeOf(came) + arrived.cuts.size * EACH + arrived.marks.size * EACH
             when {
@@ -368,10 +422,12 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                 return@synchronized
             }
             val hiding = arrived.cuts + parts.flatMap(store.cuts::of)
+            // One that the copy says nothing of keeps the motorcycle that the parts it replaces had.
+            val label = bikes.ofWhole(arrived.bike, parts)
             val written = store.partials.merged(arrived.note, parts, store.notes)
             // What is hidden comes first: a trip is never here without it.
             val kept = store.cuts.add(id, hiding, ahead = true) && (came == null || store.partials.mark(id, came)) &&
-                arrived.marks.all { store.origins.mark(id, it) }
+                arrived.marks.all { store.origins.mark(id, it) } && bikes.keep(id, label)
             val why = if (kept) keep(id, bytes, written) else TripsLack.ROOM
             if (why == null) {
                 added += id
@@ -384,6 +440,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                     store.cuts.erase(id)
                     store.partials.erase(id)
                     store.origins.erase(id)
+                    store.bikes.erase(id)
                 }
                 lack(why)
             }
@@ -391,7 +448,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
     }
 
     /** A trip of the file: what came before it, and, when it came from a GPX file, the note it came with there. */
-    private class Arrived(val id: Long, val note: TripNote?, val cuts: List<TripCut>, val came: TripNote?, val marks: Set<String>)
+    private class Arrived(val id: Long, val note: TripNote?, val cuts: List<TripCut>, val came: TripNote?, val marks: Set<String>, val bike: TripLabel?)
 
     private fun sizeOf(note: TripNote?) = if (note == null) 0 else note.content().length + EACH
 
@@ -428,6 +485,10 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         private const val OWN = "reau/"
         private const val TRIP = ".trip"
         private const val NOTE = ".note"
+
+        /** The book of the motorcycles, as the copy has it ([BikeCopy]), and the most that is read of it or of the motorcycle of one trip. */
+        private const val BIKES = "bikes"
+        private const val MOST_BOOK = 256 * 1024
 
         /** The file of a trip with no times, in the copy. */
         private const val BARE = ".notimes"

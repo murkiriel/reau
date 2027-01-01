@@ -74,7 +74,8 @@ enum class PodFailure { NOT_FOUND, PIN_REFUSED, PIN_TIMEOUT }
  *    software): it is logged as unexpected, never answered, and the last frame is sent again (harmless). The third in a row (one older than 5 s is forgotten)
  *    is not a reason to end the link (that would silence the pod until the ignition): that frame is not sent again, a line goes to the log, the count starts
  *    over and the keepalive and the screens go on. A reply that starts with 04 to 0A is logged and ignored. The other answers are read
- *    ([PodProtocol.parse]) and mostly just logged; the version is kept ([podVersion]), the serial is kept only in memory ([podSerial]), for the screen: never in a log, on disk or in a shared record.
+ *    ([PodProtocol.parse]) and mostly just logged; the version is kept ([podVersion]), the serial is held in memory ([podSerial]) and told to the listener: never in a log or in a shared record, and on disk only
+ *    encrypted in the book of the motorcycles ([com.reau.app.bikes.BikeBook]).
  * 6. Nothing leaves that [PodProtocol.isSendable] refuses (see [PodWriter]): the opcodes 02 and 04 to 0A, which update the pod's software, are never sent.
  *
  * What is chosen where the observations are silent (see the doc of [PodProtocol] too): the call states 1 to 4 are never sent; a reply with a bad CRC
@@ -108,7 +109,7 @@ class PodSession(
          */
         fun onPaired(confirmed: Boolean) {}
 
-        /** The pod said its serial ([text], never empty). It identifies the pod: the listener keeps it for the rider's screen and never writes it anywhere else. */
+        /** The pod said its serial ([text], never empty). It identifies the pod: the listener keeps it for the rider's screen, and it goes nowhere else but, encrypted, to the book of the motorcycles. */
         fun onSerial(text: String) {}
 
         /** The pod's version ("01.02"). */
@@ -149,7 +150,7 @@ class PodSession(
     var podVersion: PodReply.Version? = null
         private set
 
-    /** The pod's serial, once it answered the request made when the link became ready; null before, and with no answer (not an error). Kept only in memory, for the screen: never in a log, on disk or in a shared record. */
+    /** The pod's serial, once it answered the request made when the link became ready; null before, and with no answer (not an error). Never in a log or in a shared record; on disk only encrypted ([com.reau.app.bikes.BikeBook]). */
     @Volatile
     var podSerial: String? = null
         private set

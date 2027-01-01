@@ -227,7 +227,11 @@ class TripLeakTest {
     fun `only the app's start, the activity and the screens know of the trips`() {
         val names = Regex("""\bapp\.trips\b|\bTrips?[A-Z]\w+|\btrips?(?!History)[A-Z]\w+\(""")
         val know = sources().filter { (name, code) -> !isOfTrips(name) && names.containsMatchIn(code) }.keys
-        val allowed = setOf("REauApp.kt", "MainActivity.kt", "OpenGpxActivity.kt", "MainScreens.kt", "ui/MainParts.kt", "ui/MainShortcutRows.kt", "service/ProjectionService.kt", "settings/SettingsStore.kt", "ui/DonateAutoOpen.kt")
+        val allowed = setOf(
+            "REauApp.kt", "MainActivity.kt", "OpenGpxActivity.kt", "MainScreens.kt", "ui/MainParts.kt", "ui/MainShortcutRows.kt", "service/ProjectionService.kt", "settings/SettingsStore.kt", "ui/DonateAutoOpen.kt",
+            // The book of the motorcycles gives the trips kept theirs.
+            "bikes/BikeMigration.kt", "bikes/BikeWatch.kt",
+        )
         assertEquals("the web server, the dash, the Pod, the video, the recordings and the log do not", allowed, know)
         val service = Regex("""\bapp\.trips\.\w+(\.\w+)?|\bTrip[A-Z]\w+(\.\w+)?""").findAll(sources().getValue("service/ProjectionService.kt")).map { it.value }.toList()
         assertEquals("the service asks when the bike last moved, and nothing else", listOf("app.trips.TripWatch.movedMs"), service)

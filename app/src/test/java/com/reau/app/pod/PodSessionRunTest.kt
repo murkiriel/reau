@@ -612,7 +612,7 @@ class PodSessionRunTest {
     private fun PodRig.serialRequests(): List<PodRx> = received().filter { it.opcode == PodProtocol.OP_SERIAL }
 
     @Test
-    fun `the serial is kept in memory for the screen and is nowhere else - not in a log, not in what the store says, not in the reply's text`() {
+    fun `the serial is not in a log, not in what the Pod's store says, not in the reply's text - only the encrypted book keeps it`() {
         val rig = ready()
         rig.run(500)
         val serial = checkNotNull(rig.session.podSerial)

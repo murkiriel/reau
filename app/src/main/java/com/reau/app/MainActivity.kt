@@ -957,9 +957,10 @@ private fun copyAddress(context: android.content.Context, url: String) {
 /** The rider forgot the dash: the pairing goes, and the bike Wi-Fi suggestion with it (off the main thread). */
 private fun forgetDash(context: android.content.Context, pairingStore: DashPairing): DashPairing {
     RideDiagnostics.log("ui", "the rider forgot the dash")
+    val name = pairingStore.ssid
     pairingStore.forget()
-    // What that dash said (its identity among it) goes too: it is not the next dash's.
-    com.reau.app.dash.DashReadings.clear()
+    // What that dash said (its identity among it) goes too, that motorcycle's alone: it is not the next dash's.
+    com.reau.app.bikes.BikeWatch.forgetDash(context, name)
     DashWifiSuggestions.syncSoon(context)
     return pairingStore
 }

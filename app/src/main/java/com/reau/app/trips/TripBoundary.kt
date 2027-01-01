@@ -54,6 +54,11 @@ internal class TripBoundary(private val book: TripBook) {
         early.clear()
     }
 
+    /** What moves from now on is another motorcycle: it begins a trip of its own. What waits in the memory stays. */
+    fun another() {
+        lastMs = null
+    }
+
     /**
      * At [nowMs] the panel is connected, or is a Pod on its clock, which ended its link by itself and says nothing of the bike. What waited in the memory goes to the trip; but not what waited for a panel that was [gone],
      * unless it went on until just now: a bike that left before its panel was back did, and whatever the rider took with the bike parked was over long before.

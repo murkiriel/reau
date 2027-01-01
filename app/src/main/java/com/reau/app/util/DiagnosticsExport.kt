@@ -8,6 +8,8 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import com.reau.app.bikes.names
+import com.reau.app.settings.PanelType
 import androidx.core.content.FileProvider
 import com.reau.app.R
 import java.io.File
@@ -66,6 +68,8 @@ object DiagnosticsExport {
     internal class ExportExtras(val header: String? = null, val maskNames: Collection<String> = emptySet(), val secrets: Collection<String> = emptySet()) {
         /** The same, with [secrets] to hide wherever they stand (the pod's serial): their own path, whatever their length. */
         fun withSecrets(secrets: Collection<String>) = ExportExtras(header, maskNames, secrets)
+
+        fun alsoHiding(names: Collection<String>, more: Collection<String>) = ExportExtras(header, maskNames + names, secrets + more)
     }
 
     /** There is not the room the zip may take (the recordings alone can be hundreds of MB): nothing was written. */
@@ -201,7 +205,11 @@ object DiagnosticsExport {
         val dashName = runCatching { com.reau.app.dash.DashPairing.open(context).ssid }.getOrNull().orEmpty()
         // The pod's serial, if the pod said it in this run, is hidden wherever it stands too: nothing writes it to a log, and this is the second lock on that door.
         val podSerial = com.reau.app.pod.PodReadings.shared.state.value.serial.orEmpty()
-        val extras = ExportExtras(reportHeader(app), listOf(dashName)).withSecrets(listOf(podSerial))
+        // And those of every motorcycle in the book.
+        val book = com.reau.app.bikes.BikeBook.open(context)
+        val dashes = runCatching { book.names(PanelType.DASH) }.getOrDefault(emptyList())
+        val pods = runCatching { book.names(PanelType.POD) }.getOrDefault(emptyList())
+        val extras = ExportExtras(reportHeader(app), listOf(dashName)).withSecrets(listOf(podSerial)).alsoHiding(dashes, pods)
         return export(sources, dir, extras = extras)
     }
 

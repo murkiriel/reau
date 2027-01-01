@@ -36,7 +36,12 @@ internal object PodForgetAction {
         if (ProjectionService.projection.value.phase != Phase.STOPPED) ProjectionService.stop(context)
         scope.launch {
             if (stoppedIn(ProjectionService.projection.map { it.phase }, STOP_WAIT_MS)) {
-                PodForget.forget(PodStore.open(app), PodReadings.shared) { RideDiagnostics.log("ui", it) }
+                val store = PodStore.open(app)
+                // Read before they go: by them the book knows which motorcycle's Pod it was.
+                val address = store.address
+                val serial = PodReadings.shared.state.value.serial
+                PodForget.forget(store, PodReadings.shared) { RideDiagnostics.log("ui", it) }
+                com.reau.app.bikes.BikeWatch.forgetPod(app, address, serial)
             } else {
                 RideDiagnostics.log("ui", "the pod was not forgotten: the projection did not stop in time")
                 Handler(Looper.getMainLooper()).post { Toast.makeText(app, R.string.pod_forget_not_stopped, Toast.LENGTH_LONG).show() }

@@ -48,8 +48,13 @@ internal class TripEditor(private val store: TripStore, private val held: Long?)
         if (joined == null || !note.fits) return false
         // What was hidden of either stays hidden in the one they become, also where they meet.
         val cuts = (store.cuts.of(first) + store.cuts.of(second)).distinct()
-        val seam = TripSeam(note, originals(first).pieces + originals(second).pieces)
-        return store.journal.apply(files(first, joined, note, cuts, seam) + files(second, null, TripNote(), emptyList(), null))
+        val one = originals(first).pieces
+        val other = originals(second).pieces
+        val seam = TripSeam(note, one + other)
+        val bikes = store.bikes
+        val label = TripLabel(bikes.of(first) ?: bikes.of(second), bikes.ofPieces(first, one) + bikes.ofPieces(second, other))
+        val change = files(first, joined, note, cuts, seam) + files(second, null, TripNote(), emptyList(), null)
+        return store.journal.apply(change + bikeChange(first, label) + bikeChange(second, null))
     }
 
     private fun separate(id: Long, fromStart: Boolean): Boolean {
@@ -80,6 +85,10 @@ internal class TripEditor(private val store: TripStore, private val held: Long?)
             val seam = if (group.size > 1) TripSeam(note, group) else store.seams.read(first).takeIf { there }
             // Where in doubt, hidden stays hidden: in each of them.
             change += files(first, contents[i], note, (store.cuts.of(first) + hidden).distinct(), seam)
+            if (!there) {
+                val bikes = store.bikes.ofPieces(id, group)
+                change += bikeChange(first, TripLabel(bikes.values.firstNotNullOfOrNull { it }, bikes.takeIf { group.size > 1 }.orEmpty()))
+            }
         }
         return change
     }
@@ -129,6 +138,8 @@ internal class TripEditor(private val store: TripStore, private val held: Long?)
         /** Whether [second] can go on in the [first], which ended before it. */
         fun canJoin(first: TripEntry?, second: TripEntry?): Boolean = when {
             first == null || second == null || !first.readable || !second.readable || first.received || second.received -> false
+            // Only of one motorcycle, or of none with one, which the two become.
+            first.bike != null && second.bike != null && first.bike != second.bike -> false
             else -> second.id - first.endMs in 0..MOST_BETWEEN_MS && second.endMs - first.id <= TripRules.LONGEST_MS
         }
 

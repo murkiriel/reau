@@ -111,6 +111,8 @@ class REauApp : Application() {
         // Left alone in the Tripper Pod mode (a debug build's switch), which has no dash to join; with the switch off, and in a release (which never reads the settings for it), it is
         // the sync of always. The rider's own changes (the switch, forgetting the dash) still sync.
         if (!com.reau.app.service.SidesChoice.podMode(card = false) { settings }) DashWifiSuggestions.syncSoon(this)
+        // The motorcycles: what an earlier version kept is given to them, and the connection is followed to know which one is connected. The main process only; on its own thread.
+        if (Application.getProcessName() == packageName) com.reau.app.bikes.BikeWatch.start(this, settings)
         // The trip history, for whoever turned it on (off by default): it waits for the projection, and with the switch off nothing of it exists.
         if (settings.recordsTrips) com.reau.app.trips.TripWatch.follow(this, settings)
         // The daily check for a newer version, in step with its switch (scheduled once, cancelled when off); the job is not kept across a reboot, so every start puts it back.

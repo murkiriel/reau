@@ -31,6 +31,9 @@ internal interface TripPhone : TripClock {
 
     fun freeBytes(): Long
 
+    /** The number of the motorcycle connected now ([com.reau.app.bikes.BikeWatch.live]); null when none is, or it is not known which. */
+    fun bike(): Int? = null
+
     /** Listens to the GPS from now on; false when Android gives none. */
     fun startGps(): Boolean
 
@@ -78,6 +81,8 @@ internal class AndroidTripPhone(
     }
 
     override fun freeBytes(): Long = freeBytesOf(context)
+
+    override fun bike(): Int? = com.reau.app.bikes.BikeWatch.live
 
     @SuppressLint("MissingPermission") // the rule asks for the GPS only with the permission given, and a refusal is caught
     override fun startGps(): Boolean = runCatching {

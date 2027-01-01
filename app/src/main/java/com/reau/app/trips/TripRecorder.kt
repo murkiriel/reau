@@ -104,6 +104,12 @@ internal class TripRecorder(
     /** "Onde estacionei" was off at the last look: no place is kept, and the one there was is gone. */
     private var spotOff = false
 
+    /** The motorcycle of the connection there is or was last, by its number; null until it is known. A new connection is not known until it says. */
+    private var ride: Int? = null
+
+    /** The place kept of the motorcycle that has just connected is still to be taken away, since which one it is was not known then. */
+    private var dropDue = false
+
     /** The session is the Pod's: the place that is written and taken away is that panel's alone. Kept from while it runs, since at Desligar the projection says nothing of it any more. */
     private var pod = false
 
@@ -134,6 +140,8 @@ internal class TripRecorder(
                 signMs = now
             }
             panel = TripPanel.of(facts, panelSeen)
+            // Before anything goes to a trip: what another motorcycle does is not added to this one's.
+            heedBike(now)
             // On this thread, the one that writes it, so that no reading on its way puts it back. Turned on again, the next good reading is written at once.
             if (facts.keepsSpot) atOnce = atOnce || spotOff else dropSpot()
             spotOff = !facts.keepsSpot
@@ -148,6 +156,7 @@ internal class TripRecorder(
             val wanted = TripGpsRule.wantsGps(facts, quietMs = now - signMs)
             if (wanted && !listening) listen()
             if (!wanted && listening) letGo()
+            labelBike(now)
             tell()
         }
     }
@@ -171,8 +180,10 @@ internal class TripRecorder(
         if (!listening) return phone.stopGps()
         guarded { now ->
             heed(now)
+            heedBike(now)
             val moved = motion.moving
             boundary.take(motion.take(fix, now, panel))
+            labelBike(now)
             if (motion.last === fix) {
                 heardMs = now
                 good = fix
@@ -255,12 +266,48 @@ internal class TripRecorder(
             if (!linked && came) {
                 spotErased = false
                 if (wasAway(facts, now)) {
+                    ride = phone.bike()
+                    dropDue = ride == null
                     dropSpot()
                     atOnce = true
                 }
             }
             linked = facts.linked
             podOnClock = facts.podOnClock
+        }
+    }
+
+    /** Which motorcycle is connected, once it is known. */
+    private fun heedBike(now: Long) {
+        val live = if (linked) phone.bike() else null
+        if (live == null) return
+        if (live != ride) {
+            // The last reading of the one before is its own.
+            if (ride != null) {
+                keepSpot()
+                spot = null
+            }
+            ride = live
+        }
+        if (dropDue) {
+            dropDue = false
+            dropSpot()
+            atOnce = true
+        }
+        labelBike(now)
+    }
+
+    /** Marks the trip that is on, or may go on, with its motorcycle. One of another motorcycle is over: the next movement begins a trip of its own. */
+    private fun labelBike(now: Long) {
+        val bike = ride ?: return
+        val trip = writer.current ?: writer.latest?.takeIf { boundary.mayGoOn(now) } ?: return
+        when (store.bikes.of(trip)) {
+            bike -> Unit
+            null -> store.bikes.set(trip, bike)
+            else -> {
+                writer.finish()
+                boundary.another()
+            }
         }
     }
 
@@ -282,7 +329,7 @@ internal class TripRecorder(
         val fix = spot ?: return
         val atMs = fix.atMs + (writer.zeroMs ?: (phone.wallMs() - phone.sinceStartMs()))
         // What the rider marked by hand since this reading stays: the next good reading with the panel is newer than both.
-        val kept = store.parkedOf(pod).keepSeen(TripParked.of(fix, atMs, phone.offsetMin(atMs)))
+        val kept = store.parkedAt(ride, pod).keepSeen(TripParked.of(fix, atMs, phone.offsetMin(atMs)))
         if (kept != true) {
             // Held off, it is not tried again; not written, it is.
             if (kept == null) spot = null
@@ -290,13 +337,15 @@ internal class TripRecorder(
         }
         spot = null
         atOnce = false
+        // What was written while it was not known which motorcycle it was is older than this.
+        if (ride != null) store.parkedLoose(pod).forget()
         if (panel != TripPanel.HERE) status.update { it.copy(changes = it.changes + 1) }
     }
 
     /** Takes away where the bike is; what the rider marked by hand stays unless [byHandToo], since it is not the recorder's to say that it is stale. */
     private fun dropSpot(byHandToo: Boolean = true) {
         spot = null
-        val file = store.parkedOf(pod)
+        val file = store.parkedAt(ride, pod)
         val there = file.read() ?: return
         if (there.byHand && !byHandToo) return
         file.forget()

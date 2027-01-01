@@ -27,7 +27,7 @@ internal class PodSideEvents(
     private val clockMs: () -> Long = { 0L },
     /** Why the session gave up, asked when it does ([PodSession.failure]). */
     private val failure: () -> PodFailure? = { null },
-    /** Where the pod's version and serial wait for the screen "Dados da moto"; the serial goes there and nowhere else. */
+    /** Where the pod's version and serial wait for the screen "Dados da moto"; no line and no file of this class has the serial. */
     private val readings: PodReadings = PodReadings(),
 ) : PodSession.Events {
     /** Brings the next tick forward to the end of the writer's gap ([PodSession.Events.onHeld]); set by whoever runs the tick loop. */

@@ -63,6 +63,7 @@ class ThreadCensusTest {
         Entry("data/OwnLogcat.kt", "logcat-tidy", "the own-logcat folder's tidying"),
         Entry("util/DiagnosticsExport.kt", "share-logs", "zips the logs to share, off the main thread"),
         Entry("REauApp.kt", "exit-history", "tells how the process before ended, at every opening of the app"),
+        Entry("bikes/BikeWatch.kt", "bike-book", "the book of the motorcycles: writes it as the connection says which one is on, and works out the prints of their keys (slow on purpose), off the main thread and the dash's"),
         Entry("trips/TripThread.kt", "trip-recorder", "the trip history, for who turned it on and only while a projection runs: a reading of the GPS a second and a small write every ten, in order and off the main thread, the service's worker and the video's threads"),
         Entry("ui/FriendShare.kt", "friend-card", "draws and writes the picture of Tell a friend at the rider's tap, one at a time, off the main thread; it ends with the file"),
         Entry("trips/TripVideo.kt", "trip-video", "draws the video of a trip at the background priority, which a shared thread cannot be left with; it ends with the video"),

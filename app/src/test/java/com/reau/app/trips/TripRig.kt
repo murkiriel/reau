@@ -29,6 +29,10 @@ internal class FakePhone(clock: FakeClock) : TripPhone, TripClock by clock {
 
     override fun freeBytes() = free
 
+    var bike: Int? = null
+
+    override fun bike() = bike
+
     override fun startGps(): Boolean {
         asked++
         gps = !refuses

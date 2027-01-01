@@ -100,7 +100,7 @@ class PodDataTest {
         assertTrue(action, "if (stoppedIn(ProjectionService.projection.map { it.phase }, STOP_WAIT_MS)) {" in action)
         assertTrue("it is told to try again when the stop is late", "Toast.makeText(app, R.string.pod_forget_not_stopped, Toast.LENGTH_LONG).show()" in action)
         assertTrue("the forgetting is in the branch of the stop that came", action.indexOf("PodForget.forget(") in action.indexOf("if (stoppedIn(")..action.indexOf("} else {"))
-        assertTrue(action, "PodForget.forget(PodStore.open(app), PodReadings.shared)" in action)
+        assertTrue(action, "val store = PodStore.open(app)" in action && "PodForget.forget(store, PodReadings.shared)" in action)
         assertFalse("the dash's pairing is not in it", "pairingStore" in action || "forgetDash" in action || "DashReadings" in action)
         assertTrue("onForgetPod = { com.reau.app.service.PodForgetAction.run(this) }," in activity)
         // The pod's store is opened only with the pod mode on, never in the dash mode.

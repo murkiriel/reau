@@ -102,7 +102,7 @@ internal class TripJournal(
         private const val TRIP = ".trip"
         private const val GOES = -1
         private const val NEW = ".new"
-        private val FILE = Regex("""\d+\.(trip|note|cut|seam|from|received|untimed)""")
+        private val FILE = Regex("""\d+\.(trip|note|cut|seam|from|received|untimed|bike)""")
     }
 }
 

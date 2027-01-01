@@ -6,7 +6,8 @@ import kotlinx.coroutines.flow.update
 
 /**
  * What the screen "Dados da moto" knows of the Tripper Pod: the version it said ([version], `07.05.01`), its serial number ([serial]) and whether a pod is kept ([saved]).
- * The serial identifies the pod, so it is for the rider's screen alone: [toString] hides it, and nothing here is ever written to a log, a file or a shared record.
+ * The serial identifies the pod, so it is for the rider's screen, and for the book of the motorcycles, which keeps it encrypted
+ * ([com.reau.app.bikes.BikeBook]): [toString] hides it, and it is never written to a log, a file in the clear or a shared record.
  */
 data class PodFacts(val version: String? = null, val serial: String? = null, val saved: Boolean = false) {
     /** The pod said something in this run (its version or its serial). */

@@ -53,8 +53,8 @@ internal class TripParked(val atMs: Long, val offsetMin: Int, private val latE7:
 }
 
 /**
- * One small file of [TripParked], [name], in [dir], beside the trips: out of the backup and of the copy of the trips. There is one for the motorcycle with the Dash and one for the one with the Pod, and neither ever
- * touches the other ([parkedOf]). Nothing that goes wrong with it is said, since it has the place.
+ * One small file of [TripParked], [name], in [dir], beside the trips: out of the backup and of the copy of the trips. There is one for each motorcycle ([TripBikeSpots]), and none ever
+ * touches another ([parkedOf]). Nothing that goes wrong with it is said, since it has the place.
  */
 internal class TripParkedFile(private val dir: File, private val name: String = DASH) {
     private val file = File(dir, name)
@@ -91,14 +91,11 @@ internal class TripParkedFile(private val dir: File, private val name: String = 
     }
 }
 
-/** Where the motorcycle with the Pod ([pod]), or the one with the Dash, was left. */
-internal fun TripStore.parkedOf(pod: Boolean): TripParkedFile = if (pod) parkedPod else parked
+/** Whether any motorcycle has a place kept. */
+internal fun TripStore.anyParked(): Boolean = allParked().any { it.read() != null }
 
-/** Whether either motorcycle has a place kept. */
-internal fun TripStore.anyParked(): Boolean = parked.read() != null || parkedPod.read() != null
-
-/** True when neither has one any more. */
-internal fun TripStore.forgetParked(): Boolean = listOf(parked, parkedPod).map { it.forget() }.all { it }
+/** True when none has one any more. */
+internal fun TripStore.forgetParked(): Boolean = allParked().map { it.forget() }.all { it }
 
 /**
  * Before each panel had its own place there was one, and nothing says of which: once, it goes to the panel that is chosen then ([pod]). [done] says that this was seen to, and [mark] keeps that it was. Ended in the
@@ -110,7 +107,7 @@ internal fun TripStore.shareOutParked(pod: Boolean, done: Boolean, mark: () -> U
 }
 
 /**
- * The rider erases the trip [id], or all of them (null): what [TripParked] has, of either panel, goes with the trip it is of, which is the last one that had begun by then and had not been over for long, whatever was cut or
+ * The rider erases the trip [id], or all of them (null): what [TripParked] has, of any motorcycle, goes with the trip it is of, which is the last one that had begun by then and had not been over for long, whatever was cut or
  * joined since. With no trip left it goes too. A point marked by hand is of no trip: it goes only when all of them are erased. It is not for what REau takes away by itself ([TripStore.erase]).
  */
 internal fun TripStore.eraseAsked(id: Long?): Boolean {
@@ -118,7 +115,7 @@ internal fun TripStore.eraseAsked(id: Long?): Boolean {
     // One that is not erased now keeps its place ([TripJournal.holdsBack]).
     if (synchronized(this) { journal.holdsBack(id) }) return false
     // The place goes first: REau ended in the middle leaves the trip, to be erased again, and not a place with no trip.
-    val spots = listOf(parked, parkedPod)
+    val spots = allParked()
     val forgotten = spots.map { spot -> spot.read()?.takeIf { !it.byHand }?.let { tripAt(it.atMs) } != id || spot.forget() }.all { it }
     val unmarked = dropMarksOf(id)
     val gone = erase(id)

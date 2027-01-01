@@ -148,6 +148,8 @@ internal class TripWriter(private val store: TripStore, private val clock: TripC
         // The clock may have been set back to a time that already has a trip: its file is never written over.
         val id = generateSequence(wallMs.coerceAtLeast(1)) { it + 1 }.first { !store.fileOf(it).exists() }
         val offset = clock.offsetMin(id)
+        // What an erasing that failed may have left of another trip of this start is not this one's.
+        store.bikes.erase(id)
         store.fileOf(id).parentFile?.mkdirs()
         val trip = Open(id, atMs, offset, TripSum(), RandomAccessFile(store.fileOf(id), "rw"))
         open = trip
