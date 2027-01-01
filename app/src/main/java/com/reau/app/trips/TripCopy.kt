@@ -12,7 +12,7 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /** The motorcycles of a copy that is read: its book, and of which each trip that has not come yet is. Their numbers are made this phone's ([BikeReturn]) as each trip is kept. */
-private class TripCopyBikes(private val store: TripStore, private val hold: (Int) -> Unit) {
+internal class TripCopyBikes(private val store: TripStore, private val hold: (Int) -> Unit) {
     private var theirs: BikeReturn? = null
 
     /** Is to be done before the first trip of no motorcycle comes ([setApart]). */
@@ -31,6 +31,9 @@ private class TripCopyBikes(private val store: TripStore, private val hold: (Int
 
     /** What the copy said of the ones here before that was done. */
     private val passed = HashMap<Long, TripLabel?>()
+
+    /** How many of those wait: never more than the trips that are here, whatever the copy has. */
+    val remembered: Int get() = passed.size
     private val waiting = HashMap<Long, Pair<TripLabel, Int>>()
 
     fun book(bytes: ByteArray) {
@@ -91,7 +94,7 @@ private class TripCopyBikes(private val store: TripStore, private val hold: (Int
     fun stays(id: Long, label: TripLabel?, received: Boolean = false): Boolean {
         val book = store.book?.takeIf { !received } ?: return true
         if (apart) {
-            if (isLoose(id, book)) passed[id] = label
+            if (store.fileOf(id).isFile && isLoose(id, book)) passed[id] = label
             return true
         }
         // Not one that the rider gave to another meanwhile, or erased.
@@ -132,7 +135,8 @@ private fun ZipOutputStream.writePlaces(name: String, places: List<TripPlaceMark
 private fun ZipOutputStream.writeBikes(name: String, book: BikeBook?, trips: List<TripEntry>) {
     if (book == null) return
     putNextEntry(ZipEntry(name))
-    write(BikeCopy.write(book, trips.map { it.id }))
+    // A received one is of no motorcycle in the copy, which says nothing of the same trip recorded elsewhere.
+    write(BikeCopy.write(book, trips.filterNot { it.received }.map { it.id }))
 }
 
 /** What of [bytes], from a copy, reads as places marked, of no more than [TripMarksFile.MOST_LINES] lines; [over] is told when there are more. */

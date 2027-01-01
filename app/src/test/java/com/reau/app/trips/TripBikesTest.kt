@@ -447,4 +447,37 @@ class TripBikesTest {
         }).read(marked)
         assertEquals(other, phone.bikes.of(last))
     }
+
+    @Test
+    fun `a trip recorded here that the copy has as received stays of the motorcycle alone here`() {
+        ofOneDeleted()
+        val (none, got) = store.ownIds().filter { store.bikes.of(it) == null }
+        store.origins.mark(got, TripOrigins.RECEIVED)
+        // Opened again: a received trip is one from before it is looked at.
+        val origin = TripStore(rig.dir) { rig.clock.offset }.also { it.book = book }
+        val marked = ByteArrayOutputStream().also { TripCopy(origin).write(it) }.toByteArray()
+        val phone = another("RE_ZZ99_000999")
+        // The same ride, as the phone that recorded it has it.
+        store.fileOf(got).copyTo(phone.fileOf(got).also { it.parentFile!!.mkdirs() })
+        assertEquals(1 to 0, phone.shares())
+        TripCopy(phone).read({ ByteArrayInputStream(marked) })
+        assertEquals(1, phone.bikes.of(got))
+        assertNull(phone.bikes.of(none))
+        assertEquals(1 to 1, phone.shares())
+    }
+
+    @Test
+    fun `what a copy says of trips that are not here takes no memory`() {
+        book.remove(2)
+        ride(null)
+        book.apart = true
+        val marked = com.reau.app.bikes.BikeCopy.write(book)
+        book.apart = false
+        val read = TripCopyBikes(store) {}
+        read.book(marked)
+        for (id in 1L..1_000L) assertTrue(read.stays(id, null))
+        assertEquals(0, read.remembered)
+        assertTrue(read.stays(store.ids().single(), null))
+        assertEquals(1, read.remembered)
+    }
 }
