@@ -1290,7 +1290,7 @@
     <string name="trip_open_failed">सेव नहीं हो सका। फ़ोन में खाली जगह देखें और फिर कोशिश करें</string>
     <string name="trip_open_not_gpx">यह फ़ाइल GPX नहीं है</string>
     <string name="trip_open_broken">यह GPX फ़ाइल अधूरी या ख़राब है</string>
-    <string name="trip_open_large">यहाँ खोलने के लिए फ़ाइल बहुत बड़ी है। “सफ़र की कॉपी” में “वापस लाएँ” इस्तेमाल करें</string>
+    <string name="trip_open_large">फ़ाइल बहुत बड़ी है। “सफ़र की कॉपी” में “वापस लाएँ” दबाएँ</string>
     <string name="trip_open_points">इस फ़ाइल में सिर्फ़ अलग-अलग बिंदु हैं, कोई सफ़र नहीं</string>
     <string name="trip_open_no_path">इस फ़ाइल में ऐसा कोई सफ़र नहीं जिसे REau बना सके</string>
     <string name="trip_open_short">इस फ़ाइल के सफ़र बहुत छोटे हैं</string>

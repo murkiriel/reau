@@ -92,6 +92,7 @@ class TripsScreenTest {
         compose.onNode(hasText("12", substring = true)).assertIsDisplayed()
         ui = ui.copy(restoring = null)
         compose.onNode(hasText("12", substring = true)).assertDoesNotExist()
+        compose.onNodeWithTag("trips_none").assertIsDisplayed()
     }
 
     @Test
