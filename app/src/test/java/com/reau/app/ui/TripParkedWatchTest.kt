@@ -102,7 +102,10 @@ class TripParkedWatchTest {
         watch.tick()
         assertFalse("a good one grown old does not begin it again: once for each start", watch.seeking)
         watch.start()
-        assertTrue(watch.seeking)
+        assertFalse("within a minute of it, a new start goes on from there", watch.seeking)
+        phone.now += ParkedKept.KEPT_MS
+        watch.start()
+        assertTrue("and later it is another search", watch.seeking)
         watch.stop()
         assertFalse(watch.seeking)
     }
@@ -121,6 +124,74 @@ class TripParkedWatchTest {
         watch.stop()
         watch.start()
         assertTrue(watch.seeking)
+    }
+
+    @Test
+    fun `back from another screen, the card goes on from where the phone was, with no search`() {
+        val kept = ParkedKept()
+        val first = ParkedWatch(phone, kept)
+        first.start()
+        phone.heard!!(fix)
+        first.stop()
+        assertNull(first.fix)
+        phone.now += 30_000
+        val back = ParkedWatch(phone, kept)
+        back.start()
+        assertFalse("nothing is looked for", back.seeking)
+        assertEquals(fix.copy(atMs = phone.now), back.fix)
+        phone.turn(30f)
+        assertEquals("the arrow is from true north at once", 40f, back.heading()!!, 0.01f)
+        phone.now += 15_000
+        back.tick()
+        assertEquals("still of now while the GPS says nothing", phone.now, back.fix!!.atMs)
+        phone.heard!!(TripFix(phone.now, 10.0, 20.0, 300f))
+        assertEquals("a bad reading does not take its place", 5f, back.fix!!.errorM!!, 0f)
+        val new = TripFix(phone.now, 11.0, 20.0, 5f)
+        phone.heard!!(new)
+        assertEquals(new, back.fix)
+        phone.now += 20_000
+        back.tick()
+        assertEquals("the reading of this start is not made of now", new, back.fix)
+        assertFalse(back.seeking)
+    }
+
+    @Test
+    fun `what was kept is good for a minute, and then it is looked for as the first time`() {
+        val kept = ParkedKept()
+        kept.keep(fix)
+        assertEquals(60_900L, kept.lent(60_900)!!.atMs)
+        assertNull(kept.lent(60_901))
+        assertNull("of a clock that began again", kept.lent(899))
+        assertEquals("ParkedKept", kept.toString())
+        phone.now = 50_900
+        val back = ParkedWatch(phone, kept)
+        back.start()
+        assertFalse(back.seeking)
+        phone.now = 62_900
+        back.tick()
+        assertNull("too old by now", back.fix)
+        assertTrue("and the search begins", back.seeking)
+        phone.now = 70_000
+        val late = ParkedWatch(phone, kept)
+        late.start()
+        assertNull(late.fix)
+        assertTrue(late.seeking)
+    }
+
+    @Test
+    fun `a reading that is not good is not kept for the return`() {
+        val kept = ParkedKept()
+        val first = ParkedWatch(phone, kept)
+        first.start()
+        phone.heard!!(TripFix(1_000, 10.0, 20.0, 300f))
+        first.stop()
+        assertNull(kept.lent(phone.now))
+    }
+
+    @Test
+    fun `the card of the main screen keeps it for the whole app`() {
+        val card = java.io.File("src/main/java/com/reau/app/ui/TripHomeCard.kt").readText()
+        assertTrue("ParkedKept.shared)" in card)
     }
 
     @Test

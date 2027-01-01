@@ -122,7 +122,7 @@ private fun rememberParkedWatch(watched: Boolean): ParkedWatch {
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    val watch = remember { ParkedWatch(TripParkedSense.phone(context) { view.display?.rotation ?: 0 }) }
+    val watch = remember { ParkedWatch(TripParkedSense.phone(context) { view.display?.rotation ?: 0 }, ParkedKept.shared) }
     if (watched) {
         LifecycleResumeEffect(Unit) {
             watch.start()

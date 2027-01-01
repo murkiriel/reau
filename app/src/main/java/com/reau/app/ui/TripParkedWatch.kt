@@ -82,9 +82,33 @@ internal class CompassTrust {
 }
 
 /**
+ * The last good reading of the card's GPS, kept in memory alone while the app lives, for a card that comes back after the rider looked at another screen: for [KEPT_MS] it says where the phone is until the GPS does.
+ */
+internal class ParkedKept {
+    private var last: TripFix? = null
+
+    fun keep(fix: TripFix) {
+        last = fix
+    }
+
+    /** The reading as one of [nowMs]; null with none, or with one too old to say where the phone is. */
+    fun lent(nowMs: Long): TripFix? = last?.takeIf { nowMs - it.atMs in 0..KEPT_MS }?.copy(atMs = nowMs)
+
+    override fun toString(): String = "ParkedKept"
+
+    companion object {
+        /** In a minute a rider on foot goes some 80 m, and the GPS, just switched off, is back in a few seconds. */
+        const val KEPT_MS = 60_000L
+
+        /** The one of the app's card. */
+        val shared = ParkedKept()
+    }
+}
+
+/**
  * The GPS and the compass of the card, from [start] to [stop]. Each value is a state of its own, so that who does not read [heading] is not drawn again at each turn of the phone.
  */
-internal class ParkedWatch(private val phone: ParkedPhone) {
+internal class ParkedWatch(private val phone: ParkedPhone, private val kept: ParkedKept = ParkedKept()) {
     var fix by mutableStateOf<TripFix?>(null)
         private set
     var nowMs by mutableLongStateOf(0L)
@@ -95,6 +119,9 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
         private set
     private var startedMs = 0L
     private var found = false
+
+    /** What [fix] says is the reading [kept] from before this start. */
+    private var lent = false
     private var compass by mutableStateOf(CompassSays.GOOD)
 
     private var given by mutableStateOf(false)
@@ -115,17 +142,27 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
         stops = listOfNotNull(gps, sensor)
         startedMs = phone.nowMs()
         found = false
+        lent = true
         tick()
     }
 
     fun tick() {
         nowMs = phone.nowMs()
+        if (lent) lend()
         seek()
     }
 
+    /** Until the GPS says something good, or the reading kept is too old. */
+    private fun lend() {
+        val before = kept.lent(nowMs)
+        lent = before != null
+        fix = before
+        if (before != null) declination = phone.declination(before)
+    }
+
     private fun seek() {
-        if (fix?.let { TripRules.isGood(it, nowMs) } == true) found = true
-        seeking = !found && nowMs - startedMs < SEEK_MS
+        if (!lent && fix?.let { TripRules.isGood(it, nowMs) } == true) found = true
+        seeking = !found && !lent && nowMs - startedMs < SEEK_MS
     }
 
     fun stop() {
@@ -133,6 +170,7 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
         stops = emptyList()
         given = false
         fix = null
+        lent = false
         seeking = false
         magnetic = null
         compass = CompassSays.GOOD
@@ -145,7 +183,10 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
     /** A reading that is not good does not take the place of a good one while that one is of now: one on the edge of the error would change the card at each reading. */
     private fun heard(reading: TripFix) {
         nowMs = phone.nowMs()
-        if (!TripRules.isGood(reading, nowMs) && fix?.let { TripRules.isGood(it, nowMs) } == true) return
+        val good = TripRules.isGood(reading, nowMs)
+        if (!good && fix?.let { TripRules.isGood(it, nowMs) } == true) return
+        if (good) kept.keep(reading)
+        lent = false
         fix = reading
         declination = phone.declination(reading)
         seek()
