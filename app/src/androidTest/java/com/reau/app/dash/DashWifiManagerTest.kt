@@ -18,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 
 /**
@@ -50,6 +51,14 @@ class DashWifiManagerTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var manager: DashWifiManager? = null
+
+    /**
+     * No test of this class may hold a run (seen on an emulator: 1500 s on the first one): a test past [TEST_LIMIT_S]
+     * fails with the stack of where it waited, and the run goes on.
+     * Outside the guard (a lower order than a rule's own -1), so the limit counts the whole of the test.
+     */
+    @get:Rule(order = -2)
+    val limit: Timeout = Timeout.builder().withTimeout(TEST_LIMIT_S, java.util.concurrent.TimeUnit.SECONDS).withLookingForStuckThread(true).build()
 
     @get:Rule
     val guard = SystemChangesGuard("the Wi-Fi radio and the system's location")
@@ -285,6 +294,7 @@ class DashWifiManagerTest {
     }
 
     private companion object {
+        const val TEST_LIMIT_S = 120L
         /** Added to the pause before a new request when a test waits to see that nothing happens: a few looks of the watch over a loss (every 2 s). */
         const val SETTLE_MS = 4_000L
     }

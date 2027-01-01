@@ -99,7 +99,7 @@ class HelpScreenTest {
             compose.onNodeWithTag("help_q_${question.tag}_title").assertTextEquals(context.getString(question.title))
             compose.onNodeWithTag("help_q_${question.tag}_text").assertTextEquals(context.getString(question.text))
         }
-        compose.onNodeWithTag("help_sheet_ok").performClick()
+        compose.onNodeWithTag("help_sheet_ok").performScrollTo().performClick()
         compose.onNodeWithTag("help_sheet").assertDoesNotExist()
     }
 
@@ -190,7 +190,7 @@ class HelpScreenTest {
         compose.runOnUiThread { mode = ScreenLockMode(compose.activity, KeepScreenOn(compose.activity)) }
         compose.setContent { ScreenLockScreen(mode) }
         opensItsSheet(HelpScreenId.LOCK)
-        compose.onNodeWithTag("help_sheet_ok").performClick()
+        compose.onNodeWithTag("help_sheet_ok").performScrollTo().performClick()
         compose.onNodeWithTag("help_sheet").assertDoesNotExist()
     }
 }

@@ -18,6 +18,7 @@ import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -105,6 +106,8 @@ class PodFullScreenPictureTest {
 
     @Test
     fun aNavigationBarThatIsUpOverTheWindowNeverCoversTheRowOfIconsWithAFlatColour() {
+        val why = "SKIPPED: the navigation bar is brought up with View.windowInsetsController, Android 11's"
+        assumeTrue(why, android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R)
         assertTrue("the compositor is up: $log", compositor.start(1088, 1920) || TestPattern.startCompositor(compositor, log))
         compositor.setPreviewContent(RectPx(88, 0, 904, 1920))
         PhonePreview.attach(listener)

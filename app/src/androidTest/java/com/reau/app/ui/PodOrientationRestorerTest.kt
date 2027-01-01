@@ -1,14 +1,18 @@
 package com.reau.app.ui
 
 import android.content.pm.ActivityInfo
+import android.os.ParcelFileDescriptor
 import android.view.Surface
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.MainActivity
 import com.reau.app.video.PodOrientation
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 
 /**
@@ -17,7 +21,29 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class PodOrientationRestorerTest {
-    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    /**
+     * The phone held upright before the activity is launched, and its own turn given back after: these tests begin at rotation 0 and ask the
+     * activity for nothing, so a phone lying another way round (or an emulator left turned) would start them somewhere else.
+     */
+    @get:Rule(order = 0) val upright: TestRule = object : ExternalResource() {
+        private val before = mutableMapOf<String, String>()
+
+        override fun before() {
+            for (key in listOf("accelerometer_rotation", "user_rotation")) before[key] = shell("settings get system $key").trim()
+            shell("settings put system accelerometer_rotation 0")
+            shell("settings put system user_rotation ${Surface.ROTATION_0}")
+        }
+
+        override fun after() {
+            // "null" is a setting that was never written: it goes away again.
+            for ((key, value) in before) shell(if (value == "null") "settings delete system $key" else "settings put system $key $value")
+        }
+    }
+
+    @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
+
+    private fun shell(command: String): String = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        .let { ParcelFileDescriptor.AutoCloseInputStream(it).bufferedReader().use { reader -> reader.readText() } }
 
     private fun rotation(): Int? {
         var r: Int? = null
@@ -34,6 +60,7 @@ class PodOrientationRestorerTest {
     @Test
     fun theActivityGoesBackUprightAndToItsOwnRequestAfterPosition90() {
         var saved: PodOrientation.Saved? = null
+        waitFor("the display starts upright") { rotation() == Surface.ROTATION_0 }
         compose.activityRule.scenario.onActivity {
             assertEquals("the activity asks nothing of its own", ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, it.requestedOrientation)
             saved = PodOrientationRestorer.engine.open(ActivityHost(it))
@@ -54,6 +81,7 @@ class PodOrientationRestorerTest {
     fun aScreenOpenedAgainBeforeTheHoldEndsKeepsTheFirstOnesValues() {
         var first: PodOrientation.Saved? = null
         var second: PodOrientation.Saved? = null
+        waitFor("the display starts upright") { rotation() == Surface.ROTATION_0 }
         compose.activityRule.scenario.onActivity {
             first = PodOrientationRestorer.engine.open(ActivityHost(it))
             it.requestedOrientation = PodOrientation.DEG_90.activityOrientation

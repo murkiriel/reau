@@ -5,14 +5,21 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.aa.PodTouch
@@ -84,6 +91,32 @@ class PodKeyboardHintTest {
         compose.onNodeWithTag("pod_keyboard_hint").assertDoesNotExist()
         assertEquals("the picture did not change size when the tip went", picture, compose.onNodeWithTag("pod_screen_picture").fetchSemanticsNode().boundsInRoot)
         assertEquals(bar, compose.onNodeWithTag("pod_screen_bar").fetchSemanticsNode().boundsInRoot)
+    }
+
+    /** The tip alone in a screen [screen] wide, with the bar at the top: its width and its room at the left and at the right, in dp. */
+    private fun tipIn(screen: Int): Triple<Float, Float, Float> {
+        compose.setContent {
+            Box(Modifier.requiredWidth(screen.dp).fillMaxHeight().testTag("narrow")) {
+                PodKeyboardHint(PodOrientation.BarEdge.TOP, 48.dp, BarPads(0.dp, 0.dp, 0.dp, 0.dp), waits = false)
+            }
+        }
+        compose.waitForIdle()
+        val box = compose.onNodeWithTag("narrow").getUnclippedBoundsInRoot()
+        val tip = compose.onNodeWithTag("pod_keyboard_hint").getUnclippedBoundsInRoot()
+        return Triple((tip.right - tip.left).value, (tip.left - box.left).value, (box.right - tip.right).value)
+    }
+
+    @Test
+    fun onANarrowPhoneTheTipKeepsItsMarginFromBothSides() {
+        val (width, left, right) = tipIn(360)
+        assertTrue("room at the sides: $left and $right dp, card $width dp", left >= 27.5f && right >= 27.5f && width <= 304.5f)
+    }
+
+    @Test
+    fun onAWideScreenTheTipKeepsItsOwnWidth() {
+        val (width, left, right) = tipIn(600)
+        assertEquals(320f, width, 1f)
+        assertEquals("centred", left, right, 1f)
     }
 
     @Test

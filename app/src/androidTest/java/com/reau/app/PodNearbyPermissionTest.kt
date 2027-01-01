@@ -23,6 +23,7 @@ import com.reau.app.settings.SettingsStore
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -52,7 +53,8 @@ class PodNearbyPermissionTest {
 
     @Before
     fun setUp() {
-        assertTrue("Android 12 or later", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+        val why = "SKIPPED: the \"nearby devices\" permission is Android 12's; before it the Pod is searched with the location's"
+        assumeTrue(why, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
         for (p in nearby) {
             assertEquals("revoke $p before the run: adb shell pm revoke ${context.packageName} $p", PackageManager.PERMISSION_DENIED, context.checkSelfPermission(p))
         }

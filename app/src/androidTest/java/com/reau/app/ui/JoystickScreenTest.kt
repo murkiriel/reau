@@ -47,7 +47,8 @@ class JoystickScreenTest {
 
     private fun pad(control: String) = compose.onNodeWithTag("dpad_$control").performScrollTo()
 
-    private fun media() = compose.onNodeWithTag("joystick_mode_media").performClick()
+    // The tabs scroll with the page: on a short phone a tap on one scrolled out of sight does nothing.
+    private fun media() = compose.onNodeWithTag("joystick_mode_media").performScrollTo().performClick()
 
     @Test
     fun theMapModeComesFirstWithUpAndTheCentreLockedAndDownTheInfoRing() {
@@ -165,7 +166,7 @@ class JoystickScreenTest {
         compose.onNodeWithTag("joystick_music").performScrollTo().assertTextContains("não mostra a música", substring = true)
     }
 
-    private fun callTab() = compose.onNodeWithTag("joystick_mode_call").performClick()
+    private fun callTab() = compose.onNodeWithTag("joystick_mode_call").performScrollTo().performClick()
 
     private fun callPad(control: String) = compose.onNodeWithTag("call_dpad_$control").performScrollTo()
 
@@ -190,12 +191,12 @@ class JoystickScreenTest {
         // Without the call card (on by default since it came; CallPage): up and down are the volume, the sides are not sent.
         settings = settings.copy(callCard = false)
         callTab()
-        compose.onNodeWithTag("joystick_call_in_call").performClick()
+        compose.onNodeWithTag("joystick_call_in_call").performScrollTo().performClick()
         callPad("center").assertTextContains("Desliga")
         callPad("up").assertTextContains("Volume +")
         callPad("down").assertTextContains("Volume −")
         callPad("left").assertTextContains("Sem toque")
-        compose.onNodeWithTag("joystick_call_ringing").performClick()
+        compose.onNodeWithTag("joystick_call_ringing").performScrollTo().performClick()
         callPad("up").assertTextContains("Segue o modo")
     }
 
@@ -203,7 +204,7 @@ class JoystickScreenTest {
     fun withTheCallCardTheSidesAreTheVolumeOnACall() {
         settings = settings.copy(callCard = true)
         callTab()
-        compose.onNodeWithTag("joystick_call_in_call").performClick()
+        compose.onNodeWithTag("joystick_call_in_call").performScrollTo().performClick()
         callPad("center").assertTextContains("Desliga")
         callPad("right").assertTextContains("Volume +")
         callPad("left").assertTextContains("Volume −")

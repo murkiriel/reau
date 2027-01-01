@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -30,14 +31,15 @@ class AndroidAutoTest {
 
     /** The emulator image carries a stub of Android Auto (1.2.x-stub): no projection in it, but a version to read; a phone
      *  has the real one (17.9.x-release). Either way the package must be visible to the app, which needs the <queries>
-     *  entry of the manifest, and its version name read: this is the same lookup.
+     *  entry of the manifest, and its version name read: this is the same lookup. Some emulator images carry an old release
+     *  in the stub's place (Android 10's, 4.3): there the lookup is still checked, and the test is then skipped.
      */
     @Test
     fun theInstalledAndroidAutoIsSeenAndItsVersionRead() {
         val version = AndroidAuto.installedVersion(context)
         assertNotNull("the gearhead package must be visible to the app", version)
         assertTrue("got $version", Regex("""\d+\.\d+\.\d+.*""").matches(version!!))
-        if (TestDevice.isEmulator) assertTrue("the emulator's is a stub, got $version", version.endsWith("-stub"))
+        if (TestDevice.isEmulator) assumeTrue("SKIPPED: this emulator image carries Android Auto $version, not the stub", version.endsWith("-stub"))
     }
 
     @Test
