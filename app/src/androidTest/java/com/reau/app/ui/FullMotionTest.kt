@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -43,7 +44,7 @@ class FullMotionTest {
         SystemChanges.animations(false)
         ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
             scenario.onActivity {
-                it.setMovingContent {
+                it.setContent {
                     Moving(page)
                     Dialog({}) { Moving(dialog) }
                 }

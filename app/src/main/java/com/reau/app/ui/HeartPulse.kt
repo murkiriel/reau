@@ -7,7 +7,7 @@ import kotlin.coroutines.coroutineContext
 /**
  * The beat of the donation heart in the main bar: a soft double beat, "tum-tum", 1.00 → 1.10 → 1.00 → 1.06 → 1.00 in [BEAT_MS], then [PAUSE_MS] of rest, in a loop.
  *
- * It is made by hand and not with Compose's animation API on purpose: that API follows Android's "remove animations" (scale 0) and would leave the heart still, and the owner
+ * It is made by hand and not with Compose's animation API on purpose: that API followed Android's "remove animations" (scale 0) until [FullMotion], and the owner
  * wants the heart to beat anyway (16/12/2026: "o coração é pequeno então não vai ter problema"). Here the scale is a function of the milliseconds that went by, read from the
  * frames, so no setting of the system changes it. The frames are asked with `withInfiniteAnimationFrameNanos` (see [nextFrameMs]), which the test rules of Compose
  * cancel, so that a screen test is never kept waiting by a beat that never ends; and in the rest between two beats no frame is asked at all.

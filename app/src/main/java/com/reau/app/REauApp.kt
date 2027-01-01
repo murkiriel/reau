@@ -39,6 +39,7 @@ class REauApp : Application() {
     }
 
     private fun create() {
+        runCatching { com.reau.app.ui.FullMotion.everywhere() }
         // Before anything of this process writes a file: what the install holds says whether it is a clean one, where the first Ligar asks which panel the motorcycle has (Dev build only).
         runCatching { com.reau.app.settings.PanelQuestionStore.lookAtStart(this) }
         // Likewise: whether it is a clean install decides whether the trips are recorded with no question.

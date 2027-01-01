@@ -42,7 +42,7 @@ class SeasonTest {
     }
 
     @Test
-    fun `it moves only with the projection off, nothing over the screen and Android's animations on`() {
+    fun `it moves only with the projection off and nothing over the screen`() {
         assertTrue(Season.moves(projecting = false, covered = false))
         assertFalse(Season.moves(projecting = true, covered = false))
         assertFalse(Season.moves(projecting = false, covered = true))

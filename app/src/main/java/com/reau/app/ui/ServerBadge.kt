@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
+import com.reau.app.ui.components.LocalScreenCovered
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.StatusKind
 import com.reau.app.ui.components.color
@@ -26,12 +27,13 @@ import com.reau.app.ui.components.color
 internal fun serverKind(on: Boolean): StatusKind = if (on) StatusKind.OK else StatusKind.IDLE
 
 /**
- * The server icon's opacity, as a function read in the icon's layer (the draw step): blinking while the network server is up (unless
- * Android's animations are off), dim when it is not. Read there, the blinking redraws the icon and recomposes nothing.
+ * The server icon's opacity, as a function read in the icon's layer (the draw step): blinking while the network server is up (still with
+ * something over the screen), dim when it is not. Read there, the blinking redraws the icon and recomposes nothing.
  */
 @Composable
 private fun rememberServerAlpha(on: Boolean): () -> Float = when {
     !on -> DIM_ALPHA
+    LocalScreenCovered.current -> FULL_ALPHA
     else -> {
         val pulse = infiniteRepeatable<Float>(tween(BLINK_MS), RepeatMode.Reverse)
         val blink = rememberInfiniteTransition(label = "server").animateFloat(1f, BLINK_LOW, pulse, label = "server")
@@ -68,4 +70,5 @@ private const val ICON_DP = 20
 private const val BLINK_MS = 700
 private const val BLINK_LOW = 0.25f
 private const val DIM = 0.55f
+private val FULL_ALPHA: () -> Float = { 1f }
 private val DIM_ALPHA: () -> Float = { DIM }

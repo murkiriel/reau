@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -68,13 +69,16 @@ fun StatusKind.icon(): Int = when (this) {
     StatusKind.ERROR -> R.drawable.ic_ms_error
 }
 
+/** Something is over the main screen (the lock mode's dark layer), which goes on being composed: nothing of it moves for nobody to see, for hours of battery. */
+internal val LocalScreenCovered = staticCompositionLocalOf { false }
+
 /**
  * A status's icon in its colour; connecting, it turns once every 1.4 s. The angle is read inside the
  * layer's block (the draw step), so the turning redraws the icon and recomposes nothing, not even this function.
  */
 @Composable
 fun StatusIcon(kind: StatusKind, size: Dp, modifier: Modifier = Modifier) {
-    val turn = if (kind == StatusKind.CONNECTING) {
+    val turn = if (kind == StatusKind.CONNECTING && !LocalScreenCovered.current) {
         rememberInfiniteTransition(label = "spin")
             .animateFloat(0f, FULL_TURN, infiniteRepeatable(tween(SPIN_MS, easing = LinearEasing), RepeatMode.Restart), label = "spin")
     } else {

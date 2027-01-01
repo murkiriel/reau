@@ -13,9 +13,17 @@ class FullMotionTest {
     fun `it is the pace of the animations as they were made`() = assertEquals(1f, FullMotion.scaleFactor, 0f)
 
     @Test
-    fun `the app's window has it before its first screen`() {
-        assertTrue("        setMovingContent { AppContent() }\n" in File(main, "MainActivity.kt").readText())
-        assertTrue("AndroidUiDispatcher.CurrentThread + FullMotion, lifecycle)\n    setContent(content = content)\n" in File(main, "ui/FullMotion.kt").readText())
+    fun `the process has it before its first window, once`() {
+        assertTrue("    private fun create() {\n        runCatching { com.reau.app.ui.FullMotion.everywhere() }\n" in File(main, "REauApp.kt").readText())
+        assertTrue("createLifecycleAwareWindowRecomposer(AndroidUiDispatcher.CurrentThread + FullMotion) }" in File(main, "ui/FullMotion.kt").readText())
+        assertEquals(listOf("REauApp.kt"), main.walk().filter { it.extension == "kt" && "FullMotion.everywhere()" in it.readText() }.map { it.name }.toList())
+    }
+
+    @Test
+    fun `nothing of the bridge card moves under the lock mode`() {
+        assertTrue("CompositionLocalProvider(LocalScreenCovered provides extras.screenCovered) { BridgeCard(" in File(main, "ui/MainScreen.kt").readText())
+        for (file in listOf("ui/components/Basics.kt", "ui/components/Bridge.kt")) assertTrue(file, "if (kind == StatusKind.CONNECTING && !LocalScreenCovered.current) {" in File(main, file).readText())
+        assertTrue("    LocalScreenCovered.current -> FULL_ALPHA\n" in File(main, "ui/ServerBadge.kt").readText())
     }
 
     @Test

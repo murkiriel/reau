@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,7 +50,6 @@ import com.reau.app.ui.MainUiState
 import com.reau.app.ui.PairingUi
 import com.reau.app.ui.ServerUi
 import com.reau.app.ui.riderTouched
-import com.reau.app.ui.setMovingContent
 import com.reau.app.ui.withKeepAliveDue
 import com.reau.app.ui.withNetwork
 import com.reau.app.ui.withPod
@@ -272,7 +272,7 @@ class MainActivity : ComponentActivity() {
             }
             runCatching { com.reau.app.data.KeepAliveNotice.refresh(applicationContext, keepAliveEligible) }
         }
-        setMovingContent { AppContent() }
+        setContent { AppContent() }
     }
 
     /**
