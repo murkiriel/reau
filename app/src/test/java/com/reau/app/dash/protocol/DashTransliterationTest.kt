@@ -94,6 +94,20 @@ class DashTransliterationTest {
     }
 
     @Test
+    fun `an arrow that ICU leaves as it is goes out written with letters, and what ICU writes stays as ICU wrote it`() {
+        // An ICU that hands the arrows back, as on Android 10.
+        DashTransliteration.engine = DashTransliteration.Engine { run -> run }
+        assertEquals("M\u00E3e -> Terra", shown("M\u00E3e \u2192 Terra"))
+        assertEquals("<- -> <-> <= => <=>", shown("\u2190 \u2192 \u2194 \u21D0 \u21D2 \u21D4"))
+        assertEquals("<- -> <-> <= => <=>", shown("\u27F5 \u27F6 \u27F7 \u27F8 \u27F9 \u27FA"))
+        assertEquals("no other character is touched", "??", shown("\u2191\u2193"))
+        DashTransliteration.engine = DashTransliteration.Engine { run -> run.replace("\u2192", "to").replace("\u041C", "M") }
+        assertEquals("to M <-", shown("\u2192 \u041C \u2190"))
+        DashTransliteration.engine = DashTransliteration.Engine { null }
+        assertEquals("with no transliteration at all, the old behaviour", "a ? b", shown("a \u2192 b"))
+    }
+
+    @Test
     fun `an engine that throws is the old behaviour, not a crash`() {
         DashTransliteration.engine = DashTransliteration.Engine { throw IllegalStateException("no ICU") }
         assertEquals("??", shown("\u0645\u0631"))

@@ -25352,6 +25352,7 @@ MUTATIONS += [
     ("Onde estacionei: o aviso da procura interrompida se perde", MAIN + "ui/TripHomeCard.kt", "wait.looking || wait.interrupted) {", "wait.looking) {", _PS),
     ("Onde estacionei: a resposta morre com o cartão", MAIN + "ui/TripHomeCard.kt", "says.launch { snackbar", "scope.launch { snackbar", _PS),
     ("Trajetos: o aviso de nada achado fica atrás do teclado", MAIN + "ui/TripsSummary.kt", "val noneOfWords = none && ui.wish.words.isNotEmpty()", "val noneOfWords = false", ["TripsScreenIsWiredTest"]),
+    ("Transliteração: a seta que o ICU deixa vira ?", MAIN + "dash/protocol/DashTransliteration.kt", "latinOf(piece)?.let(::withArrows)", "latinOf(piece)", ["DashTransliterationTest"]),
 ]
 
 if __name__ == "__main__":

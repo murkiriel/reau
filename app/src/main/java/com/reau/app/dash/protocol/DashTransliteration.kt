@@ -36,6 +36,12 @@ internal object DashTransliteration {
     /** Characters of category Cf and the variation selectors that draw nothing: ZWSP..RLM, the bidi embeddings, word joiner..isolates, BOM, VS1..VS16. */
     private val INVISIBLE = listOf(0x200B..0x200F, 0x202A..0x202E, 0x2060..0x2069, 0xFEFF..0xFEFF, 0xFE00..0xFE0F)
 
+    /** The arrows to the left, to the right and both ways, single and double, short and long, as they are written with the letters of the dash; for an ICU that leaves them as they are (Android 10). */
+    private val ARROWS = mapOf(
+        '\u2190' to "<-", '\u2192' to "->", '\u2194' to "<->", '\u21D0' to "<=", '\u21D2' to "=>", '\u21D4' to "<=>",
+        '\u27F5' to "<-", '\u27F6' to "->", '\u27F7' to "<->", '\u27F8' to "<=", '\u27F9' to "=>", '\u27FA' to "<=>",
+    )
+
     /** The transliteration of one run of characters past Latin-1; null when it cannot be done. */
     internal fun interface Engine {
         fun toLatin(run: String): String?
@@ -83,7 +89,7 @@ internal object DashTransliteration {
             var to = from
             while (to < text.length && (text[to].code >= LATIN1_LIMIT) == outside) to++
             val piece = text.substring(from, to)
-            val latin = if (outside) latinOf(piece) else null
+            val latin = if (outside) latinOf(piece)?.let(::withArrows) else null
             // An emoji or a symbol comes back from ICU as it went in: that is not a transliteration, and must not use up the line of the session (C3).
             if (latin != null && latin != piece) changed = true
             out.append(latin ?: piece)
@@ -101,6 +107,9 @@ internal object DashTransliteration {
 
     /** For the tests: the engine made is forgotten, so the next ask makes one again. */
     internal fun forgetEngine() = synchronized(lock) { made = null }
+
+    /** [text] with each arrow that is still one written out. */
+    private fun withArrows(text: String): String = if (text.none { it in ARROWS }) text else buildString { for (c in text) append(ARROWS[c] ?: c) }
 
     private fun isInvisible(c: Char) = INVISIBLE.any { c.code in it }
 
