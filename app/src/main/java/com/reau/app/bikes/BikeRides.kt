@@ -25,6 +25,8 @@ internal class BikeSources(
     val dashCame: (Int?) -> Unit,
     /** A motorcycle is now the current one. */
     val found: (Bike) -> Unit,
+    /** A Pod is linked that has said no serial, which it may never do. */
+    val podCame: () -> Unit = {},
 )
 
 /**
@@ -64,6 +66,8 @@ internal class BikeRides(private val book: BikeBook, private val from: BikeSourc
     private fun pod(now: BikeSight) {
         val serial = now.serial
         if (serial == null) {
+            // First, since it may be the one being added, and then the book has it from now on.
+            runCatching(from.podCame)
             live = from.podAddress()?.let { book.podAt(it) }?.number
             return
         }

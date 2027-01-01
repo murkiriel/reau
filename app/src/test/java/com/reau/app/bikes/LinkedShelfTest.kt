@@ -54,7 +54,7 @@ class LinkedShelfTest {
     private val steps get() = BikeSteps(phone.book, shelf)
     private var rides = rides()
 
-    private fun rides() = BikeRides(phone.book, BikeSources({ phone.dash.ssid }, { phone.pod.address }, { phone.now }, steps::dashCame, steps::found))
+    private fun rides() = BikeRides(phone.book, BikeSources({ phone.dash.ssid }, { phone.pod.address }, { phone.now }, steps::dashCame, steps::found, steps::podCame))
 
     private fun ligar() = turns.ligar(begins = true) { projection = Projection(phase = Phase.RUNNING) }
 
@@ -200,6 +200,50 @@ class LinkedShelfTest {
         assertEquals(second, phone.kept.of(two.number)?.id)
     }
 
+    /** One paired, another being added, and the switch turned off with the projection on, before the new one connects. */
+    private fun addedWithTheSwitchOff() {
+        ligar()
+        connects(first)
+        desligar()
+        turns.add(PanelType.DASH)
+        ligar()
+        switched = false
+        turns.switched()
+    }
+
+    @Test
+    fun `the one added that connects with the switch off is in use and on the card, whatever is done next`() {
+        for (on in listOf(false, true)) LinkedShelfTest().run {
+            addedWithTheSwitchOff()
+            connects(second)
+            assertFalse("the addition has its motorcycle", phone.kept.open)
+            switched = on
+            turns.switched()
+            desligar()
+            together("switch on again: $on", second)
+            restarts()
+            together("and at the next start", second)
+            switched = true
+            turns.switched()
+            assertEquals("the other one is there to be chosen", phone.book.dashNamed(first)!!.number, phone.book.all().first { phone.kept.has(it.number) }.number)
+            steps.choose(phone.book.dashNamed(first)!!.number)
+            assertEquals(whole, phone.inUse[0])
+        }
+    }
+
+    @Test
+    fun `added with the switch off, it stays in use when another panel is chosen before the projection stops`() {
+        addedWithTheSwitchOff()
+        connects(second)
+        val pod = phone.book.connectedPod("ZQ7K4XW9P", testAddress(), phone.now)!!
+        steps.choose(pod.number)
+        desligar()
+        assertEquals(second, phone.dash.ssid)
+        // Back to the dash in the settings: the last one seen is the one in use.
+        steps.panelChosen(PanelType.DASH)
+        together("the dash again", second)
+    }
+
     @Test
     fun `a connection with the switch off chooses and keeps nothing by itself`() {
         val (one, two) = twoDashes()
@@ -212,6 +256,168 @@ class LinkedShelfTest {
         assertFalse(phone.kept.has(two.number))
         desligar()
         together("the choice that waited is dropped", second)
+    }
+
+    /** The process ends between a connection written in the book and the addition that it ends. */
+    private fun cutAsItConnects(asked: Boolean) {
+        ligar()
+        connects(first)
+        desligar()
+        turns.add(PanelType.DASH)
+        ligar()
+        phone.dash.ssid = second
+        if (asked) phone.dash.joinedSsid = second
+        phone.book.connectedDash(second, phone.now)
+    }
+
+    @Test
+    fun `cut as the one added connects, it is in use and on the card, also when the phone had joined it by itself, and after half an hour`() {
+        for (asked in listOf(true, false)) for (waits in listOf(0L, BikeAddition.MOST_MS)) LinkedShelfTest().run {
+            cutAsItConnects(asked)
+            phone.now += waits
+            restarts()
+            together("asked: $asked, after $waits", second)
+            assertFalse(phone.kept.open)
+            steps.choose(phone.book.dashNamed(first)!!.number)
+            assertEquals("the other one's pairing is whole", whole, phone.inUse[0])
+        }
+    }
+
+    @Test
+    fun `one left open for too long is said until it is undone, since what is on looks for a new one until then`() {
+        twoDashes()
+        turns.add(PanelType.DASH)
+        ligar()
+        phone.now += BikeAddition.MOST_MS
+        assertEquals("as the search goes on passing over the others", setOf(first, second), turns.passedOver(PanelType.DASH))
+        assertEquals(PanelType.DASH, turns.shown(bikes).adding)
+        desligar()
+        assertNull(turns.shown(bikes).adding)
+        assertEquals(emptySet<String>(), turns.passedOver(PanelType.DASH))
+        together("undone", second)
+        // With nothing on, the next Ligar undoes it: it is not said.
+        turns.add(PanelType.DASH)
+        phone.now += BikeAddition.MOST_MS
+        assertNull(turns.shown(bikes).adding)
+        // Given up with the projection on, it is not said either, and the search is the same until it stops.
+        turns.add(PanelType.DASH)
+        ligar()
+        turns.stopAdding()
+        assertNull(turns.shown(bikes).adding)
+        assertEquals(setOf(first, second), turns.passedOver(PanelType.DASH))
+    }
+
+    @Test
+    fun `a choice waits only while something is on, and with nothing on the next Ligar goes to it`() {
+        val (one, two) = twoDashes()
+        val paired = bikes.copy(paired = mapOf(PanelType.DASH to two.number))
+        ligar()
+        steps.choose(one.number)
+        assertTrue(turns.shown(paired).pending)
+        // The system ended the process, and the projection did not come back: what waited is not done by a process that does not know that it will not.
+        projection = Projection()
+        assertEquals(one.number, phone.kept.wanted)
+        assertFalse("the projection is off: nothing waits for it to stop", turns.shown(paired).pending)
+        projection = Projection(phase = Phase.RUNNING)
+        assertTrue("it did come back", turns.shown(paired).pending)
+        projection = Projection()
+        turns.ligar(begins = true) { together("the rider's Ligar", first) }
+    }
+
+    @Test
+    fun `a Pod that is linked and says no serial is the one added, at once and for the trips too`() {
+        ligar()
+        links(testAddress())
+        rides.see(BikeSight(pod = true, serial = "ZQ7K4XW9P"))
+        desligar()
+        val one = phone.book.podAt(testAddress())!!
+        turns.add(PanelType.POD)
+        ligar()
+        // Linked before the PIN is known to be taken: it is not yet.
+        phone.pod.remember(testAddress(33))
+        rides.see(BikeSight(pod = true))
+        assertNull(rides.live)
+        assertEquals(PanelType.POD, turns.shown(bikes).adding)
+        phone.pod.markPaired()
+        rides.see(BikeSight(pod = true, version = "07.05.01"))
+        val two = phone.book.podAt(testAddress(33))!!
+        assertEquals(two.number, rides.live)
+        assertEquals(two.number, phone.book.current)
+        assertNull("it is not being added any more", turns.shown(bikes).adding)
+        assertEquals(BikeLink(testAddress(33), proven = true), phone.kept.of(two.number))
+        // The serial comes after all: it is the same motorcycle.
+        rides.see(BikeSight(pod = true, serial = "ZQ7K4XW9Q", version = "07.05.01"))
+        assertEquals(two.number, rides.live)
+        desligar()
+        assertEquals(listOf(one.number, two.number), phone.book.all().map { it.number })
+        assertEquals(testAddress(33), phone.pod.address)
+        steps.choose(one.number)
+        assertEquals(BikeLink(testAddress(), proven = true), phone.inUse[1])
+    }
+
+    @Test
+    fun `with none being added, a Pod that says no serial makes no motorcycle and takes no choice back`() {
+        ligar()
+        links(testAddress())
+        assertNull(rides.live)
+        assertTrue(phone.book.all().isEmpty())
+        rides.see(BikeSight(pod = true, serial = "ZQ7K4XW9P"))
+        desligar()
+        turns.add(PanelType.DASH)
+        ligar()
+        links(testAddress(33))
+        assertEquals("the one being added has the other panel", PanelType.DASH, turns.shown(bikes).adding)
+        assertEquals(1, phone.book.count)
+        // Given up with the projection on, the one that comes is not chosen for the rider, and nothing changes in the middle.
+        desligar()
+        turns.stopAdding()
+        phone.pod.swap(testAddress(), true)
+        turns.add(PanelType.POD)
+        ligar()
+        turns.stopAdding()
+        links(testAddress(33))
+        assertEquals("what is on reads the same", testAddress(33), phone.pod.address)
+        assertEquals(phone.book.podAt(testAddress())!!.number, phone.book.current)
+        desligar()
+        assertEquals(testAddress(), phone.pod.address)
+    }
+
+    /** A Pod that was paired and forgotten: the book still knows its serial when it comes again. */
+    private fun forgottenPod(): Bike {
+        ligar()
+        links(testAddress())
+        rides.see(BikeSight(pod = true, serial = "ZQ7K4XW9P"))
+        desligar()
+        turns.forgets(PanelType.POD)
+        phone.pod.forget()
+        steps.forgetPod(testAddress(), "ZQ7K4XW9P")
+        return phone.book.all().single()
+    }
+
+    @Test
+    fun `one that was forgotten and is added again is the same motorcycle, and none is made while its serial does not come`() {
+        val one = forgottenPod()
+        turns.add(PanelType.POD)
+        ligar()
+        links(testAddress())
+        assertEquals("the serial may still say that it is that one", PanelType.POD, turns.shown(bikes).adding)
+        assertEquals(listOf(one), phone.book.all())
+        rides.see(BikeSight(pod = true, serial = "ZQ7K4XW9P"))
+        assertEquals(one.number, rides.live)
+        assertNull(turns.shown(bikes).adding)
+        desligar()
+        assertEquals(listOf(one.number), phone.book.all().map { it.number })
+        assertEquals(BikeLink(testAddress(), proven = true), phone.kept.of(one.number))
+        // With none said until the end, it is another one.
+        turns.forgets(PanelType.POD)
+        phone.pod.forget()
+        steps.forgetPod(testAddress(), "ZQ7K4XW9P")
+        turns.add(PanelType.POD)
+        ligar()
+        links(testAddress(33))
+        desligar()
+        assertEquals(phone.book.podAt(testAddress(33))!!.number, phone.book.current)
+        assertFalse(phone.kept.open)
     }
 
     /** The rider forgets the dash in use: what the app does, in its order. */

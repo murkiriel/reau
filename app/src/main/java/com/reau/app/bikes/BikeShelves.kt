@@ -48,6 +48,7 @@ internal fun bikeSources(app: Context, steps: BikeSteps) = BikeSources(
     wallMs = System::currentTimeMillis,
     dashCame = steps::dashCame,
     found = steps::found,
+    podCame = steps::podCame,
 )
 
 /** Whether something that says which motorcycles there are is kept and cannot be read now. */

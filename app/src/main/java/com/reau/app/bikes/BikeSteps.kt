@@ -36,6 +36,9 @@ internal interface BikeShelf {
     /** [bike] connected, and is the current one: one chosen that the connection does not go to yet ([chosen]) is that again. */
     fun came(bike: Bike) = Unit
 
+    /** A Pod is linked and said no serial: if one is being added, it is this. */
+    fun podCame() = Unit
+
     /** The motorcycle that the rider chose with another one in use, until the connection goes to it. */
     fun chosen(): Int? = null
 
@@ -73,6 +76,9 @@ internal class BikeSteps(private val book: BikeBook, private val shelf: BikeShel
         val chosen = runCatching { shelf.chosen()?.let(book::of) }.getOrNull() ?: return
         if (chosen.type == PanelType.DASH && chosen.number != live) shelf.useReadings(chosen.number, connected = false)
     }
+
+    /** A Pod is linked, and its serial, by which a motorcycle is [found], is not known. */
+    fun podCame() = shelf.podCame()
 
     fun choose(number: Int) {
         val bike = book.of(number) ?: return

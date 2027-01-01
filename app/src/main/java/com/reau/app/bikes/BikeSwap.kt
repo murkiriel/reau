@@ -65,11 +65,11 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, val
         }
     }
 
-    /** Ends [addition] when it is over: it has its motorcycle, or what was in use before is put back. False while it goes on, and when that has to be tried again. */
-    private fun over(addition: BikeAddition): Boolean {
+    /** Ends [addition] when it is over: it has its motorcycle, or, to [undo] it, what was in use before is put back. False while it goes on, and when that has to be tried again. */
+    private fun over(addition: BikeAddition, undo: Boolean = true): Boolean {
         val slot = places.slots.getValue(addition.type)
-        // The one that connected is told by its connection ([came]), but for a Pod that said no serial, or a process that ended just then.
-        val new = if (slot.read()?.proven == true && !addition.givenUp) places.owner(addition.type) else null
+        // The one that connected is told by its connection ([came]), but for a process that ended just then, with that one current already, or for a Pod that said no serial: given up, that one is not chosen for the rider.
+        val new = places.owner(addition.type)?.takeIf { it.number == book.current || slot.read()?.proven == true && !addition.givenUp }
         return when {
             slot.unreadable -> false
             new != null && new.number != addition.back -> {
@@ -77,7 +77,7 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, val
                 came(new)
                 true
             }
-            addition.live(world.wallMs()) -> false
+            !undo || addition.live(world.wallMs()) -> false
             else -> (book.of(addition.back)?.let(places::put) ?: !book.has(addition.back)) && kept.add(null)
         }
     }
@@ -113,16 +113,29 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, val
 
     /**
      * [bike] connected: its pairing is kept as it is now, and an addition of its kind of panel has its motorcycle. It is the current one, unless the rider chose another that the connection does not go to yet: what was on then
-     * may connect after the choice, or again after a drop, and that takes no choice back.
+     * may connect after the choice, or again after a drop, and that takes no choice back. With the switch off ([on] false) it only ends the addition, if one was left open: undone later, it would take this one out of use.
      */
-    fun came(bike: Bike) {
+    fun came(bike: Bike, on: Boolean = true) {
         if (kept.adding?.type == bike.type) kept.add(null)
+        if (!on) return
         places.keep(bike)
         kept.wanted?.takeIf(book::has)?.let { book.current = it }
     }
 
-    /** The kind of panel of the motorcycle being added; null with none. */
-    val adding: PanelType? get() = kept.adding?.takeIf { it.live(world.wallMs()) }?.type
+    /**
+     * A Pod is linked and said no serial, which it may never do: once it took the PIN, it is the one being added. Not with one in the book that was forgotten, or that a copy brought: the serial may still come and say that it
+     * is that one, and with none this is settled when what is on stops.
+     */
+    fun podLinked() {
+        val addition = kept.adding?.takeIf { it.type == PanelType.POD } ?: return
+        if (book.all().none { it.type == PanelType.POD && !it.here }) over(addition, undo = false)
+    }
+
+    /** The kind of panel of the motorcycle being added; null with none. One open for too long goes on until it is undone, when what is on stops: what is on looks for a new one until then ([passedOver]). */
+    val adding: PanelType? get() = kept.adding?.takeIf { it.live(world.wallMs()) || !it.givenUp && !world.idle() }?.type
+
+    /** The motorcycle chosen, while it waits for what is on to stop; null with nothing on, since the next Ligar goes to it. */
+    val waiting: Int? get() = kept.wanted?.takeUnless { world.idle() }
 
     /** What a search with no name passes over, by the kind of panel: while a motorcycle is added, the ones already paired with it. Also once it was given up, until that is done: what is on goes on looking for a new one, and asks for no other. */
     val passedOver: Map<PanelType, Set<String>>

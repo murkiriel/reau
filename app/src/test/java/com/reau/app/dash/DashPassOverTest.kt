@@ -48,6 +48,7 @@ class DashPassOverTest {
         assertTrue("val seen = if (prefix) list?.let { DashPassOver.left(it, DashPassOver.names(context)) } else list" in scan)
         val setter = File("src/main/java/com/reau/app/bikes/BikeLinkSteps.kt").readText().substringAfter("internal fun passOverPaired(").substringBefore("\n}\n")
         assertTrue(setter, setter.indexOf("if (!BuildConfig.DEBUG) return") in 0 until setter.indexOf("DashPassOver.names = "))
+        assertTrue("each search passes over its own kind of panel", "DashPassOver.names = { BikeLinks.of(it).passedOver(PanelType.DASH) }\n" in setter && "PodPassOver.addresses = { BikeLinks.of(app).passedOver(PanelType.POD) }" in setter)
         val setters = File("src/main/java").walkTopDown().filter { it.extension == "kt" && Regex("""(DashPassOver\.names|PodPassOver\.addresses) = """).containsMatchIn(it.readText()) }.map { it.name }.toList()
         assertEquals(listOf("BikeLinkSteps.kt"), setters)
         val pod = File("src/main/java/com/reau/app/pod/AndroidPodTransport.kt").readText()

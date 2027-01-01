@@ -82,6 +82,7 @@ class BikeLinksWiredTest {
         val steps = code("bikes/BikeLinkSteps.kt")
         assertTrue("the first look is the app's start, and no stop", "projection.map { it.phase == Phase.STOPPED && !it.stopping }.distinctUntilChanged().drop(1).collect" in steps)
         assertTrue("if (idle) Handler(Looper.getMainLooper()).post { settleBikes(app) }" in steps)
+        assertTrue("a choice that waits is on the screens as soon as something is on again", "post { settleBikes(app) } else if (BikeLinks.of(app).open) BikeWatch.refresh(app)" in steps)
         assertTrue("with the switch off a stop does nothing", "due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }" in steps)
         assertTrue("if (!due()) return@launch" in watch)
         assertTrue("one left open ends by itself", "postDelayed({ settleBikes(app) }, BikeAddition.MOST_MS)" in steps)
@@ -116,7 +117,7 @@ class BikeLinksWiredTest {
 
     @Test
     fun `a connection is told to the pairings, and a choice that it found waiting to the screens`() {
-        inOrder(code("bikes/BikeShelves.kt").substringAfter("internal fun bikeSources("), "dashCame = steps::dashCame,", "found = steps::found,")
+        inOrder(code("bikes/BikeShelves.kt").substringAfter("internal fun bikeSources("), "dashCame = steps::dashCame,", "found = steps::found,", "podCame = steps::podCame,")
         assertTrue("withLinks(app: Context): BikesShown = BikeLinks.of(app).shown(this)" in code("bikes/BikeLinkSteps.kt"))
         // The mode of the panel that waits is looked at once the choice is the current one again.
         inOrder(code("bikes/BikeWatch.kt").substringAfter("distinctUntilChanged().collect { now ->"), "all.see(now)", "publish(app, book)")
