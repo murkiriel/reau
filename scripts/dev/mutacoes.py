@@ -25144,7 +25144,7 @@ MUTATIONS += [
     ("Ondas do por perto: as duas juntas", MAIN + "ui/TripParkedDial.kt", "(step + if (second) HALF else 0f) % 1f", "step % 1f", ["ParkedNearWaveTest"]),
     ("Ondas do por perto: não somem na borda", MAIN + "ui/TripParkedDial.kt", "way to 1f - way", "way to 1f", ["ParkedNearWaveTest"]),
     ("Ondas do por perto: paradas, mudam de lugar", MAIN + "ui/TripParkedDial.kt", "if (second) RADIUS to OUTER_WAVE else INNER_RADIUS to INNER_WAVE", "RADIUS to OUTER_WAVE", ["ParkedNearWaveTest"]),
-    ("Radar: a tela não o ouve", MAIN + "ui/TripHomeCard.kt", "wasNear, seeking)", "wasNear)", ["TripParkedStillCardTest"]),
+    ("Radar: a tela não o ouve", MAIN + "ui/TripHomeCard.kt", "wasNear, watch.seeking)", "wasNear)", ["TripParkedStillCardTest"]),
     ("Radar: gira com a localização desligada", MAIN + "ui/TripHomeCard.kt", "if (watched && !state.locationOff) ParkedSight", "if (watched) ParkedSight", ["TripParkedStillCardTest"]),
     ("Volta do cartao: esquece ao conectar", MAIN + "ui/TripHomeCard.kt", "if (linked || !state.useLocation) ParkedKept", "if (!state.useLocation) ParkedKept", ["TripParkedWatchTest"]),
     ("Volta do cartao: esquecer nao esquece", MAIN + "ui/TripParkedWatch.kt", "        last = null\n", "", ["TripParkedWatchTest"]),
