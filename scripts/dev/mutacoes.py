@@ -25705,5 +25705,11 @@ MUTATIONS += [
 ]
 
 
+MUTATIONS += [
+    ('Motos telas: a caixa do apelido abre fora do tema', MAIN + 'ui/BikeRename.kt',
+     'REauTheme(dark = LocalREauNight.current, content = content)', 'content()', ['BikeScreensWiredTest']),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

@@ -120,29 +120,31 @@ private fun LooseRow(trip: TripEntry, ui: BikesLooseUi, onOpen: () -> Unit, onPi
 
 @Composable
 internal fun WhichBike(bikes: List<BikeShown>, onCancel: () -> Unit, onPicked: (Int) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    AlertDialog(
-        onDismissRequest = onCancel,
-        modifier = Modifier.countsAsTouch(),
-        title = { Text(stringResource(R.string.moto_loose_which), style = MaterialTheme.typography.titleLarge) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                for (bike in bikes) {
-                    Column(
-                        Modifier.fillMaxWidth().heightIn(min = REauSpace.touch).clickable(role = Role.Button) { onPicked(bike.number) }
-                            .padding(vertical = 10.dp).testTag("moto_which_${bike.number}"),
-                    ) {
-                        Text(bikeTitle(bike), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-                        Text(bikeSub(bike), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+    DialogTheme {
+        val colors = MaterialTheme.colorScheme
+        AlertDialog(
+            onDismissRequest = onCancel,
+            modifier = Modifier.countsAsTouch(),
+            title = { Text(stringResource(R.string.moto_loose_which), style = MaterialTheme.typography.titleLarge) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    for (bike in bikes) {
+                        Column(
+                            Modifier.fillMaxWidth().heightIn(min = REauSpace.touch).clickable(role = Role.Button) { onPicked(bike.number) }
+                                .padding(vertical = 10.dp).testTag("moto_which_${bike.number}"),
+                        ) {
+                            Text(bikeTitle(bike), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                            Text(bikeSub(bike), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        }
                     }
                 }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onCancel, Modifier.heightIn(min = REauSpace.touch)) { Text(stringResource(R.string.action_cancel), color = colors.onSurfaceVariant) }
-        },
-        containerColor = colors.surfaceContainer,
-        shape = RoundedCornerShape(24.dp),
-    )
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onCancel, Modifier.heightIn(min = REauSpace.touch)) { Text(stringResource(R.string.action_cancel), color = colors.onSurfaceVariant) }
+            },
+            containerColor = colors.surfaceContainer,
+            shape = RoundedCornerShape(24.dp),
+        )
+    }
 }

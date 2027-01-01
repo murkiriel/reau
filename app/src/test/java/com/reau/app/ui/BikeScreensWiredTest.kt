@@ -99,4 +99,22 @@ class BikeScreensWiredTest {
         assertTrue("bikeEnd(bike) ?: bikePanel(bike) }" in words)
         assertTrue("val panel = if (bike.unnamed) null else stringResource(PanelArt.name(bike.type))" in words)
     }
+
+    @Test
+    fun `no dialog of the motorcycles is opened out of the theme`() {
+        // These two are opened from places with no theme around them (the page of the motorcycle, the page of a trip): each carries its own, before anything of it is drawn.
+        for ((file, name) in listOf("ui/BikeRename.kt" to "BikeRenameDialog", "ui/BikesLoosePage.kt" to "WhichBike")) {
+            val dialog = source(file).substringAfter("internal fun $name(").substringBefore("\n}\n")
+            assertTrue(name, "    DialogTheme {\n" in dialog && dialog.indexOf("DialogTheme {") < dialog.indexOf("MaterialTheme.") && dialog.indexOf("DialogTheme {") < dialog.indexOf("AlertDialog("))
+        }
+        assertTrue("REauTheme(dark = LocalREauNight.current, content = content)" in source("ui/BikeRename.kt"))
+        // Every dialog of the screens of the motorcycles and of what they erase or forget is one of these, or is drawn inside a page that has the theme.
+        val themed = mapOf("ui/BikeRename.kt" to "DialogTheme {", "ui/BikesLoosePage.kt" to "DialogTheme {")
+        val files = main.resolve("ui").listFiles().orEmpty().filter { (it.name.startsWith("Bike") || it.name == "TripMoto.kt") && "AlertDialog(" in it.readText() }
+        assertEquals(themed.keys, files.mapTo(HashSet()) { "ui/${it.name}" })
+        // The questions of erasing and of forgetting the Pod are asked from within pages that begin with AppTheme.
+        for (page in listOf("ui/TripsCopyPage.kt", "ui/TripPage.kt", "ui/WifiScreen.kt", "ui/BikesPage.kt", "ui/BikesLoosePage.kt")) {
+            assertTrue(page, "AppTheme {" in source(page))
+        }
+    }
 }
