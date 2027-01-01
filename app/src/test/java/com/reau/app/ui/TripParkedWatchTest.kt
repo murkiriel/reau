@@ -89,10 +89,44 @@ class TripParkedWatchTest {
     }
 
     @Test
+    fun `the place is looked for from the start until a good reading, and again when that one is old`() {
+        assertFalse(watch.seeking)
+        watch.start()
+        assertTrue(watch.seeking)
+        phone.heard!!(TripFix(1_000, 10.0, 20.0, 300f))
+        assertTrue("not a good one", watch.seeking)
+        phone.heard!!(fix)
+        assertFalse(watch.seeking)
+        phone.now = 60_000
+        watch.tick()
+        assertTrue(watch.seeking)
+        watch.stop()
+        assertFalse(watch.seeking)
+    }
+
+    @Test
+    fun `it is looked for no longer than half a minute, and a new start is another search`() {
+        watch.start()
+        phone.now += 29_999
+        watch.tick()
+        assertTrue(watch.seeking)
+        phone.now += 1
+        watch.tick()
+        assertFalse(watch.seeking)
+        phone.heard!!(TripFix(phone.now, 10.0, 20.0, 300f))
+        assertFalse("a bad reading does not begin it again", watch.seeking)
+        watch.stop()
+        watch.start()
+        assertTrue(watch.seeking)
+    }
+
+    @Test
     fun `with no GPS there is no compass either`() {
         val none = FakeParkedPhone(gives = false)
-        ParkedWatch(none).start()
+        val silent = ParkedWatch(none)
+        silent.start()
         assertNull(none.turned)
+        assertFalse("nor a search", silent.seeking)
     }
 
     @Test

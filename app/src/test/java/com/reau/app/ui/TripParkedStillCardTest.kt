@@ -15,9 +15,11 @@ class TripParkedStillCardTest {
 
     @Test
     fun `each face of the card has its own drawing`() {
-        val faces = card.substringAfter("when (parkedFace(card)) {").substringBefore("\n    }\n")
+        val faces = card.substringAfter("    when (face) {").substringBefore("\n    }\n")
         assertTrue(faces, "ParkedFace.NEAR -> ParkedNearMark(DIAL)\n" in faces && "ParkedFace.STILL -> ParkedStillDial(DIAL)" in faces)
-        assertTrue(faces, "ParkedFace.TURNING -> ParkedDial({ parkedArrow(card.bearing, heading()) }, DIAL)\n" in faces)
+        assertTrue(faces, "ParkedFace.TURNING -> ParkedDial({ parkedArrow(card.bearing, heading()) }, DIAL, grows = sought)\n" in faces)
+        assertTrue(faces, "ParkedFace.SEEKING -> ParkedSeekingDial(DIAL)\n" in faces)
+        assertTrue("if (face == ParkedFace.SEEKING) SideEffect { sought = true }" in card)
         assertTrue(faces, "ParkedFace.UNSURE -> ParkedUnsureDial(DIAL)\n" in faces)
         assertEquals("in both layouts", 2, Regex("""ParkedCompass\(card, heading\)\n""").findAll(card).count())
     }
@@ -28,6 +30,17 @@ class TripParkedStillCardTest {
         assertTrue(unsure, "dial(ink, null)" in unsure && "Text(\"?\", Modifier.clearAndSetSemantics {}," in unsure)
         assertTrue(unsure, "(size * MARK).toSp()" in unsure)
         assertFalse(unsure, "contentDescription" in unsure || "stringResource" in unsure)
+    }
+
+    @Test
+    fun `the light of the search goes round only with Android's animations on, redraws alone, and has no words`() {
+        val seeking = dial.substringAfter("internal fun ParkedSeekingDial(size: Dp) {").substringBefore("\n}\n")
+        assertTrue(seeking, "val turn = if (rememberAnimationsOn()) {\n" in seeking && "    } else {\n        null\n    }\n" in seeking)
+        assertTrue("read where it is drawn", "rotate(turn?.value ?: STILL_ARROW, centre)" in seeking.substringAfter("Canvas("))
+        assertEquals(1, Regex("""turn\?\.value""").findAll(seeking).count())
+        assertTrue("no needle", "dial(ink, null) {" in seeking)
+        assertFalse(seeking, "contentDescription" in seeking || "stringResource" in seeking || "semantics" in seeking)
+        assertTrue("val grown = remember { Animatable(if (grows) 0f else 1f) }\n    LaunchedEffect(Unit) { grown.animateTo(1f, tween(GROW_MS)) }" in dial)
     }
 
     @Test
@@ -52,7 +65,7 @@ class TripParkedStillCardTest {
     fun `the screen keeps what was close by, for one point, and tells the card of the compass`() {
         val home = source("ui/TripHomeCard.kt")
         assertTrue("val nearness = remember(read?.point?.atMs) { ParkedNear() }\n    val card = nearness.next { wasNear ->\n" in home)
-        assertTrue("if (watched) ParkedSight(watch.fix, watch.nowMs, watch.says, wasNear) else ParkedSight())" in home)
+        assertTrue("if (watched) ParkedSight(watch.fix, watch.nowMs, watch.says, wasNear, watch.seeking) else ParkedSight()\n" in home)
     }
 
     @Test

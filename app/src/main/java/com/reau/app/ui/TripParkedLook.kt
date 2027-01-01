@@ -27,6 +27,9 @@ internal enum class ParkedSays {
     /** The point that is kept, with how far it is when that is known. */
     POINT,
 
+    /** The same point, while the phone is asked where it is and has not said it well enough yet ([ParkedWatch.seeking]). */
+    FINDING,
+
     /** The dash or the Pod is connected, and the GPS says nothing that the recorder can use. */
     SEARCHING,
 }
@@ -39,6 +42,9 @@ internal class ParkedCard(
     val says: ParkedSays, val point: TripParked? = null, val meters: Int? = null, val bearing: Float? = null, val compass: CompassSays? = CompassSays.GOOD,
     val near: Boolean = false,
 ) {
+    /** A light goes round the dial: the place of the phone is being looked for, by the rider's tap or by itself. */
+    val seeking: Boolean get() = says == ParkedSays.LOOKING || says == ParkedSays.FINDING
+
     /** The compass is off where there would be an arrow: the rider is told how to set it. */
     val poor: Boolean get() = bearing != null && compass != null && compass != CompassSays.GOOD
 }
@@ -50,7 +56,9 @@ internal class ParkedRead(val point: TripParked?)
  * What the phone says while the card is on show: the last reading of the GPS, the time of now on the clock of the readings, and how far the [compass] is to be trusted, null on a phone that gives none; and whether
  * the card said the last time that the bike is close by ([wasNear]).
  */
-internal class ParkedSight(val fix: TripFix? = null, val nowMs: Long = 0, val compass: CompassSays? = CompassSays.GOOD, val wasNear: Boolean = false)
+internal class ParkedSight(
+    val fix: TripFix? = null, val nowMs: Long = 0, val compass: CompassSays? = CompassSays.GOOD, val wasNear: Boolean = false, val seeking: Boolean = false,
+)
 
 /** Keeps whether the bike was close by from one reading to the next: a card that says nothing of how far it is changes nothing. */
 internal class ParkedNear {
@@ -61,13 +69,14 @@ internal class ParkedNear {
 }
 
 /**
- * The drawing of the card: the bike itself close by; far, the compass that turns, or its "?" when it is not to be trusted at all; and the compass standing still with no way to point at (no good reading, a phone
+ * The drawing of the card: the dial that a light goes round while the place of the phone is looked for; the bike itself close by; far, the compass that turns, or its "?" when it is not to be trusted at all; and the compass standing still with no way to point at (no good reading, a phone
  * with no compass, no point, connected).
  */
-internal enum class ParkedFace { STILL, NEAR, TURNING, UNSURE }
+internal enum class ParkedFace { STILL, SEEKING, NEAR, TURNING, UNSURE }
 
 internal fun parkedFace(card: ParkedCard): ParkedFace = when {
     card.near -> ParkedFace.NEAR
+    card.seeking -> ParkedFace.SEEKING
     card.bearing == null || card.compass == null -> ParkedFace.STILL
     card.compass == CompassSays.WRONG -> ParkedFace.UNSURE
     else -> ParkedFace.TURNING
@@ -140,7 +149,8 @@ internal object TripParkedLook {
 
     /** The card of a [point] with how far and which way it is, when the phone says enough for that. */
     private fun seen(point: TripParked, linked: Boolean, sight: ParkedSight): ParkedCard {
-        val fix = sight.fix?.takeIf { !linked && TripRules.isGood(it, sight.nowMs) } ?: return ParkedCard(ParkedSays.POINT, point)
+        val fix = sight.fix?.takeIf { !linked && TripRules.isGood(it, sight.nowMs) }
+            ?: return ParkedCard(if (sight.seeking && !linked) ParkedSays.FINDING else ParkedSays.POINT, point)
         val meters = point.metersFrom(fix)
         val limit = maxOf(NEAR_M, fix.errorM ?: NEAR_M)
         val far = meters > if (sight.wasNear) limit + NEAR_SLACK_M else limit

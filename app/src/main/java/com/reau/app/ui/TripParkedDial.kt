@@ -1,11 +1,19 @@
 package com.reau.app.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -13,6 +21,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -31,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.reau.app.R
 import com.reau.app.ui.components.MsIcon
+import com.reau.app.ui.components.rememberAnimationsOn
 import com.reau.app.ui.theme.LocalREauDark
 
 /** The colours of the compass in one theme. */
@@ -38,10 +48,12 @@ private class DialInk(val face: Color, val ring: Color, val tick: Color, val nee
 
 /**
  * A compass of [size]: with an [arrow], in degrees clockwise from the top, it points at the bike; with none it is the dial alone. [arrow] is read where the needle is drawn, and the rest hears only of the quarter it
- * points into, so that a turning phone draws the needle again and nothing else. The needle is Ouro, with a dark edge in the light theme: gold is never drawn on Marfim by itself.
+ * points into, so that a turning phone draws the needle again and nothing else. With [grows] the needle comes out of the middle. It is Ouro, with a dark edge in the light theme: gold is never drawn on Marfim by itself.
  */
 @Composable
-internal fun ParkedDial(arrow: () -> Float?, size: Dp) {
+internal fun ParkedDial(arrow: () -> Float?, size: Dp, grows: Boolean = false) {
+    val grown = remember { Animatable(if (grows) 0f else 1f) }
+    LaunchedEffect(Unit) { grown.animateTo(1f, tween(GROW_MS)) }
     val ink = dialInk()
     val now by rememberUpdatedState(arrow)
     val side by remember { derivedStateOf { now()?.let(TripParkedLook::side) } }
@@ -56,7 +68,7 @@ internal fun ParkedDial(arrow: () -> Float?, size: Dp) {
     )
     Canvas(Modifier.size(size).testTag(if (side == null) "parked_dial" else "parked_arrow").semantics { contentDescription = said }) {
         // The drawing is made on a square of GRID, as the prototype was.
-        scale(this.size.width / GRID, Offset.Zero) { dial(ink, now()) }
+        scale(this.size.width / GRID, Offset.Zero) { dial(ink, now(), grown.value) }
     }
 }
 
@@ -69,6 +81,32 @@ internal fun ParkedStillDial(size: Dp) {
     val ink = dialInk(pointing = false)
     Canvas(Modifier.size(size).testTag("parked_dial")) {
         scale(this.size.width / GRID, Offset.Zero) { dial(ink, STILL_ARROW) }
+    }
+}
+
+/**
+ * The dial of [size] with no needle while the place of the phone is looked for: a light goes round it, with a tail that fades, as on a radar (the owner's choice of 31/12/2026). With Android's animations off it
+ * stands still. The angle is read where it is drawn, so that going round draws and recomposes nothing. It is a drawing alone: it has no words.
+ */
+@Composable
+internal fun ParkedSeekingDial(size: Dp) {
+    val ink = dialInk()
+    val light = MaterialTheme.colorScheme.primary
+    val turn = if (rememberAnimationsOn()) {
+        rememberInfiniteTransition(label = "parked")
+            .animateFloat(0f, FULL_TURN, infiniteRepeatable(tween(SWEEP_MS, easing = LinearEasing), RepeatMode.Restart), label = "parked")
+    } else {
+        null
+    }
+    Canvas(Modifier.size(size).testTag("parked_seeking")) {
+        scale(this.size.width / GRID, Offset.Zero) {
+            dial(ink, null) {
+                val centre = Offset(GRID / 2, GRID / 2)
+                // The sweep begins at three o'clock: the head of the light is at the end of it, and is turned to where the angle says.
+                val tail = Brush.sweepGradient(1f - TAIL_TURN to light.copy(alpha = 0f), 1f to light.copy(alpha = HEAD), center = centre)
+                rotate(turn?.value ?: STILL_ARROW, centre) { drawCircle(tail, RADIUS - RING / 2, centre) }
+            }
+        }
     }
 }
 
@@ -124,9 +162,10 @@ private fun dialInk(pointing: Boolean = true): DialInk {
     return DialInk(face = face, ring = colors.secondary, tick = colors.secondary.copy(alpha = TICKS), needle = needle, edge = edge)
 }
 
-private fun DrawScope.dial(ink: DialInk, arrow: Float?) {
+private fun DrawScope.dial(ink: DialInk, arrow: Float?, grown: Float = 1f, under: DrawScope.() -> Unit = {}) {
     val centre = Offset(GRID / 2, GRID / 2)
     drawCircle(ink.face, RADIUS, centre)
+    under()
     drawCircle(ink.ring, RADIUS, centre, style = Stroke(RING))
     for (hour in 0 until TICK_COUNT) {
         val major = hour % QUARTER_TICKS == 0
@@ -143,10 +182,20 @@ private fun DrawScope.dial(ink: DialInk, arrow: Float?) {
         close()
     }
     rotate(arrow, centre) {
-        drawPath(needle, ink.needle)
-        drawPath(needle, ink.edge, style = Stroke(RING, join = StrokeJoin.Round))
+        scale(grown, centre) {
+            drawPath(needle, ink.needle)
+            drawPath(needle, ink.edge, style = Stroke(RING, join = StrokeJoin.Round))
+        }
     }
 }
+
+/** How long the light takes to go round, and the needle to come out. */
+private const val SWEEP_MS = 1_800
+private const val GROW_MS = 500
+
+/** The tail of the light, as a share of the turn, and how strong its head is. */
+private const val TAIL_TURN = 0.25f
+private const val HEAD = 0.75f
 
 /** Where the needle of the still compass stands, in degrees clockwise from the top. */
 private const val STILL_ARROW = 35f

@@ -15,6 +15,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -66,9 +71,14 @@ internal fun ParkedCardView(
 
 @Composable
 private fun ParkedCompass(card: ParkedCard, heading: () -> Float?) {
-    when (parkedFace(card)) {
+    val face = parkedFace(card)
+    // The needle found after a search grows from the middle; one there from the first moment is simply there.
+    var sought by remember { mutableStateOf(false) }
+    if (face == ParkedFace.SEEKING) SideEffect { sought = true }
+    when (face) {
+        ParkedFace.SEEKING -> ParkedSeekingDial(DIAL)
         ParkedFace.NEAR -> ParkedNearMark(DIAL)
-        ParkedFace.TURNING -> ParkedDial({ parkedArrow(card.bearing, heading()) }, DIAL)
+        ParkedFace.TURNING -> ParkedDial({ parkedArrow(card.bearing, heading()) }, DIAL, grows = sought)
         ParkedFace.UNSURE -> ParkedUnsureDial(DIAL)
         ParkedFace.STILL -> ParkedStillDial(DIAL)
     }
@@ -83,7 +93,7 @@ private fun ParkedWords(card: ParkedCard, numbers: TripNumbers, today: Long, mod
         ParkedSays.LOOKING, ParkedSays.SEARCHING -> stringResource(R.string.parked_looking)
         ParkedSays.AUTO -> stringResource(R.string.parked_auto)
         ParkedSays.NOTHING -> stringResource(R.string.parked_none)
-        ParkedSays.POINT -> listOfNotNull(
+        ParkedSays.POINT, ParkedSays.FINDING -> listOfNotNull(
             if (card.near) nearby else card.meters?.let { TripParkedLook.distance(numbers, it) },
             card.point?.let { tripDayAndHour(it.atMs, it.offsetMin, today) },
         ).joinToString(" · ")

@@ -24,7 +24,8 @@ class TripParkedLookTest {
     private val off = TripStatus()
     private val recording = TripStatus(TripMoment.STANDING)
 
-    private fun sight(fix: TripFix? = here, nowMs: Long = 101_000, compass: CompassSays? = CompassSays.GOOD) = ParkedSight(fix, nowMs, compass)
+    private fun sight(fix: TripFix? = here, nowMs: Long = 101_000, compass: CompassSays? = CompassSays.GOOD, seeking: Boolean = false) =
+        ParkedSight(fix, nowMs, compass, seeking = seeking)
 
     private fun card(
         read: ParkedRead? = ParkedRead(bike), looking: Boolean = false, linked: Boolean = false, status: TripStatus = off, sight: ParkedSight = sight(),
@@ -201,10 +202,20 @@ class TripParkedLookTest {
     fun `with no way to point at the compass stands still, and points at nothing`() {
         val still = listOf(
             card(sight = sight(fix = null)), card(sight = sight(nowMs = 111_000)), card(sight = sight(compass = null)), card(read = ParkedRead(null)),
-            card(read = null), card(looking = true), card(linked = true), card(linked = true, status = TripStatus(TripMoment.STANDING)),
+            card(read = null), card(linked = true), card(linked = true, sight = sight(fix = null, seeking = true)), card(linked = true, status = TripStatus(TripMoment.STANDING)),
             card(linked = true, status = TripStatus(TripMoment.SEARCHING)),
         )
         for (card in still) assertEquals("${card.says} ${card.compass}", ParkedFace.STILL, parkedFace(card))
+    }
+
+    @Test
+    fun `while the place of the phone is looked for the light goes round, by itself or by the rider's tap, and gives way to what is found`() {
+        assertEquals(ParkedFace.SEEKING, parkedFace(card(sight = sight(fix = null, seeking = true))))
+        assertEquals("the last reading is old", ParkedFace.SEEKING, parkedFace(card(sight = sight(nowMs = 111_000, seeking = true))))
+        assertEquals(ParkedFace.SEEKING, parkedFace(card(looking = true)))
+        assertEquals("the first tap, with no point yet", ParkedFace.SEEKING, parkedFace(card(read = ParkedRead(null), looking = true)))
+        assertEquals("found", ParkedFace.TURNING, parkedFace(card(sight = sight(seeking = true))))
+        assertEquals("nothing to point at", ParkedFace.STILL, parkedFace(card(read = ParkedRead(null), sight = sight(fix = null, seeking = true))))
     }
 
     @Test

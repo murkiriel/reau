@@ -89,6 +89,11 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
         private set
     var nowMs by mutableLongStateOf(0L)
         private set
+
+    /** The place of the phone is being looked for: from the start, or from a good reading grown old, until a good one comes, and for [SEEK_MS] at most, so that nothing moves on the screen for ever under a roof. */
+    var seeking by mutableStateOf(false)
+        private set
+    private var soughtMs: Long? = null
     private var compass by mutableStateOf(CompassSays.GOOD)
 
     private var given by mutableStateOf(false)
@@ -107,10 +112,19 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
         val sensor = phone.compass(::turned)
         given = sensor != null
         stops = listOfNotNull(gps, sensor)
+        tick()
     }
 
     fun tick() {
         nowMs = phone.nowMs()
+        seek()
+    }
+
+    private fun seek() {
+        val good = fix?.let { TripRules.isGood(it, nowMs) } == true
+        val since = if (good) null else soughtMs ?: nowMs
+        soughtMs = since
+        seeking = since != null && nowMs - since < SEEK_MS
     }
 
     fun stop() {
@@ -118,6 +132,8 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
         stops = emptyList()
         given = false
         fix = null
+        seeking = false
+        soughtMs = null
         magnetic = null
         compass = CompassSays.GOOD
         trust = CompassTrust()
@@ -132,11 +148,17 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
         if (!TripRules.isGood(reading, nowMs) && fix?.let { TripRules.isGood(it, nowMs) } == true) return
         fix = reading
         declination = phone.declination(reading)
+        seek()
     }
 
     private fun turned(reading: CompassReading) {
         compass = trust.judge(reading, phone.nowMs())
         magnetic = reading.heading?.let { TripParkedLook.eased(magnetic, it) }
+    }
+
+    private companion object {
+        /** As long as the wait for the place after the rider's tap. */
+        const val SEEK_MS = 30_000L
     }
 }
 
