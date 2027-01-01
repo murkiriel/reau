@@ -89,7 +89,7 @@ class TripParkedWatchTest {
     }
 
     @Test
-    fun `the place is looked for from the start until a good reading, and again when that one is old`() {
+    fun `the place is looked for from the start until a good reading, and not again when that one is old`() {
         assertFalse(watch.seeking)
         watch.start()
         assertTrue(watch.seeking)
@@ -97,7 +97,8 @@ class TripParkedWatchTest {
         assertTrue("not a good one", watch.seeking)
         phone.heard!!(fix)
         assertFalse(watch.seeking)
-        phone.now = 60_000
+        // Old already, and still within the half minute of the search.
+        phone.now += 20_000
         watch.tick()
         assertFalse("a good one grown old does not begin it again: once for each start", watch.seeking)
         watch.start()
