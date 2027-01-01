@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** The pairings of the motorcycles in the running app ([BikeTurns]), for the debug build's switch "Parear mais de uma moto" ([com.reau.app.settings.REauSettings.severalBikesInUse]). */
+/** The pairings of the motorcycles in the running app ([BikeTurns]): each motorcycle keeps its own in a debug build, never in a release. */
 internal object BikeLinks {
     private val turns = Once<BikeTurns>()
     private val swaps = MutableStateFlow(0)
@@ -35,9 +35,8 @@ internal object BikeLinks {
 
     private fun open(app: Context) = BikeTurns(
         BikeTurns.Phone(
-            // A build without the switch does not even read the settings for it.
-            on = { BuildConfig.DEBUG && runCatching { SettingsStore.open(app).load().severalBikesInUse() }.getOrDefault(false) },
-            // Nor does it look for the file of the pairings, which it never has.
+            on = { BuildConfig.DEBUG },
+            // A release does not even look for the file of the pairings, which it never has.
             made = { if (BuildConfig.DEBUG) BikeLinkStore.made(app) else null },
             projection = { ProjectionService.projection.value },
             comesBack = { comesBack(app) },

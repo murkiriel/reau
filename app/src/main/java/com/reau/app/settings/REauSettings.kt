@@ -160,11 +160,6 @@ data class REauSettings(
      */
     val keyInsist: Boolean = true,
     /**
-     * "Parear mais de uma moto": each motorcycle keeps its own pairing, also two with the same kind of panel, and the one the rider chooses is the one REau connects to ([com.reau.app.bikes.BikeLinks]). Off by
-     * default, and the Dev build's alone (01/01/2027, until the owner approves it): a release has no row and never does it, whatever is stored ([severalBikesInUse]).
-     */
-    val severalBikes: Boolean = false,
-    /**
      * "Apresentar-se como Desktop Head Unit do Google" (the owner's decision of 18/12/2026): what REau tells Android Auto it is. Off (the default of a release), REau announces itself as REau, as the 0.4.1 release did; on (the default of the
      * Dev build), as the head unit emulator that Google ships, "Google" "Desktop Head Unit" ([AaConfig.googleHeadUnit]), under a vehicle id of its own. In the group "Avançado" ([Advanced]), in every build, the rider's choice whatever
      * the build. Android Auto is told once, when a session begins, so a change counts from the next time the rider turns on (no "now" chip). Stored under its own new key; the two keys of the
@@ -408,9 +403,6 @@ data class REauSettings(
     /** Whether the key goes again to a silent dash: the rider's choice ([keyInsist]) in a debug build, where the row is; always in a release. */
     fun keyInsistInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = !debugBuild || keyInsist
 
-    /** Whether each motorcycle keeps its own pairing: the rider's choice ([severalBikes]) in a debug build, where the row is; never in a release. */
-    fun severalBikesInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && severalBikes
-
     /** Whether the trips are recorded: wanted, and the rider was asked. */
     val recordsTrips: Boolean get() = tripHistory && tripHistoryAnswered
 
@@ -584,7 +576,6 @@ data class REauSettings(
             // The switch of the insisting on a silent dash is a debug build's: a release always insists, whatever a file stored.
             keyInsist = keyInsistInUse(debugBuild),
             // One pairing for each motorcycle is a debug build's too: a release reads, logs and stores it off.
-            severalBikes = severalBikesInUse(debugBuild),
             // The Google head unit identity follows the rider's choice in every build.
             // The panel's type follows the rider's choice in every build (PanelChoice).
             tripperPod = tripperPodInUse(debugBuild),

@@ -6,7 +6,7 @@ import com.reau.app.service.Projection
 import com.reau.app.settings.PanelType
 
 /**
- * The pairings of the motorcycles, one step at a time whoever asks ([step]): the book's thread, the service's worker at each Ligar ([ligar]), the screen's search for the dash. With the switch "Parear mais de uma moto" off
+ * The pairings of the motorcycles, one step at a time whoever asks ([step]): the book's thread, the service's worker at each Ligar ([ligar]), the screen's search for the dash. With each motorcycle's pairing off (a release)
  * no step is taken and nothing is opened, unless one was left to be undone.
  */
 internal class BikeTurns(private val phone: Phone, val asked: LigarAsked = LigarAsked()) {
@@ -49,7 +49,10 @@ internal class BikeTurns(private val phone: Phone, val asked: LigarAsked = Ligar
 
     /** The app began: what waited is done, but for what [holds]. */
     fun begin() {
-        step { on -> begin(on, holds(on)) }
+        step { on ->
+            if (on && !kept.takenOn && !phone.comesBack()) takeOn()
+            begin(on, holds(on))
+        }
     }
 
     /** A choice waits for a projection that the system cut and may bring back: that one goes on with the motorcycle that it was with. */

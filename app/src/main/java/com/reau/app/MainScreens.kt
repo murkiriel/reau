@@ -49,6 +49,8 @@ internal data class Live(
     /** Whether REau may read the Wi-Fi list now, and whether the phone's Wi-Fi radio is off: the Wi-Fi screen's. */
     val scanAllowed: () -> Boolean,
     val wifiRadioOff: () -> Boolean,
+    /** Ligar, or Desligar with the projection on: what the main screen's button does. */
+    val toggle: () -> Unit,
     val permissionRows: () -> List<com.reau.app.settings.AppPermissions.Row>,
     val activity: MainActivity,
 )
@@ -177,6 +179,7 @@ private fun BikeData(nav: Nav, live: Live) {
         pod = com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),
         onShareLogs = { com.reau.app.util.DiagnosticsExport.shareFrom(live.activity, withRecordings = false) },
         leaveList = { nav.page = SettingsPage.NONE }.takeIf { nav.page == SettingsPage.BIKES },
+        host = com.reau.app.ui.BikeAddHost(live.pairing.ssid, live.projection, live.state().podPinTriesLeft, live.toggle) { nav.page = SettingsPage.NONE },
     ) { motos ->
         com.reau.app.ui.WifiScreen(
             settings, live.pairing, live.actions, live.scanAllowed(),

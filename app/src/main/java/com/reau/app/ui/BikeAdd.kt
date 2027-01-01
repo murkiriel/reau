@@ -15,21 +15,18 @@ import com.reau.app.bikes.BikeLinks
 import com.reau.app.bikes.BikeWatch
 import com.reau.app.bikes.BikesShown
 import com.reau.app.settings.PanelType
-import com.reau.app.ui.components.ActionsRow
 import com.reau.app.ui.components.NavRow
-import com.reau.app.ui.components.RowAction
 import com.reau.app.ui.components.SettingsGroup
 
-/** "Adicionar outra moto" or, with one being added ([going]), "Parar de adicionar": only with the switch "Parear mais de uma moto". [enabled] is false with the projection on, when none can begin to be added. */
-internal class BikeAdd(val going: Boolean, val enabled: Boolean, val onClick: () -> Unit)
+/** "Adicionar outra moto": only where each motorcycle keeps its own pairing (a debug build). [enabled] is false with the projection on, when none can begin to be added. */
+internal class BikeAdd(val enabled: Boolean, val onClick: () -> Unit)
 
-/** [BikeAdd] of the motorcycles [bikes], with the question of the panel over the page; null without the switch. [onAdd] has the panel answered, and [onStop] gives up the one being added. */
+/** [BikeAdd] of the motorcycles [bikes], with the question of the panel over the page; null in a release. [onAdd] has the panel answered. */
 @Composable
-internal fun bikeAdd(bikes: BikesShown?, stopped: Boolean, onAdd: (PanelType) -> Unit, onStop: () -> Unit): BikeAdd? {
+internal fun bikeAdd(bikes: BikesShown?, stopped: Boolean, onAdd: (PanelType) -> Unit): BikeAdd? {
     var asking by rememberSaveable { mutableStateOf(false) }
     if (bikes?.linked != true) return null
-    val going = bikes.adding != null
-    if (asking && stopped && !going) {
+    if (asking && stopped && bikes.adding == null) {
         DialogTheme {
             PanelChoiceDialog({
                 asking = false
@@ -37,30 +34,25 @@ internal fun bikeAdd(bikes: BikesShown?, stopped: Boolean, onAdd: (PanelType) ->
             }, other = true) { asking = false }
         }
     }
-    return BikeAdd(going, enabled = stopped || going) { if (going) onStop() else asking = true }
+    return BikeAdd(enabled = stopped) { asking = true }
 }
 
-/** The line of "Minhas motos" that adds one, or that gives up the one being added. */
+/** The line of "Minhas motos" that adds one. */
 @Composable
 internal fun BikeAddRow(add: BikeAdd) {
     SettingsGroup(
         null, null,
         listOf({
-            if (add.going) {
-                val stop = RowAction(stringResource(R.string.moto_add_stop), "moto_add_stop", R.drawable.ic_ms_cancel, onClick = add.onClick)
-                ActionsRow(stringResource(R.string.moto_adding_short), listOf(stop), sub = stringResource(R.string.moto_add_stop_sub), tag = "moto_adding")
-            } else {
-                val sub = stringResource(if (add.enabled) R.string.moto_add_sub else R.string.moto_add_running)
-                NavRow(stringResource(R.string.moto_add), add.onClick, "moto_add", sub, R.drawable.ic_ms_add, enabled = add.enabled)
-            }
+            val sub = stringResource(if (add.enabled) R.string.moto_add_sub else R.string.moto_add_running)
+            NavRow(stringResource(R.string.moto_add), add.onClick, "moto_add", sub, R.drawable.ic_ms_add, enabled = add.enabled)
         }),
     )
 }
 
-/** "Conectar uma moto com Tripper Pod" (or Dash), of the panel [type]: the first of it, without the switch "Parear mais de uma moto". [enabled] is false with the projection on, as the choice of the settings is. */
+/** "Conectar uma moto com Tripper Pod" (or Dash), of the panel [type]: the first of it, in a release. [enabled] is false with the projection on, as the choice of the settings is. */
 internal class BikeConnect(val type: PanelType, val enabled: Boolean, val onClick: () -> Unit)
 
-/** [BikeConnect] of [bikes]: when there are motorcycles of one panel alone and no switch (with it, [BikeAdd] adds either); null otherwise. [onConnect] makes the choice of the panel. */
+/** [BikeConnect] of [bikes]: when there are motorcycles of one panel alone, in a release (a debug build has [BikeAdd], which adds either); null otherwise. [onConnect] makes the choice of the panel. */
 internal fun bikeConnect(bikes: BikesShown?, stopped: Boolean, onConnect: (PanelType) -> Unit): BikeConnect? {
     if (bikes == null || bikes.linked) return null
     val none = PanelType.entries.singleOrNull { type -> bikes.all.none { it.type == type } } ?: return null

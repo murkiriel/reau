@@ -91,7 +91,6 @@ internal object BikeWatch {
 
     /** The settings changed: a panel chosen says which motorcycle the app is about ([BikeSteps.panelChosen]), unless it is the one of a motorcycle being added. */
     fun panelChosen(context: Context, before: REauSettings, after: REauSettings) {
-        if (after.severalBikes != before.severalBikes) bikeLinksSwitched(context)
         if (after.tripperPod == before.tripperPod) return
         PanelWait.keep(context.applicationContext, null, null)
         val type = PanelChoice.typeOf(after)

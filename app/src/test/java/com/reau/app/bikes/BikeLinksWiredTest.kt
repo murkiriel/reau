@@ -83,7 +83,7 @@ class BikeLinksWiredTest {
         assertTrue("the first look is the app's start, and no stop", "projection.map { it.phase == Phase.STOPPED && !it.stopping }.distinctUntilChanged().drop(1).collect" in steps)
         assertTrue("if (idle) { Handler(Looper.getMainLooper()).post { settleBikes(app) }" in steps.replace(Regex("\\s+"), " "))
         assertTrue("a choice that waits is on the screens as soon as something is on again", "} else if (BikeLinks.of(app).open) BikeWatch.refresh(app)" in steps)
-        assertTrue("with the switch off a stop does nothing", "due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }" in steps)
+        assertTrue("in a release a stop does nothing", "due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }" in steps)
         assertTrue("if (!due()) return@launch" in watch)
         assertTrue("one left open ends by itself", "postDelayed({ settleBikes(app) }, BikeAddition.MOST_MS)" in steps)
     }
@@ -105,19 +105,15 @@ class BikeLinksWiredTest {
     }
 
     @Test
-    fun `the switch and the panel of the settings reach the pairings`() {
-        assertTrue(
-            "a build without the switch does not read it",
-            "on = { BuildConfig.DEBUG && runCatching { SettingsStore.open(app).load().severalBikesInUse() }.getOrDefault(false) }," in code("bikes/BikeLinks.kt"),
-        )
+    fun `a debug build keeps a pairing for each motorcycle, and the panel of the settings reaches the pairings`() {
+        assertTrue("always in a debug build, never in a release", "on = { BuildConfig.DEBUG }," in code("bikes/BikeLinks.kt"))
         assertTrue("nor does it look for what is kept", "made = { if (BuildConfig.DEBUG) BikeLinkStore.made(app) else null }," in code("bikes/BikeLinks.kt"))
         val chosen = code("bikes/BikeWatch.kt").between("fun panelChosen(", "fun refresh(")
         inOrder(
-            chosen, "if (after.severalBikes != before.severalBikes) bikeLinksSwitched(context)", "if (after.tripperPod == before.tripperPod) return",
+            chosen, "if (after.tripperPod == before.tripperPod) return",
             "step { on -> on && adds(type) } != true) it.panelChosen(type)",
         )
         val steps = code("bikes/BikeLinkSteps.kt")
-        assertTrue("bikeLinksSwitched(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).switched() }" in steps)
         assertTrue("BikeWatch.change(app) { BikeLinks.of(app).add(type) }" in steps)
         assertTrue("stopAddingBike(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).stopAdding() }" in steps)
     }

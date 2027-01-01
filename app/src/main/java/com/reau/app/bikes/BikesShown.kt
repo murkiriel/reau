@@ -23,10 +23,14 @@ internal data class BikeShown(
 /** The motorcycles for the screens, by their numbers: [current] is the one in use in the whole app, [live] the one connected now, [paired] the one that each type of panel is paired with. */
 internal data class BikesShown(
     val all: List<BikeShown> = emptyList(), val current: Int? = null, val live: Int? = null, val paired: Map<PanelType, Int> = emptyMap(),
-    /** Each motorcycle has its own pairing, and the connection goes to the current one (the switch "Parear mais de uma moto"). What follows is false and null without it. */
+    /** Each motorcycle has its own pairing, and the connection goes to the current one (a debug build). What follows is false and null without it. */
     val linked: Boolean = false,
     /** The panel of the motorcycle being added. */
     val adding: PanelType? = null,
+    /** When it began to be added, by the phone's clock; 0 with none. */
+    val addingSinceMs: Long = 0,
+    /** The time of an addition ran out, and the rider has not been told. */
+    val addingOver: Boolean = false,
     /** The connection goes to the current one only when the projection stops. */
     val pending: Boolean = false,
     /** The one that the book has as current, also while the panel is of the other kind and [current] is not it: the one there was before a motorcycle began to be added. */
@@ -50,7 +54,7 @@ internal data class BikesShown(
     val several: Boolean get() = all.size >= 2 || apart && all.size == 1
 }
 
-/** What the switch "Parear mais de uma moto" adds: whether it is [on], the panel of the motorcycle being [added], and the one [chosen] that the connection does not go to yet, unless it is the one that it is with. */
+/** What each motorcycle's pairing adds: whether it is [on], the panel of the motorcycle being [added], and the one [chosen] that the connection does not go to yet, unless it is the one that it is with. */
 internal fun BikesShown.linkedBy(on: Boolean, added: PanelType?, chosen: Int?): BikesShown =
     copy(linked = on, adding = added, pending = on && chosen != null && chosen !in paired.values)
 

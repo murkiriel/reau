@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -67,39 +70,36 @@ class BikesScreenTest {
     }
 
     @Test
-    fun withOneMotorcycleTheCardAddsAnotherOrGivesItUpAndOnlyWhenItCan() {
+    fun withOneMotorcycleTheCardAddsAnotherOnlyWhenItCan() {
         var add by mutableStateOf<BikeAdd?>(null)
         compose.setContent { AppTheme { BikeCard(one, several = false, null, {}, {}, add) } }
         compose.onNodeWithTag("moto_card_add").assertDoesNotExist()
-        add = BikeAdd(going = false, enabled = false) {}
+        add = BikeAdd(enabled = false) {}
         compose.onNodeWithTag("moto_card_add").assertDoesNotExist()
-        add = BikeAdd(going = false, enabled = true) { done += "add" }
+        add = BikeAdd(enabled = true) { done += "add" }
         compose.onNodeWithTag("moto_card_add").performClick()
-        add = BikeAdd(going = true, enabled = true) { done += "stop" }
-        compose.onNodeWithTag("moto_card_add").performClick()
-        assertEquals(listOf("add", "stop"), done)
+        assertEquals(listOf("add"), done)
     }
 
     @Test
-    fun theListAddsAMotorcycleWithTheProjectionOffAndGivesUpTheOneBeingAdded() {
+    fun theListAddsAMotorcycleWithTheProjectionOffAndThenSaysNothingOfHowANewOneShowsUp() {
         var add by mutableStateOf<BikeAdd?>(null)
         compose.setContent { BikesPage(BikesShown(listOf(one, two), current = 2), 0, BikesActions(add = add)) }
         compose.onNodeWithTag("moto_add").assertDoesNotExist()
-        add = BikeAdd(going = false, enabled = false) { done += "add" }
+        compose.onNodeWithTag("moto_new_hint").assertIsDisplayed()
+        add = BikeAdd(enabled = false) { done += "add" }
         compose.onNodeWithTag("moto_add").performScrollTo().assertIsNotEnabled()
-        add = BikeAdd(going = false, enabled = true) { done += "add" }
+        compose.onNodeWithTag("moto_new_hint").assertDoesNotExist()
+        add = BikeAdd(enabled = true) { done += "add" }
         compose.onNodeWithTag("moto_add").performClick()
-        add = BikeAdd(going = true, enabled = true) { done += "stop" }
-        compose.onNodeWithTag("moto_add").assertDoesNotExist()
-        compose.onNodeWithTag("moto_add_stop").performScrollTo().performClick()
-        assertEquals(listOf("add", "stop"), done)
+        assertEquals(listOf("add"), done)
     }
 
     @Test
-    fun whatIsAddedIsAskedItsPanelAndOnlyWithTheSwitch() {
+    fun whatIsAddedIsAskedItsPanelAndOnlyWhereEachHasItsPairing() {
         var bikes by mutableStateOf(BikesShown(listOf(one), current = 1))
         compose.setContent {
-            val add = bikeAdd(bikes, stopped = true, { done += "add $it" }) { done += "stop" }
+            val add = bikeAdd(bikes, stopped = true) { done += "add $it" }
             BikesPage(bikes, 0, BikesActions(add = add))
         }
         compose.onNodeWithTag("moto_add").assertDoesNotExist()
@@ -107,9 +107,28 @@ class BikesScreenTest {
         compose.onNodeWithTag("moto_add").performScrollTo().performClick()
         compose.onNodeWithTag("panel_choice_continue").performClick()
         compose.onNodeWithTag("panel_choice").assertDoesNotExist()
-        bikes = bikes.copy(adding = PanelType.DASH)
-        compose.onNodeWithTag("moto_add_stop").performScrollTo().performClick()
-        assertEquals(listOf("add DASH", "stop"), done)
+        assertEquals(listOf("add DASH"), done)
+    }
+
+    @Test
+    fun thePageOfTheOneBeingAddedHasItsStepsItsWayOutAndLigar() {
+        var ui by mutableStateOf(BikeAddUi(PanelType.DASH, 28, found = false, on = false))
+        compose.setContent { BikeAddScreen(ui, BikeAddActions({ done += "stop" }, { done += "toggle" }, { done += "back" })) }
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        fun step(number: Int, said: Int) = compose.onNodeWithTag("moto_step_$number").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, context.getString(said)),
+        )
+        step(1, com.reau.app.R.string.moto_step_now)
+        step(2, com.reau.app.R.string.moto_step_todo)
+        ui = ui.copy(found = true)
+        step(1, com.reau.app.R.string.moto_step_done)
+        step(2, com.reau.app.R.string.moto_step_now)
+        compose.onNodeWithTag("moto_add_stop").performClick()
+        compose.onNodeWithTag("toggle").assertIsDisplayed().performClick()
+        ui = ui.copy(on = true)
+        step(3, com.reau.app.R.string.moto_step_now)
+        compose.onNodeWithTag("toggle").assertIsDisplayed()
+        assertEquals(listOf("stop", "toggle"), done)
     }
 
     @Test

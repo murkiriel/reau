@@ -65,7 +65,7 @@ class ExperimentalMarkTest {
         assertFalse("a longer word that only contains it", ExperimentalMark.marks("Pod 실험실 화면 열기", "실험적인 기능"))
         assertFalse("the Korean word for test is not the mark", ExperimentalMark.marks("경고 테스트", "테스트"))
         val korean = File("src/main/res/values-ko/strings.xml").readText()
-        for (name in listOf("resume_after_kill_title", "quiet_reaction_title", "key_insist_title", "several_bikes_title")) {
+        for (name in listOf("resume_after_kill_title", "quiet_reaction_title", "key_insist_title")) {
             val title = Regex("""<string name="$name">(.*?)</string>""").find(korean)!!.groupValues[1]
             assertTrue("$name: $title", title.endsWith("(실험)") && ExperimentalMark.marks(title))
         }
@@ -101,7 +101,6 @@ class ExperimentalMarkTest {
         val experimental = setOf(
             "resume_after_kill_title", "quiet_reaction_title", "key_insist_title",
             // 01/01/2027: one pairing for each motorcycle, off as it comes, until the owner approves it.
-            "several_bikes_title",
             // 25/12/2026 (the owner): the trials of the dash join them, one row each, all off as they come. 29/12/2026: "Mostrar cada imagem antes" became the standard and left.
             "trial_video_numbers_title", "trial_closing_picture_title", "trial_direct_commands_title",
             "trial_second_keyframe_title", "trial_signal_steps_title", "trial_route_place_title", "trial_aa_high_res_title", "trial_test_dash_title",
@@ -119,7 +118,7 @@ class ExperimentalMarkTest {
     @Test
     fun `the Hindi titles of the experimental rows say prayogik, so they are red as the others`() {
         val hindi = File("src/main/res/values-hi/strings.xml").readText()
-        for (name in listOf("resume_after_kill_title", "quiet_reaction_title", "key_insist_title", "several_bikes_title")) {
+        for (name in listOf("resume_after_kill_title", "quiet_reaction_title", "key_insist_title")) {
             val title = Regex("""<string name="$name">(.*?)</string>""").find(hindi)!!.groupValues[1]
             assertTrue("$name: $title", title.endsWith("(प्रायोगिक)"))
             assertTrue(name, ExperimentalMark.marks(title))
@@ -141,7 +140,7 @@ class ExperimentalMarkTest {
         )
         for ((folder, phrase) in said) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
-            for (name in listOf("resume_after_kill", "quiet_reaction", "key_insist", "several_bikes")) {
+            for (name in listOf("resume_after_kill", "quiet_reaction", "key_insist")) {
                 val long = Regex("""<string name="$name">(.*?)</string>""").find(xml)!!.groupValues[1]
                 assertTrue("$folder/$name: $long", Regex(phrase).containsMatchIn(long))
             }

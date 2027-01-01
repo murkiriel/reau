@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.map
 
 // When the pairings of the motorcycles ([BikeTurns]) have their steps, in the running app: all of them on the book's thread ([BikeWatch]), but the one of a Ligar.
 
-/** The searches pass over the motorcycles already paired while one is being added. In a build without the switch they are left as they are. */
+/** The searches pass over the motorcycles already paired while one is being added. In a release they are left as they are. */
 internal fun passOverPaired(app: Context) {
     if (!BuildConfig.DEBUG) return
     DashPassOver.names = { BikeLinks.of(it).passedOver(PanelType.DASH) }
@@ -38,10 +38,7 @@ internal suspend fun followStops(app: Context) =
 internal fun projectionOff(app: Context): Boolean =
     BikeLinks.of(app).let { !it.asked.on && !it.starting } && ProjectionService.projection.value.let { it.phase == Phase.STOPPED && !it.stopping }
 
-private fun settleBikes(app: Context) = BikeWatch.change(app, due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }
-
-/** The switch was turned on, or off. */
-internal fun bikeLinksSwitched(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).switched() }
+internal fun settleBikes(app: Context) = BikeWatch.change(app, due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }
 
 /** The rider adds a motorcycle with the panel [type]: with the projection off, the next one found is it. Left open, it ends by itself. */
 internal fun addBike(context: Context, type: PanelType) {
@@ -53,5 +50,11 @@ internal fun addBike(context: Context, type: PanelType) {
 /** The rider adds none any more: what was in use before comes back. */
 internal fun stopAddingBike(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).stopAdding() }
 
-/** What the switch adds to what the screens show. */
+/** The rider was told that the time of an addition ran out. */
+internal fun heardBikeAddOver(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).heardAddOver() }
+
+/** The time of the addition ran out with its page open: what was in use before comes back, with nothing on. */
+internal fun endLateBikeAdd(context: Context) = settleBikes(context.applicationContext)
+
+/** What each motorcycle's pairing adds to what the screens show. */
 internal fun BikesShown.withLinks(app: Context): BikesShown = BikeLinks.of(app).shown(this)

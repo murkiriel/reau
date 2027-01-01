@@ -75,7 +75,7 @@ class BikeScreensWiredTest {
 
     @Test
     fun `the screens of the motorcycles never touch the connection, say nothing to a log, and read no file while composing`() {
-        val screens = listOf("ui/BikeDataScreen.kt", "ui/BikesPage.kt", "ui/BikesLoosePage.kt", "ui/BikeCard.kt", "ui/BikeRename.kt", "ui/BikeWords.kt", "ui/BikeAdd.kt", "ui/BikeDelete.kt", "bikes/BikesShown.kt")
+        val screens = listOf("ui/BikeDataScreen.kt", "ui/BikesPage.kt", "ui/BikesLoosePage.kt", "ui/BikeCard.kt", "ui/BikeRename.kt", "ui/BikeWords.kt", "ui/BikeAdd.kt", "ui/BikeAddScreen.kt", "ui/BikeDelete.kt", "bikes/BikesShown.kt")
         for (name in screens) {
             val text = source(name)
             for (never in listOf("Log.", "RideDiagnostics", "ProjectionService", "DashPairing", "PodStore", "WifiManager", "Bluetooth")) {
@@ -127,7 +127,7 @@ class BikeScreensWiredTest {
         val screen = source("ui/BikeDataScreen.kt")
         val note = screen.substringAfter("private fun bikeNote(").substringBefore("\n}\n")
         val order = listOf(
-            "bikes == null -> null", "bikes.adding != null -> stringResource(R.string.moto_adding)", "waiting == shown.number || bikes.pending -> stringResource(R.string.moto_mode_later)",
+            "bikes == null -> null", "shown == null -> null", "waiting == shown.number || bikes.pending -> stringResource(R.string.moto_mode_later)",
             "paired != null && bikes.linked -> stringResource(if (shown.here) R.string.moto_connects_other else R.string.moto_pair_again, paired)",
             "paired != null -> stringResource(R.string.moto_still_paired, paired)",
         ).map { note.indexOf(it) }
@@ -139,11 +139,12 @@ class BikeScreensWiredTest {
         val screen = source("ui/BikeDataScreen.kt")
         val one = screen.substringAfter("fun addOne(type: PanelType) {").substringBefore("\n    }\n")
         assertTrue(one, one.indexOf("addBike(context, type)") in 0 until one.indexOf("if (type != inUse) save(PanelChoice.withType(settings, type))"))
-        assertTrue("bikeAdd(bikes, stopped, ::addOne) { bikes?.all?.firstOrNull { it.number == bikes.before }?.let(::choose) ?: stopAddingBike(context) }" in screen)
+        assertTrue("val stop: () -> Unit = { bikes?.all?.firstOrNull { it.number == bikes.before }?.let(::choose) ?: stopAddingBike(context) }" in screen)
+        assertTrue("val add = bikeAdd(bikes, stopped, ::addOne)" in screen)
         val add = source("ui/BikeAdd.kt")
-        assertTrue("without the switch there is nothing of it", "if (bikes?.linked != true) return null" in add)
-        assertTrue("if (asking && stopped && !going) {\n        DialogTheme {" in add)
-        assertTrue("BikeAdd(going, enabled = stopped || going) { if (going) onStop() else asking = true }" in add)
+        assertTrue("in a release there is nothing of it", "if (bikes?.linked != true) return null" in add)
+        assertTrue("if (asking && stopped && bikes.adding == null) {\n        DialogTheme {" in add)
+        assertTrue("return BikeAdd(enabled = stopped) { asking = true }" in add)
         assertTrue("actions.add?.let { BikeAddRow(it) }" in source("ui/BikesPage.kt"))
         assertTrue("} else if (add?.enabled == true) {" in source("ui/BikeCard.kt"))
     }
@@ -154,6 +155,35 @@ class BikeScreensWiredTest {
         assertTrue("Shortcut.BIKE_DATA -> BikeTile(bikeAddingTile() ?: podData, wifi, extras, say, modifier)" in source("ui/MainShortcutRows.kt"))
         assertTrue("return bikes?.adding?.let { PodDataTile(true, stringResource(R.string.moto_adding_short)) }" in source("ui/BikeAdd.kt"))
         assertTrue("com.reau.app.ui.FollowBikeSwaps { dashSearch.again() }" in source("MainActivity.kt"))
+    }
+
+    @Test
+    fun `while one is being added its page takes the place of the motorcycle's, with the main screen's Ligar, and only its button gives it up`() {
+        val screen = source("ui/BikeDataScreen.kt")
+        val pages = screen.substringAfter("    when {\n")
+        assertTrue("before any other page", pages.trimStart().startsWith("all?.adding != null -> BikeAddRoute(all, host, stop, ::toData)"))
+        assertTrue("BikeAddOver(all)" in screen)
+        val route = source("ui/BikeAddScreen.kt")
+        assertTrue("LaunchedEffect(Unit) { onShown() }" in route)
+        assertTrue("BikeAddActions(onStop, host.onToggle, host.onBack)," in route)
+        assertTrue("if (minutes == 0 && stopped) endLateBikeAdd(context)" in route)
+        assertTrue("PrimaryPowerButton(ui.on, { null }, actions.onToggle, stopping = ui.stopping)" in route)
+        assertTrue("REauTopBar(stringResource(R.string.moto_add_title), actions.onBack," in route)
+        assertFalse("back does not give it up", "BackHandler" in route)
+        assertTrue("permissionRows = { permissionRows }, activity = this, toggle = { toggle(projection) }," in source("MainActivity.kt"))
+        assertTrue(
+            "host = com.reau.app.ui.BikeAddHost(live.pairing.ssid, live.projection, live.state().podPinTriesLeft, live.toggle) { nav.page = SettingsPage.NONE },"
+                in source("MainScreens.kt"),
+        )
+        assertTrue("internal fun endLateBikeAdd(context: Context) = settleBikes(context.applicationContext)" in source("bikes/BikeLinkSteps.kt"))
+        assertTrue("heardBikeAddOver(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).heardAddOver() }" in source("bikes/BikeLinkSteps.kt"))
+    }
+
+    @Test
+    fun `what explains that a new one shows up leaves with the button that adds one`() {
+        val page = source("ui/BikesPage.kt")
+        assertTrue("if (actions.add == null) {\n                    val both = bikes.paired.size == PanelType.entries.size" in page)
+        assertTrue("stringResource(if (both) R.string.moto_new_hint_both else R.string.moto_new_hint)" in page)
     }
 
     @Test
@@ -174,7 +204,7 @@ class BikeScreensWiredTest {
         }
         assertTrue("REauTheme(dark = LocalREauNight.current, content = content)" in source("ui/BikeRename.kt"))
         // Every dialog of the screens of the motorcycles and of what they erase or forget is one of these, or is drawn inside a page that has the theme.
-        val themed = mapOf("ui/BikeRename.kt" to "DialogTheme {", "ui/BikesLoosePage.kt" to "DialogTheme {")
+        val themed = mapOf("ui/BikeAddScreen.kt" to "DialogTheme {", "ui/BikeRename.kt" to "DialogTheme {", "ui/BikesLoosePage.kt" to "DialogTheme {")
         val files = main.resolve("ui").listFiles().orEmpty().filter { (it.name.startsWith("Bike") || it.name == "TripMoto.kt") && "AlertDialog(" in it.readText() }
         assertEquals(themed.keys, files.mapTo(HashSet()) { "ui/${it.name}" })
         // The questions of erasing and of forgetting the Pod are asked from within pages that begin with AppTheme.

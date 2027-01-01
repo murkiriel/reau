@@ -315,7 +315,7 @@ class MainActivity : ComponentActivity() {
             state = { mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn)
                 .withPod(settings.tripperPodInUse(), podPinTriesLeft, podFacts) },
             scanAllowed = { scanAllowed }, wifiRadioOff = { wifiRadioOff },
-            permissionRows = { permissionRows }, activity = this,
+            permissionRows = { permissionRows }, activity = this, toggle = { toggle(projection) },
         )
         // Nothing of the app is reachable until the rider has accepted the current terms of use.
         val termsStore = remember { com.reau.app.settings.TermsStore.open(this) }

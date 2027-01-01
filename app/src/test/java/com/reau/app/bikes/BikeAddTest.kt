@@ -1,0 +1,225 @@
+package com.reau.app.bikes
+
+import com.reau.app.pod.testAddress
+import com.reau.app.service.Phase
+import com.reau.app.service.Projection
+import com.reau.app.settings.PanelType
+import com.reau.app.ui.AddStep
+import com.reau.app.ui.addMinutesLeft
+import com.reau.app.ui.addSteps
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The first start with a pairing for each motorcycle, of one that updates from when it was a switch of the settings ([BikeSwap.takeOn]), with no pairing lost; and the page "Adicionar moto". Over the stores of one phone
+ * ([BikeGarage]).
+ */
+class BikeAddTest {
+    private val phone = BikeGarage()
+    private val first = "RE_ZZ99_000111"
+    private val second = "RE_ZZ99_000222"
+    private val other = testAddress()
+    private var comesBack = false
+    private var projection = Projection()
+
+    private val turns = BikeTurns(
+        BikeTurns.Phone({ true }, { phone.kept }, { projection }, { comesBack }) { idle -> BikeSwap(phone.book, phone.kept, phone.places, SwapWorld(idle) { phone.now }) },
+    )
+
+    /** As it was with the switch off: one dash and one Pod in their places, the motorcycles in the book and nothing of the pairings kept. */
+    private fun asBefore(vararg dashes: String, pod: Boolean = false) {
+        for (name in dashes) {
+            phone.dash.ssid = name
+            phone.dash.password = "pass-$name"
+            phone.dash.joinedSsid = name
+            phone.book.connectedDash(name, phone.now)
+        }
+        if (pod) {
+            phone.pod.remember(other)
+            phone.pod.markPaired()
+            phone.book.connectedPod("ZQ7K4XW9P", other, phone.now)
+        }
+    }
+
+    /** What the connection reads and what is kept, by the Wi-Fi name or the address, with the password: nothing of it may be lost. */
+    private fun pairings(): Set<BikeLink> = (phone.inUse.filterNotNull() + phone.book.all().mapNotNull { phone.kept.of(it.number) }).toSet()
+
+    private fun dashLink(name: String) = BikeLink(name, "pass-$name", proven = true)
+
+    private fun updates() {
+        turns.begin()
+        turns.begin()
+    }
+
+    @Test
+    fun `with one Dash, nothing changes and its pairing is kept`() {
+        asBefore(first)
+        updates()
+        assertEquals(listOf(dashLink(first), null), phone.inUse)
+        assertEquals(setOf(dashLink(first)), pairings())
+        assertTrue(phone.kept.takenOn)
+        assertFalse(phone.kept.open)
+    }
+
+    @Test
+    fun `with one Pod, nothing changes and its pairing is kept`() {
+        asBefore(pod = true)
+        updates()
+        assertEquals(listOf(null, BikeLink(other, proven = true)), phone.inUse)
+        assertEquals(1, phone.book.all().count { phone.kept.has(it.number) })
+    }
+
+    @Test
+    fun `with a Dash and a Pod, both stay as they are, whichever is current`() {
+        asBefore(first, pod = true)
+        val pairs = phone.inUse
+        for (bike in phone.book.all()) {
+            phone.book.current = bike.number
+            phone.kept.takenOn = false
+            updates()
+            assertEquals(pairs, phone.inUse)
+        }
+        assertEquals(pairs.filterNotNull().toSet(), pairings())
+    }
+
+    @Test
+    fun `with no motorcycle there is nothing to do, and it is not done again`() {
+        updates()
+        assertEquals(listOf(null, null), phone.inUse)
+        assertTrue(phone.kept.takenOn)
+        assertNull(phone.book.current)
+    }
+
+    @Test
+    fun `with another Dash current than the one in the connection, the connection goes to it, as the switch did, and the typed password is kept`() {
+        asBefore(first, second)
+        val one = phone.book.dashNamed(first)!!
+        val two = phone.book.dashNamed(second)!!
+        phone.book.current = one.number
+        updates()
+        assertEquals(first, phone.dash.ssid)
+        assertEquals("the one that was in use is not lost", dashLink(second), phone.kept.of(two.number))
+        assertEquals(one.number, phone.book.current)
+        assertNull(phone.kept.wanted)
+    }
+
+    @Test
+    fun `a process that ends at any writing of the first start does it again, and no pairing is lost`() {
+        var left = 0
+        var cut = true
+        while (cut) {
+            val garage = BikeAddTest()
+            garage.asBefore(first, second, pod = true)
+            val one = garage.phone.book.dashNamed(first)!!
+            garage.phone.book.current = one.number
+            val held = garage.pairings().toSet()
+            garage.phone.writes.left = left
+            runCatching { garage.turns.begin() }
+            cut = garage.phone.writes.left == 0
+            garage.phone.restart()
+            garage.turns.begin()
+            val now = garage.pairings()
+            assertTrue("after $left writings: $held in $now", now.map { it.id to it.password }.containsAll(held.map { it.id to it.password }))
+            assertEquals("after $left writings", first, garage.phone.dash.ssid)
+            assertTrue("after $left writings", garage.phone.kept.takenOn)
+            left++
+        }
+        assertTrue("$left", left > 3)
+    }
+
+    @Test
+    fun `with the switch on before and two of one panel, nothing moves`() {
+        asBefore(first)
+        updates()
+        turns.add(PanelType.DASH)
+        asBefore(second)
+        phone.swap.came(phone.book.dashNamed(second)!!)
+        phone.book.current = phone.book.dashNamed(second)!!.number
+        // As the version with the switch left it.
+        phone.kept.takenOn = false
+        val held = pairings()
+        updates()
+        assertEquals(held, pairings())
+        assertEquals(second, phone.dash.ssid)
+    }
+
+    @Test
+    fun `one being added at the time of the update goes on, and what was in use comes back when it is given up`() {
+        asBefore(first)
+        updates()
+        turns.add(PanelType.DASH)
+        phone.kept.takenOn = false
+        updates()
+        assertTrue(phone.kept.adding!!.live(phone.now))
+        assertEquals("", phone.dash.ssid)
+        assertTrue(phone.kept.takenOn)
+        turns.stopAdding()
+        assertEquals(listOf(dashLink(first), null), phone.inUse)
+    }
+
+    @Test
+    fun `with a projection that the system cut and may bring back, it waits for the stop`() {
+        asBefore(first, second)
+        phone.book.current = phone.book.dashNamed(first)!!.number
+        comesBack = true
+        turns.begin()
+        assertFalse(phone.kept.takenOn)
+        assertEquals(second, phone.dash.ssid)
+        projection = Projection(phase = Phase.RUNNING)
+        turns.settle()
+        assertFalse("something is on", phone.kept.takenOn)
+        projection = Projection()
+        turns.settle()
+        assertTrue(phone.kept.takenOn)
+        assertEquals(first, phone.dash.ssid)
+    }
+
+    @Test
+    fun `an addition whose time ran out is told once, and one given up or connected is not`() {
+        asBefore(first)
+        updates()
+        val bikes = BikesShown()
+        turns.add(PanelType.DASH)
+        assertEquals(phone.now, turns.shown(bikes).addingSinceMs)
+        turns.stopAdding()
+        assertFalse(turns.shown(bikes).addingOver)
+        turns.add(PanelType.DASH)
+        phone.now += BikeAddition.MOST_MS
+        turns.settle()
+        assertNull(turns.shown(bikes).adding)
+        assertTrue(turns.shown(bikes).addingOver)
+        assertEquals(listOf(dashLink(first), null), phone.inUse)
+        turns.heardAddOver()
+        assertFalse(turns.shown(bikes).addingOver)
+        turns.add(PanelType.DASH)
+        phone.now += BikeAddition.MOST_MS
+        turns.settle()
+        turns.add(PanelType.DASH)
+        assertFalse("another one began", turns.shown(bikes).addingOver)
+    }
+
+    @Test
+    fun `the first step is the new dash's Wi-Fi seen, and for the Pod the projection on`() {
+        val (done, now, todo) = Triple(AddStep.DONE, AddStep.NOW, AddStep.TODO)
+        assertEquals(listOf(now, todo, todo), addSteps(PanelType.DASH, found = false, on = false))
+        assertEquals(listOf(done, now, todo), addSteps(PanelType.DASH, found = true, on = false))
+        assertEquals(listOf(now, done, todo), addSteps(PanelType.DASH, found = false, on = true))
+        assertEquals(listOf(done, done, now), addSteps(PanelType.DASH, found = true, on = true))
+        assertEquals(listOf(now, todo, todo), addSteps(PanelType.POD, found = true, on = false))
+        assertEquals(listOf(done, done, now), addSteps(PanelType.POD, found = false, on = true))
+    }
+
+    @Test
+    fun `the minutes left are counted from the 30 of the addition, the last one whole`() {
+        val since = 1_000_000L
+        assertEquals(30, addMinutesLeft(since, since))
+        assertEquals(28, addMinutesLeft(since, since + 2 * 60_000))
+        assertEquals(1, addMinutesLeft(since, since + BikeAddition.MOST_MS - 1))
+        assertEquals(0, addMinutesLeft(since, since + BikeAddition.MOST_MS))
+        assertEquals("the clock set back", 0, addMinutesLeft(since, since - 1))
+        assertEquals("none", 0, addMinutesLeft(0, since + BikeAddition.MOST_MS))
+    }
+}
