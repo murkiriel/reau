@@ -1801,9 +1801,9 @@
     <string name="donate_share">Contar para um amigo</string>
     <string name="donate_share_sub">Também ajuda, e não custa nada</string>
     <string name="donate_share_message">Rodo com o REau: Android Auto no Tripper Dash da Royal Enfield, grátis e sem anúncios. Vale a pena testar.\n\nBaixe: %1$s\nInstagram: %2$s</string>
-    <string name="donate_share_picture">Rodo com o Android Auto no painel</string>
+    <string name="donate_share_picture">Rodo com o Android Auto no Tripper Dash</string>
     <string name="donate_share_message_pod">Rodo com o REau: as setas do Android Auto no Tripper Pod da Royal Enfield, grátis e sem anúncios. Vale a pena testar.\n\nBaixe: %1$s\nInstagram: %2$s</string>
-    <string name="donate_share_picture_pod">Rodo com as setas do Android Auto no Pod</string>
+    <string name="donate_share_picture_pod">Rodo com o Android Auto no Tripper Pod</string>
     <string name="brand_instagram">Instagram do REau (@reau.app)</string>
     <string name="brand_instagram_none">Nenhum app encontrado para abrir o Instagram.</string>
     <string name="trial_aa_high_res_title">Android Auto em alta resolução (experimental)</string>

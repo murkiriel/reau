@@ -17,8 +17,9 @@ internal enum class TripType(val size: Float, val role: TripRole) {
     UNIT_ON(24f, TripRole.ON_GOLD),
     TILE_ON(24f, TripRole.ON_GOLD),
     LABEL(26f, TripRole.SOFT),
-    BRAND(44f, TripRole.INK),
+    BRAND(44f, TripRole.BRAND),
     BRAND_END(44f, TripRole.ACCENT),
+    NOTE(26f, TripRole.NOTE),
 }
 
 /** The lines of a [TripCard]. */
@@ -27,6 +28,9 @@ internal enum class TripStroke {
 
     /** The cloth of a flag, and the triangle of a point of attention over what holds it apart from the way: these are filled ([flag], [sign]). */
     CLOTH, SIGN, SIGN_EDGE,
+
+    /** The dark band behind REau's name, filled too, where the colours have it ([TripBrush.footed]). */
+    FOOT,
 
     /** Around the way and around the way ahead, where the colours have it ([TripBrush.outlined]): painted before what it goes around. */
     EDGE, EDGE_AHEAD,
@@ -45,6 +49,9 @@ internal interface TripBrush {
 
     /** And so has the way ahead of the bike, in a video. */
     val outlinedAhead: Boolean get() = outlined
+
+    /** REau's name is on a dark band: the light colours, where its gold would not be read. */
+    val footed: Boolean get() = false
 
     /** How wide [text] is. */
     fun width(text: String, type: TripType): Float
@@ -147,16 +154,19 @@ internal class TripCard(
 
     /** REau's name and, beside it, that the ends are hidden; gives where they begin. */
     private fun foot(brush: TripBrush): Float {
-        val y = high - MARGIN
         val end = MARGIN + brush.width(BRAND, TripType.BRAND)
+        val room = WIDE - MARGIN - (end + brush.width(BRAND_END, TripType.BRAND_END) + GAP)
+        val said = words.hidden?.let { text.lines(brush, it, TripType.NOTE, room) }.orEmpty()
+        val top = high - MARGIN - maxOf(TripType.BRAND.size, said.size * TripType.NOTE.size * LINE)
+        if (brush.footed) brush.line(listOf(TripSpot(0f, top - BAND), TripSpot(WIDE, top - BAND), TripSpot(WIDE, high), TripSpot(0f, high)), TripStroke.FOOT)
+        // On the band, in the middle of it.
+        val y = high - MARGIN + if (brush.footed) BAND_DROP else 0f
         brush.text(BRAND, MARGIN, y, TripType.BRAND)
         brush.text(BRAND_END, end, y, TripType.BRAND_END)
-        val room = WIDE - MARGIN - (end + brush.width(BRAND_END, TripType.BRAND_END) + GAP)
-        val said = words.hidden?.let { text.lines(brush, it, TripType.LABEL, room) }.orEmpty()
         for ((i, line) in said.withIndex()) {
-            brush.text(line, WIDE - MARGIN - brush.width(line, TripType.LABEL), y - (said.lastIndex - i) * TripType.LABEL.size * LINE, TripType.LABEL)
+            brush.text(line, WIDE - MARGIN - brush.width(line, TripType.NOTE), y - (said.lastIndex - i) * TripType.NOTE.size * LINE, TripType.NOTE)
         }
-        return y - maxOf(TripType.BRAND.size, said.size * TripType.LABEL.size * LINE) - GAP
+        return top - GAP
     }
 
     /** The path, and under it its scale and what each mark is, between [top] and [bottom]. */
@@ -300,6 +310,9 @@ internal class TripCard(
 
         /** The scale takes at most this part of the drawing's width. */
         private const val SCALE_PART = 3
+        /** From the top of the foot's letters to that of the band behind them, and how much lower they are on it. */
+        private const val BAND = 12f
+        private const val BAND_DROP = 22f
         private const val BRAND = "RE"
         private const val BRAND_END = "au"
     }
