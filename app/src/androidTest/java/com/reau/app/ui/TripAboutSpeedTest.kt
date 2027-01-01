@@ -10,16 +10,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.R
@@ -38,14 +44,14 @@ import org.junit.runner.RunWith
 
 /**
  * A made-up trip of a GPX file with times and no speeds: its page, which says that they are approximate, and the page that opens the file, which says where the rider's own trips come back. It saves pictures of both in
- * the app's files, "velocidade/<name>.png", on a 360 dp phone, in both themes, in Portuguese and in German, and of the foot with large letters.
+ * the app's files, "velocidade/<name>.png", on a 360 dp phone, in both themes, in Portuguese and in German, and of the page that opens a file with large letters, standing and on its side.
  */
 @RunWith(AndroidJUnit4::class)
 class TripAboutSpeedTest {
     @get:Rule val compose = createComposeRule()
 
-    private class Look(val tag: String, val night: Boolean, val scale: Float = 1f) {
-        val name = "$tag-${if (night) "escuro" else "claro"}${if (scale > 1f) "-letra-grande" else ""}"
+    private class Look(val tag: String, val night: Boolean, val scale: Float = 1f, val turned: Boolean = false) {
+        val name = "$tag-${if (night) "escuro" else "claro"}${if (scale > 1f) "-letra-$scale" else ""}${if (turned) "-deitado" else ""}"
     }
 
     private val target = InstrumentationRegistry.getInstrumentation().targetContext
@@ -72,7 +78,11 @@ class TripAboutSpeedTest {
         val words = target.createConfigurationContext(config).resources
         key(look.name) {
             CompositionLocalProvider(LocalResources provides words, LocalConfiguration provides config, LocalREauNight provides look.night) {
-                PhoneFrame(heightDp = 780, fontScale = look.scale) { page() }
+                // On its side, at half the density so that all of it is on the screen of the phone, standing or not.
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density * if (look.turned) 0.45f else 1f, density.fontScale)) {
+                    PhoneFrame(if (look.turned) 780 else 360, if (look.turned) 360 else 780, look.scale) { page() }
+                }
             }
         }
     }
@@ -104,7 +114,7 @@ class TripAboutSpeedTest {
             compose.onNodeWithTag("trip_pace", useUnmergedTree = true).performScrollTo()
             shot("trajeto")
             assertEquals("no dash in the tile of the speed", 0, compose.onAllNodes(hasTestTag("trip_replay_speed").and(hasText("–", substring = true))).fetchSemanticsNodes().size)
-            compose.onNodeWithTag("trip_top", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("trip_top").performScrollTo().assertIsDisplayed().assert(hasText("≈ ", substring = true).and(hasStateDescription(words(R.string.trip_speed_about))))
             shot("numeros")
         }
     }
@@ -119,13 +129,19 @@ class TripAboutSpeedTest {
     private fun opening(count: Int, name: String) {
         val opened = TripOpened(offers(count))
         show { TripOpenPage(TripOpenUi(opened, numbers, START / DAY_MS), {}, {}) }
-        for (now in LOOKS + Look("de", night = true, scale = 1.6f)) {
+        for (now in LOOKS + LARGE) {
             look = now
             compose.waitForIdle()
+            // With large letters it is at the end of what scrolls, and the foot is at its place before and after.
+            val inPage = hasTestTag("trip_open_own").and(hasAnyAncestor(hasTestTag("trip_open")))
+            assertEquals(now.name, now.scale > 1f, compose.onAllNodes(inPage).fetchSemanticsNodes().isNotEmpty())
+            val (yes, no) = listOf("trip_open_yes", "trip_open_no").map { compose.onNodeWithTag(it).assertIsDisplayed().getUnclippedBoundsInRoot() }
+            assertEquals("one over the other, ${now.name}", now.scale > 1f && !now.turned, yes.bottom <= no.top)
+            shot("$name-topo")
+            if (now.scale > 1f) compose.onNodeWithTag("trip_open_own").performScrollTo()
             compose.onNodeWithTag("trip_open_own").assertIsDisplayed()
                 .assertTextEquals(words(R.string.trip_open_own, words(R.string.trips_back), words(R.string.trips_copy)))
-            compose.onNodeWithTag("trip_open_yes").assertIsDisplayed()
-            shot(name)
+            if (now.scale > 1f) shot("$name-fim")
         }
     }
 
@@ -138,6 +154,7 @@ class TripAboutSpeedTest {
     private companion object {
         const val DAY_MS = 86_400_000L
         const val START = 1_798_000_000_000L
+        val LARGE = listOf(1.3f, 1.6f).map { Look("de", night = true, scale = it) } + listOf("de", "pt-BR").map { Look(it, night = it == "de", scale = 1.6f, turned = true) }
         val LOOKS = listOf("pt-BR", "de").flatMap { tag -> listOf(Look(tag, night = false), Look(tag, night = true)) }
     }
 }

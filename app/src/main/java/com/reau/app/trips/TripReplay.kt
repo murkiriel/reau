@@ -90,7 +90,7 @@ internal class TripReplay private constructor(val legs: List<TripLeg>, private v
 
         /**
          * A speed over the highest of the page's numbers was in one reading alone, and may be an error; with no highest, so may they all. Not those of a file with a point every some seconds, which has no two in a row:
-         * they were looked at as it was read ([TripSaidSpeed]).
+         * each was held against the way around it as the file was read, as far as points so apart tell ([TripSaidSpeed]).
          */
         private fun sure(said: Int?): Int? = if (top == 0 && ofFile) said else said?.takeIf { top > 0 }?.let { min(it, top) }
     }

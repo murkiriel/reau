@@ -46,10 +46,14 @@ class TripPathTest {
             return tripFiguresOf(trip, numbers, TripPath.of(reading, guess).ride).singleOrNull { it.tag == "trip_top" }?.text
         }
         assertNull("none is asked for", top(reading(60), guess = false))
-        assertEquals("11 m a second", "40 km/h", top(reading(60), guess = true))
+        assertEquals("11 m a second, worked out", "≈ 40 km/h", top(reading(60), guess = true))
         assertNull(top(reading(60), guess = true, untimed = true))
         val read = TripReading(1, 0, keepPoints = true).apply { reading(60).points.forEach { add(it.copy(speedCms = 1_500)) } }
         assertEquals("54 km/h", top(read, guess = true))
+        // Some of its speeds were read: the highest of these is what the picture and the video say too, whatever was worked out of the rest.
+        val some = TripReading(1, 0, keepPoints = true).apply { reading(60).points.forEachIndexed { i, point -> add(if (i < 20) point.copy(speedCms = 1_000) else point) } }
+        assertTrue(TripPath.of(some, guess = true).ride!!.let { it.replay.guessed && it.top!! > 1_000 })
+        assertEquals("36 km/h", top(some, guess = true))
     }
 
     private fun source(name: String) = java.io.File("src/main/java/com/reau/app/ui/$name.kt").readText()
@@ -59,7 +63,8 @@ class TripPathTest {
         val controls = source("TripReplayControls")
         assertTrue("if (ride.replay.guessed) Text(\n            stringResource(R.string.trip_speed_about)" in controls)
         val all = java.io.File("src/main/java").walk().filter { it.extension == "kt" }.sumOf { Regex("R\\.string\\.trip_speed_about").findAll(it.readText()).count() }
-        assertEquals(1, all)
+        assertEquals("and a screen reader once more, at the number that has the sign", 2, all)
+        assertTrue("if (figure.about) stringResource(R.string.trip_speed_about) else null" in source("TripKpis") && "modifier.semantics { stateDescription = about }" in source("TripKpis"))
         assertTrue("TripKpis(tripFiguresOf(ui.trip, ui.numbers, ui.path?.ride))" in source("TripPage"))
     }
 }
