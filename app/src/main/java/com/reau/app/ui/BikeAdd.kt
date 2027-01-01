@@ -57,6 +57,27 @@ internal fun BikeAddRow(add: BikeAdd) {
     )
 }
 
+/** "Conectar uma moto com Tripper Pod" (or Dash), of the panel [type]: the first of it, without the switch "Parear mais de uma moto". [enabled] is false with the projection on, as the choice of the settings is. */
+internal class BikeConnect(val type: PanelType, val enabled: Boolean, val onClick: () -> Unit)
+
+/** [BikeConnect] of [bikes]: when there are motorcycles of one panel alone and no switch (with it, [BikeAdd] adds either); null otherwise. [onConnect] makes the choice of the panel. */
+internal fun bikeConnect(bikes: BikesShown?, stopped: Boolean, onConnect: (PanelType) -> Unit): BikeConnect? {
+    if (bikes == null || bikes.linked) return null
+    val none = PanelType.entries.singleOrNull { type -> bikes.all.none { it.type == type } } ?: return null
+    return BikeConnect(none, stopped) { onConnect(none) }
+}
+
+/** The line of "Minhas motos" of [BikeConnect]. */
+@Composable
+internal fun BikeConnectRow(connect: BikeConnect) {
+    val title = stringResource(R.string.moto_connect_with, stringResource(PanelArt.name(connect.type)))
+    val sub = if (connect.enabled) null else stringResource(R.string.moto_add_running)
+    SettingsGroup(
+        null, null,
+        listOf({ NavRow(title, connect.onClick, "moto_connect", sub, R.drawable.ic_ms_add, enabled = connect.enabled) }),
+    )
+}
+
 /** What the main screen's shortcut "Dados da moto" says while a motorcycle is being added, whatever is known of the panel: until it ends REau does not connect to the others. Null with none. */
 @Composable
 internal fun bikeAddingTile(): PodDataTile? {

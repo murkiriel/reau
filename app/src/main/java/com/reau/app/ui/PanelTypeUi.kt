@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reau.app.R
 import com.reau.app.settings.PanelChoice
-import com.reau.app.settings.PanelQuestionStore
 import com.reau.app.settings.PanelType
 import com.reau.app.settings.PodDistanceUnit
 import com.reau.app.settings.REauSettings
@@ -67,56 +66,22 @@ import com.reau.app.ui.theme.LocalREauDark
 import com.reau.app.ui.theme.REauSpace
 
 /**
- * The selector of the panel's type, the first group of the settings (the owner's request of 11/12/2026): a tile with the drawing and the name of each panel, the chosen one in gold.
- * It replaces the experimental switch "Tripper Pod instead of the dash". Every build draws it ([PanelChoice.enabled]); with the Pod chosen it carries the Pod's own rows, and, in the Dev build only, the button of
- * the Pod's lab screen. While the projection is on ([projectionOn]) the tiles are dimmed and cannot be touched, with a line that says why ([PanelChoice.selectorEnabled]); stopped, the change counts at
- * once and the next Ligar uses it. A tile touched, the one already chosen too, answers the question of the first Ligar for good ([PanelQuestionStore.answered]).
+ * The panel's group, the first of the settings. With a motorcycle known and current ([moto]) it says which, with its panel, and a tap opens "Minhas motos": the panel comes with the motorcycle, and to change it is to change
+ * motorcycle, which is done there alone (the owner's decision of 01/01/2027). Without one, the selector of the panel's type (the owner's request of 11/12/2026): a tile with the drawing and the name of each panel, the
+ * chosen one in gold. Every build draws it ([PanelChoice.enabled]); with the Pod chosen it carries the Pod's own rows, and, in the Dev build only, the button of the Pod's lab screen. While the projection is on
+ * ([projectionOn]) the tiles are dimmed and cannot be touched, with a line that says why ([PanelChoice.selectorEnabled]); stopped, the change counts at once and the next Ligar uses it. A tile touched, the one already
+ * chosen too, answers the question of the first Ligar for good ([choosePanel]).
  */
 @Composable
 internal fun PanelTypeGroup(
-    s: REauSettings, change: (REauSettings) -> Unit, projectionOn: Boolean, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
+    s: REauSettings, change: (REauSettings) -> Unit, projectionOn: Boolean, moto: PanelBike? = null, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
 ) {
     if (!PanelChoice.enabled(debugBuild)) return
-    val context = LocalContext.current
-    val chosen = PanelChoice.typeOf(s)
     val enabled = PanelChoice.selectorEnabled(projectionOn)
     SettingsGroup(
-        R.drawable.ic_ms_directions_car, stringResource(R.string.group_panel_type),
+        R.drawable.ic_ms_directions_car, stringResource(if (moto == null) R.string.group_panel_type else R.string.group_bike_panel),
         buildList<@Composable () -> Unit> {
-            add {
-            SettingRow(
-                stringResource(R.string.panel_type_title), stringResource(R.string.panel_type_sub), false,
-                Info(stringResource(R.string.panel_type_title), stringResource(R.string.panel_type_info)), null, "panel_type", Modifier, "panel_type",
-                below = {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            for (type in PanelType.entries) {
-                                PanelTile(type, type == chosen, enabled, Modifier.weight(1f)) {
-                                    if (type != chosen) change(PanelChoice.withType(s, type))
-                                    PanelQuestionStore.open(context).answered()
-                                }
-                            }
-                        }
-                        if (!enabled) {
-                            Text(
-                                stringResource(R.string.panel_type_locked), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("panel_type_locked"),
-                            )
-                        }
-                        if (PanelChoice.podRowsShown(s)) {
-                            Text(
-                                stringResource(R.string.pod_no_map), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("pod_no_map"),
-                            )
-                        }
-                        if (PanelChoice.labShown(s, debugBuild)) {
-                            val lab = stringResource(R.string.tripper_pod_open_lab)
-                            RowButton(RowAction(lab, "tripper_pod_lab", R.drawable.ic_ms_construction) { PodLabEntry.open(context) })
-                        }
-                    }
-                },
-            )
-            }
+            add { PanelRow(s, change, enabled, moto, debugBuild) }
             if (PanelChoice.podRowsShown(s)) {
                 add { PodOrientationRow(s, change, locked = !enabled) }
                 // The size of Android Auto's controls counts on its side (Normal, Large, Larger) and upright (only Large, a little, with a 1080p picture): the row is drawn in both, with the upright words when upright.
@@ -126,6 +91,52 @@ internal fun PanelTypeGroup(
         },
         tag = "group_panel_type",
     )
+}
+
+/** The first row of [PanelTypeGroup]: the motorcycle's line or the tiles, and under either what is said of the Pod and its lab. */
+@Composable
+private fun PanelRow(s: REauSettings, change: (REauSettings) -> Unit, enabled: Boolean, moto: PanelBike?, debugBuild: Boolean) {
+    val context = LocalContext.current
+    val chosen = PanelChoice.typeOf(s)
+    val below: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (moto == null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    for (type in PanelType.entries) {
+                        PanelTile(type, type == chosen, enabled, Modifier.weight(1f)) { choosePanel(context, s, type, change) }
+                    }
+                }
+                if (!enabled) {
+                    Text(
+                        stringResource(R.string.panel_type_locked), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("panel_type_locked"),
+                    )
+                }
+            }
+            if (PanelChoice.podRowsShown(s)) {
+                Text(
+                    stringResource(R.string.pod_no_map), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("pod_no_map"),
+                )
+            }
+            if (PanelChoice.labShown(s, debugBuild)) {
+                val lab = stringResource(R.string.tripper_pod_open_lab)
+                RowButton(RowAction(lab, "tripper_pod_lab", R.drawable.ic_ms_construction) { PodLabEntry.open(context) })
+            }
+        }
+    }
+    if (moto == null) {
+        SettingRow(
+            stringResource(R.string.panel_type_title), stringResource(R.string.panel_type_sub), false,
+            Info(stringResource(R.string.panel_type_title), stringResource(R.string.panel_type_info)), null, "panel_type", Modifier, "panel_type",
+            below = below,
+        )
+    } else {
+        Column(Modifier.fillMaxWidth()) {
+            BikePanelLine(moto)
+            if (PanelChoice.podRowsShown(s)) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) { below() }
+        }
+    }
 }
 
 /** One panel of the selector: its drawing over its name, in a tile that is gold when chosen (as the segments are), dimmed when it cannot be touched. */

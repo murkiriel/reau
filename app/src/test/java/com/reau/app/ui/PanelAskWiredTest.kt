@@ -39,7 +39,8 @@ class PanelAskWiredTest {
 
     @Test
     fun `a tile of the selector answers the question for good, with no help from the activity`() {
-        assertTrue(main("ui/PanelTypeUi.kt").contains("PanelQuestionStore.open(context).answered()"))
+        assertTrue(main("ui/PanelTypeUi.kt").contains("choosePanel(context, s, type, change)"))
+        assertTrue(main("ui/BikePanelLine.kt").contains("PanelQuestionStore.open(context).answered()"))
         assertTrue("onPanelChosen" !in main("ui/UiState.kt"))
     }
 

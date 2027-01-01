@@ -1862,6 +1862,9 @@
     <string name="moto_adding_short">กำลังเพิ่มรถอีกคัน</string>
     <string name="moto_add_stop">หยุดเพิ่ม</string>
     <string name="moto_add_stop_sub">ถ้าหยุด REau จะกลับไปใช้รถคันปัจจุบัน</string>
+    <string name="group_bike_panel">รถและจอ</string>
+    <string name="moto_tap_to_change">แตะเพื่อเปลี่ยนรถ</string>
+    <string name="moto_connect_with">เชื่อมต่อรถที่ใช้ %1$s</string>
     <string name="moto_pair_again">คันนี้ยังไม่ได้จับคู่กับโทรศัพท์นี้ REau เชื่อมต่อกับอีกคัน คือ %1$s หากต้องการใช้คันนี้ ให้เพิ่มอีกครั้งใน “รถของฉัน”</string>
     <string name="moto_trip_change">เปลี่ยนรถของการเดินทางนี้</string>
     <string name="moto_delete">ลบรถ</string>

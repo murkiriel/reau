@@ -50,17 +50,24 @@ private enum class BikePage { DATA, LIST, LOOSE }
 /**
  * "Dados da moto" with the motorcycles around it: [data] draws the page itself, and over it come "Minhas motos", "Trajetos sem moto" and the nickname's question. To choose a motorcycle changes what the whole app shows,
  * and always the panel's mode too, so that the card is never of one panel and the settings of the other: now with the projection [stopped] or when it stops ([PanelWait]); the connection is never touched from here. With the switch "Parear mais de uma moto" it follows the choice by itself, and another
- * motorcycle can be added ([BikeAdd]).
+ * motorcycle can be added ([BikeAdd]). Without it, the first one of the other panel is connected from the list ([BikeConnect]). With [leaveList] the page opens on "Minhas motos", and back from it leaves by that.
  */
 @Composable
 internal fun BikeDataScreen(
-    settings: REauSettings, save: (REauSettings) -> Unit, stopped: Boolean, pod: Boolean, onShareLogs: () -> Unit, data: @Composable (BikeOnData?) -> Unit,
+    settings: REauSettings, save: (REauSettings) -> Unit, stopped: Boolean, pod: Boolean, onShareLogs: () -> Unit, leaveList: (() -> Unit)? = null,
+    data: @Composable (BikeOnData?) -> Unit,
 ) {
     val context = LocalContext.current
     val status by TripWatch.status.collectAsStateWithLifecycle()
     val bikes = bikesNow(status.changes)
     val waiting by PanelWait.chosen.collectAsStateWithLifecycle()
-    var page by rememberSaveable { mutableStateOf(BikePage.DATA) }
+    var page by rememberSaveable { mutableStateOf(if (leaveList == null) BikePage.DATA else BikePage.LIST) }
+    // Once something was chosen on the list, back from it is back to this page, as always.
+    var direct by rememberSaveable { mutableStateOf(leaveList != null) }
+    fun toData() {
+        page = BikePage.DATA
+        direct = false
+    }
     var renaming by rememberSaveable { mutableStateOf<Int?>(null) }
     val store = remember { TripWatch.store(context) }
     val loose by produceState<List<TripEntry>?>(null, status.changes, bikes) { value = withContext(Dispatchers.IO) { store.entriesByBike().loose } }
@@ -69,29 +76,34 @@ internal fun BikeDataScreen(
         val answer = panelAnswer(bike, inUse, stopped)
         BikeWatch.choose(context, bike.number, bike.type.takeIf { answer == PanelAnswer.WAIT })
         if (answer == PanelAnswer.SWITCH) save(PanelChoice.withType(settings, bike.type))
-        page = BikePage.DATA
+        toData()
     }
     fun addOne(type: PanelType) {
         addBike(context, type)
         if (type != inUse) save(PanelChoice.withType(settings, type))
-        page = BikePage.DATA
+        toData()
     }
     val shown = bikes?.shown
     // To give up is to choose the one there was, with the mode of its panel.
     val add = bikeAdd(bikes, stopped, ::addOne) { bikes?.all?.firstOrNull { it.number == bikes.before }?.let(::choose) ?: stopAddingBike(context) }
     val note = bikeNote(bikes, waiting)
+    val connect = bikeConnect(bikes, stopped) {
+        choosePanel(context, settings, it, save)
+        toData()
+    }
     val all = bikes
     when {
         all == null || all.all.isEmpty() || page == BikePage.DATA -> data(
             all?.takeIf { it.all.isNotEmpty() }?.let { BikeOnData(it, note, { renaming = shown?.number }, { page = BikePage.LIST }, add) },
         )
         page == BikePage.LIST -> {
-            BackHandler { page = BikePage.DATA }
+            val back = leaveList.takeIf { direct } ?: ::toData
+            BackHandler(onBack = back)
             BikesPage(
                 all, loose?.size ?: 0,
                 BikesActions(
-                    onBack = { page = BikePage.DATA }, onChoose = { number -> all.all.firstOrNull { it.number == number }?.let(::choose) },
-                    onRename = { renaming = it.number }, onLoose = { page = BikePage.LOOSE }, add = add,
+                    onBack = back, onChoose = { number -> all.all.firstOrNull { it.number == number }?.let(::choose) },
+                    onRename = { renaming = it.number }, onLoose = { page = BikePage.LOOSE }, add = add, connect = connect,
                 ),
             )
         }

@@ -91,7 +91,7 @@ class TripperPodSettingTest {
         assertFalse(section, "{ TripperPod(s, change) }" in section)
         assertFalse("the row's composable is gone", "internal fun TripperPod(" in File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText())
         val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
-        assertTrue("the selector is above the group Avançado", screen.indexOf("PanelTypeGroup(settings, change, projectionOn)") in 0 until screen.indexOf("AdvancedGroup(settings, change, pod = pod)"))
+        assertTrue("the selector is above the group Avançado", screen.indexOf("PanelTypeGroup(settings, change, projectionOn, moto)") in 0 until screen.indexOf("AdvancedGroup(settings, change, pod = pod)"))
         val group = File("src/main/java/com/reau/app/ui/PanelTypeUi.kt").readText().substringAfter("internal fun PanelTypeGroup(").substringBefore("/** One panel of the selector")
         assertTrue(
             "the lab's button is under the tiles only with the Pod chosen",

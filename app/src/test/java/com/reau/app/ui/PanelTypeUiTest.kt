@@ -129,14 +129,16 @@ class PanelTypeUiTest {
     fun `the selector is the first group, above the lock mode, shown only in the Dev build, and the projection locks it`() {
         val screen = main("ui/SettingsScreen.kt")
         val group = main("ui/PanelTypeUi.kt").substringAfter("internal fun PanelTypeGroup(").substringBefore("/** One panel of the selector")
-        assertTrue(screen.indexOf("NowStrip(pod)") < screen.indexOf("PanelTypeGroup(settings, change, projectionOn)"))
-        assertTrue(screen.indexOf("PanelTypeGroup(settings, change, projectionOn)") < screen.indexOf("ScreenKeepGroup(settings, change)"))
+        assertTrue(screen.indexOf("NowStrip(pod)") < screen.indexOf("PanelTypeGroup(settings, change, projectionOn, moto)"))
+        assertTrue(screen.indexOf("PanelTypeGroup(settings, change, projectionOn, moto)") < screen.indexOf("ScreenKeepGroup(settings, change)"))
         assertTrue("a build without the choice draws nothing, not even a title", group.indexOf("if (!PanelChoice.enabled(debugBuild)) return") in 0 until group.indexOf("SettingsGroup("))
         assertTrue(group, "val enabled = PanelChoice.selectorEnabled(projectionOn)" in group)
         assertTrue("a locked tile is dimmed and cannot be selected", "alpha(if (enabled) 1f else 0.5f)" in main("ui/PanelTypeUi.kt") && "selectable(selected = chosen, enabled = enabled," in main("ui/PanelTypeUi.kt"))
         assertTrue("and says why", "R.string.panel_type_locked" in group && "if (!enabled) {" in group)
         assertTrue("the screens hand it the projection's state", "projectionOn = live.projection.phase != com.reau.app.service.Phase.STOPPED" in main("MainScreens.kt"))
-        assertTrue("both tiles answer the question for good, the chosen one too", "PanelQuestionStore.open(context).answered()" in group && "if (type != chosen) change(PanelChoice.withType(s, type))" in group)
+        assertTrue("both tiles answer the question for good, the chosen one too", "choosePanel(context, s, type, change)" in group && main("ui/BikePanelLine.kt").contains(
+            "if (type != PanelChoice.typeOf(s)) change(PanelChoice.withType(s, type))\n    PanelQuestionStore.open(context).answered()",
+        ))
         assertTrue("it counts from the next Ligar: no chip (the row's `now` is the false after the line)", "NowChip" !in group && "now = true" !in group && "stringResource(R.string.panel_type_sub), false," in group)
         assertTrue("the row's texts carry its tag, so the (i) test finds the row (panel_type_info)", "\"panel_type\", Modifier, \"panel_type\"," in group)
         assertTrue("the icon is one the app has", res("drawable/ic_ms_directions_car.xml").exists())

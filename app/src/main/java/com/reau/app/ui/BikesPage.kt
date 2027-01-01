@@ -46,6 +46,7 @@ internal class BikesActions(
     /** The trips of no motorcycle. */
     val onLoose: () -> Unit = {},
     val add: BikeAdd? = null,
+    val connect: BikeConnect? = null,
 )
 
 /** "Minhas motos": each one with its pencil, the current one marked, and, only when there are such ([loose] of them), the trips of none at the end. */
@@ -65,6 +66,7 @@ internal fun BikesPage(bikes: BikesShown, loose: Int, actions: BikesActions) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 actions.add?.let { BikeAddRow(it) }
+                actions.connect?.let { BikeConnectRow(it) }
                 if (loose > 0) {
                     SettingsGroup(null, null, listOf({
                         NavRow(

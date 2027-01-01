@@ -18,11 +18,11 @@ import com.reau.app.ui.SettingsScreen
 // What they read and ask for is given in [Live]; the main screen, which needs what the activity keeps, is given by it to [Screens].
 
 /**
- * The pages over the settings that hold no setting, and the bike's Wi-Fi (from the settings or the main screen). The
+ * The pages over the settings that hold no setting, and the bike's Wi-Fi (from the settings or the main screen; [BIKES] is that page opened on "Minhas motos", from the motorcycle's line of the settings). The
  * permissions page shows the rows read at the last onResume, read again whenever REau comes back to the front.
  */
 internal enum class SettingsPage {
-    NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, WEATHER, TRIPS, SERVER, HELP, KEEP_ALIVE, WALLPAPER, WALLPAPER_EDITOR
+    NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, BIKES, WEATHER, TRIPS, SERVER, HELP, KEEP_ALIVE, WALLPAPER, WALLPAPER_EDITOR
 }
 
 /** The keys under which the main screen and the settings keep their place while another screen is over them. */
@@ -111,6 +111,7 @@ internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Compo
             SettingsScreen(
                 live.settings, live.actions, { nav.inJoystick = true }, projectionOn = live.projection.phase != com.reau.app.service.Phase.STOPPED,
                 pod = com.reau.app.ui.PodLook.podSide(live.projection, live.settings.tripperPodInUse()),
+                moto = com.reau.app.ui.panelBike { nav.page = SettingsPage.BIKES },
             )
         }
     } else {
@@ -136,7 +137,7 @@ private fun locationOffSeen(activity: MainActivity, atResume: Boolean): Boolean 
 private fun PageScreen(nav: Nav, live: Live) {
     val page = nav.page
     val settings = live.settings
-    if (page == SettingsPage.WIFI) {
+    if (page == SettingsPage.WIFI || page == SettingsPage.BIKES) {
         BackHandler { nav.page = SettingsPage.NONE }
         BikeData(nav, live)
     } else if (page == SettingsPage.WEATHER) {
@@ -175,6 +176,7 @@ private fun BikeData(nav: Nav, live: Live) {
         settings, live.saveSettings, stopped = live.projection.phase == com.reau.app.service.Phase.STOPPED && !live.projection.stopping,
         pod = com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),
         onShareLogs = { com.reau.app.util.DiagnosticsExport.shareFrom(live.activity, withRecordings = false) },
+        leaveList = { nav.page = SettingsPage.NONE }.takeIf { nav.page == SettingsPage.BIKES },
     ) { motos ->
         com.reau.app.ui.WifiScreen(
             settings, live.pairing, live.actions, live.scanAllowed(),

@@ -1984,6 +1984,9 @@
     <string name="moto_adding_short">Adding another motorcycle</string>
     <string name="moto_add_stop">Stop adding</string>
     <string name="moto_add_stop_sub">If you stop, REau goes back to the current motorcycle</string>
+    <string name="group_bike_panel">Motorcycle and panel</string>
+    <string name="moto_tap_to_change">Tap to change motorcycle</string>
+    <string name="moto_connect_with">Connect a motorcycle with %1$s</string>
     <string name="moto_pair_again">This motorcycle is not paired on this phone: REau connects to the other one, %1$s. To use this one, add it again in My motorcycles.</string>
     <string name="moto_trip_change">Change this trip\'s motorcycle</string>
     <string name="moto_delete">Delete motorcycle</string>
