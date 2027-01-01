@@ -3,6 +3,7 @@ package com.reau.app.video
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.media.ImageReader
+import android.opengl.GLES20
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
@@ -116,7 +117,11 @@ class LookShaderTest {
                 pictures(width, height).map { picture ->
                     show(picture)
                     val whole = RectPx(0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H)
-                    onGl { check(gl.drawPreview(whole.w, whole.h, whole)) { "not drawn" } }
+                    onGl {
+                        check(gl.drawPreview(whole.w, whole.h, whole)) { "not drawn" }
+                        // Some phones hand the picture over while it is still being drawn, and what the buffer had before was read.
+                        GLES20.glFinish()
+                    }
                     assertTrue("no frame came out", image.tryAcquire(10, TimeUnit.SECONDS))
                     checkNotNull(reader.acquireLatestImage()).use { frame ->
                         val buffer = frame.planes[0].buffer
