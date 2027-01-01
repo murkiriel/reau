@@ -1877,4 +1877,10 @@
         <item quantity="one">Löscht %1$d Fahrt, von allen Motorrädern und erhaltene, die ausgeblendeten Bereiche und die Orte von „Wo ich geparkt habe“. Das lässt sich nicht rückgängig machen.</item>
         <item quantity="other">Löscht %1$d Fahrten, von allen Motorrädern und erhaltene, die ausgeblendeten Bereiche und die Orte von „Wo ich geparkt habe“. Das lässt sich nicht rückgängig machen.</item>
     </plurals>
+    <string name="moto_still_paired">REau still connects to the paired motorcycle, %1$s. To use this one, forget the panel and pair again.</string>
+    <string name="moto_trip_change">Change this trip\'s motorcycle</string>
+    <plurals name="moto_empty_loose">
+        <item quantity="one">There is %1$d trip with no motorcycle in Bike data, under “Switch motorcycle”.</item>
+        <item quantity="other">There are %1$d trips with no motorcycle in Bike data, under “Switch motorcycle”.</item>
+    </plurals>
 </resources>

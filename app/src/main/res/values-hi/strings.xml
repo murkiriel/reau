@@ -1866,4 +1866,10 @@
         <item quantity="one">सभी बाइक का और मिला हुआ %1$d सफ़र, छिपाए हुए इलाक़े और “मैंने गाड़ी कहाँ खड़ी की” की जगहें मिट जाएँगी। इसे वापस नहीं किया जा सकता।</item>
         <item quantity="other">सभी बाइक के और मिले हुए %1$d सफ़र, छिपाए हुए इलाक़े और “मैंने गाड़ी कहाँ खड़ी की” की जगहें मिट जाएँगी। इसे वापस नहीं किया जा सकता।</item>
     </plurals>
+    <string name="moto_still_paired">REau still connects to the paired motorcycle, %1$s. To use this one, forget the panel and pair again.</string>
+    <string name="moto_trip_change">Change this trip\'s motorcycle</string>
+    <plurals name="moto_empty_loose">
+        <item quantity="one">There is %1$d trip with no motorcycle in Bike data, under “Switch motorcycle”.</item>
+        <item quantity="other">There are %1$d trips with no motorcycle in Bike data, under “Switch motorcycle”.</item>
+    </plurals>
 </resources>

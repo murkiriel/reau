@@ -1857,4 +1857,9 @@
     <plurals name="moto_erase_all_text">
         <item quantity="other">모든 오토바이의 주행과 받은 주행 %1$d개, 숨긴 구역, “주차한 곳”의 위치를 삭제합니다. 되돌릴 수 없습니다.</item>
     </plurals>
+    <string name="moto_still_paired">REau still connects to the paired motorcycle, %1$s. To use this one, forget the panel and pair again.</string>
+    <string name="moto_trip_change">Change this trip\'s motorcycle</string>
+    <plurals name="moto_empty_loose">
+        <item quantity="other">There are %1$d trips with no motorcycle in Bike data, under “Switch motorcycle”.</item>
+    </plurals>
 </resources>

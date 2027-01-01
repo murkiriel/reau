@@ -1925,4 +1925,11 @@
         <item quantity="many">Borra %1$d de trayectos, de todas las motos y los recibidos, las zonas ocultas y los puntos de “Dónde estacioné”. Esto no se puede deshacer.</item>
         <item quantity="other">Borra %1$d trayectos, de todas las motos y los recibidos, las zonas ocultas y los puntos de “Dónde estacioné”. Esto no se puede deshacer.</item>
     </plurals>
+    <string name="moto_still_paired">REau still connects to the paired motorcycle, %1$s. To use this one, forget the panel and pair again.</string>
+    <string name="moto_trip_change">Change this trip\'s motorcycle</string>
+    <plurals name="moto_empty_loose">
+        <item quantity="one">There is %1$d trip with no motorcycle in Bike data, under “Switch motorcycle”.</item>
+        <item quantity="many">There are %1$d trips with no motorcycle in Bike data, under “Switch motorcycle”.</item>
+        <item quantity="other">There are %1$d trips with no motorcycle in Bike data, under “Switch motorcycle”.</item>
+    </plurals>
 </resources>
