@@ -5,7 +5,8 @@ import com.reau.app.pod.PodStore
 import com.reau.app.settings.PanelType
 
 /**
- * A rider's phone for the tests of the pairings: the app's own stores over disks that may stop taking writings ([writes], one count for them all), a projection that is on or not ([idle]) and a clock ([now]).
+ * A rider's phone for the tests of the pairings: the app's own stores over disks that may stop taking writings ([writes], one count for them all, and [FailingPrefs.own] for one of the [files]: the book, the dash, the Pod and
+ * the pairings kept), a projection that is on or not ([idle]) and a clock ([now]).
  * [restart] is the process ended at that moment and begun again.
  */
 internal class BikeGarage {
@@ -31,7 +32,7 @@ internal class BikeGarage {
         dash = DashPairing(files[1])
         pod = PodStore(files[2])
         kept = BikeLinkStore(files[3])
-        places = BikePlaces(book, kept, mapOf(PanelType.DASH to DashSlot(dash), PanelType.POD to PodSlot(pod))) { swapped += it }
+        places = BikePlaces(book, kept, linkSlots(dash, pod)) { swapped += it }
         swap = BikeSwap(book, kept, places, SwapWorld({ idle }) { now })
     }
 

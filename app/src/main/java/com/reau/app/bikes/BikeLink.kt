@@ -2,6 +2,7 @@ package com.reau.app.bikes
 
 import com.reau.app.dash.DashPairing
 import com.reau.app.pod.PodStore
+import com.reau.app.settings.PanelType
 
 /**
  * The pairing of one motorcycle, whole: all that the connection reads of it. [id] is the dash's Wi-Fi name or the Pod's Bluetooth address. Kept encrypted ([BikeLinkStore]) while another motorcycle's is in use; nothing of
@@ -66,3 +67,6 @@ internal class PodSlot(private val store: PodStore) : LinkSlot {
 
     override fun write(link: BikeLink?): Boolean = store.swap(link?.id, link?.proven == true)
 }
+
+/** The place of each kind of panel. */
+internal fun linkSlots(dash: DashPairing, pod: PodStore): Map<PanelType, LinkSlot> = mapOf(PanelType.DASH to DashSlot(dash), PanelType.POD to PodSlot(pod))

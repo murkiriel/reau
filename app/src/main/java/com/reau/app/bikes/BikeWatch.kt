@@ -48,9 +48,9 @@ internal object BikeWatch {
     /** At the app's start: what an earlier version kept is given to the motorcycles, and from then on the connection is followed. */
     fun start(context: Context, settings: REauSettings) {
         val app = context.applicationContext
-        // A mode of the panel that waited changes as soon as the projection is stopped, with any screen or none.
+        // A mode of the panel that waited changes as soon as the projection is stopped, with any screen or none; one chosen while it lets go of everything, once that is over.
         scope.launch {
-            ProjectionService.projection.map { it.phase == Phase.STOPPED }.distinctUntilChanged().collect { stopped ->
+            ProjectionService.projection.map { (it.phase == Phase.STOPPED) to it.stopping }.distinctUntilChanged().collect { (stopped) ->
                 if (stopped) runCatching { PanelWait.apply(app) }
             }
         }

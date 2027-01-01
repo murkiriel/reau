@@ -17,7 +17,7 @@ class TwoPodsTest {
     private val prefs = FakePrefs()
     private val book = BikeBook(FakePrefs()).also { it.migrated = true }
     private val kept = BikeLinkStore(FakePrefs())
-    private val places = BikePlaces(book, kept, mapOf(PanelType.DASH to DashSlot(DashPairing(FakePrefs())), PanelType.POD to PodSlot(PodStore(prefs)))) {}
+    private val places = BikePlaces(book, kept, linkSlots(DashPairing(FakePrefs()), PodStore(prefs))) {}
     private var on = false
     private val swap = BikeSwap(book, kept, places, SwapWorld({ !on }) { 1_000L })
     private val one = TownDevice(townAddress(1), "RE_DISP").apply { pin = "111111" }

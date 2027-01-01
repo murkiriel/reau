@@ -380,7 +380,7 @@
     <string name="key_insist">When the dash does not answer as you turn it on, REau tries again after a few seconds. Off, it only waits. This is a test and may be removed in a later version.</string>
     <string name="several_bikes_title">Pair more than one motorcycle (experimental)</string>
     <string name="several_bikes_sub">Two motorcycles with the same kind of panel: in My motorcycles you choose which one REau connects to</string>
-    <string name="several_bikes">REau keeps the pairing of each motorcycle, also of two with the same kind of panel. In Bike data you choose one or add another, and REau connects only to the chosen one, even with another nearby; with the projection on, the change waits for you to turn it off. Off, REau keeps one dash and one Pod; this is a test and may be removed in a later version.</string>
+    <string name="several_bikes">REau keeps the pairing of each motorcycle, also of two with the same kind of panel. In Bike data you choose one or add another (it has 30 minutes to connect), and REau connects only to the chosen one, even with another nearby; with the projection on, the change waits for you to turn it off. Off, REau uses only one dash and one Pod, and the other pairings stay saved; this is a test and may be removed in a later version.</string>
     <string name="trial_video_numbers_title">Continuous video numbering (experimental)</string>
     <string name="trial_video_numbers_sub">When the video starts again, it goes on counting from where it was, so the first picture is not lost</string>
     <string name="trial_closing_picture_title">Last picture sooner (experimental)</string>
@@ -411,6 +411,7 @@
     <string name="panel_dash_line">Round panel with a map. Android Auto appears on the panel.</string>
     <string name="panel_pod_line">Small display of arrows. Android Auto appears on the phone, upright.</string>
     <string name="panel_ask_title">Which panel does your bike have?</string>
+    <string name="panel_ask_other">Which panel does the other bike have?</string>
     <string name="panel_ask_sub">Choose once. You can change it later in Settings.</string>
     <string name="panel_ask_continue_dash">Continue with the Tripper Dash</string>
     <string name="panel_ask_continue_pod">Continue with the Tripper Pod</string>
@@ -1966,7 +1967,7 @@
     <string name="moto_add">Add another motorcycle</string>
     <string name="moto_add_sub">Pair it without forgetting the ones you have</string>
     <string name="moto_add_running">Turn the projection off to add another one</string>
-    <string name="moto_adding">Adding another motorcycle: with its ignition on, turn the projection on. Until it connects, REau does not connect to the others.</string>
+    <string name="moto_adding">Adding another motorcycle: with its ignition on, turn the projection on within 30 minutes. Until it connects, REau does not connect to the others.</string>
     <string name="moto_adding_short">Adding another motorcycle</string>
     <string name="moto_add_stop">Stop adding</string>
     <string name="moto_add_stop_sub">If you stop, REau goes back to the current motorcycle</string>

@@ -331,8 +331,8 @@
     <string name="key_insist_sub">Bleibt das Dashboard beim Einschalten still, noch einmal versuchen statt nur zu warten</string>
     <string name="key_insist">Antwortet das Dashboard beim Einschalten nicht, versucht REau es nach ein paar Sekunden erneut. Aus, wartet er nur. Dies ist ein Test und kann in einer späteren Version entfernt werden.</string>
     <string name="several_bikes_title">Mehr als ein Motorrad koppeln (experimentell)</string>
-    <string name="several_bikes_sub">Zwei Motorräder mit derselben Art Dashboard: Unter Meine Motorräder wählst du, womit REau sich verbindet</string>
-    <string name="several_bikes">REau behält die Kopplung jedes Motorrads, auch von zweien mit derselben Art Dashboard. Unter Motorraddaten wählst du eines oder fügst ein weiteres hinzu, und REau verbindet sich nur mit dem gewählten, auch wenn ein anderes in der Nähe ist; bei eingeschalteter Projektion wartet der Wechsel, bis du sie ausschaltest. Aus, behält REau ein Dash und einen Pod; dies ist ein Test und kann in einer späteren Version entfernt werden.</string>
+    <string name="several_bikes_sub">Zwei Motorräder mit demselben Anzeigetyp: Unter Meine Motorräder wählst du, mit welchem sich REau verbindet</string>
+    <string name="several_bikes">REau behält die Kopplung jedes Motorrads, auch von zweien mit demselben Anzeigetyp. Unter Motorraddaten wählst du eines oder fügst ein weiteres hinzu (es hat 30 Minuten, um sich zu verbinden), und REau verbindet sich nur mit dem gewählten, auch wenn ein anderes in der Nähe ist; bei eingeschalteter Projektion wartet der Wechsel, bis du sie ausschaltest. Ausgeschaltet nutzt REau nur einen Dash und einen Pod, und die anderen Kopplungen bleiben gespeichert; dies ist ein Test und kann in einer späteren Version entfernt werden.</string>
     <string name="trial_video_numbers_title">Fortlaufende Videonummerierung (experimentell)</string>
     <string name="trial_video_numbers_sub">Startet das Video neu, zählt es dort weiter, wo es war, damit das erste Bild nicht verloren geht</string>
     <string name="trial_closing_picture_title">Letztes Bild früher (experimentell)</string>
@@ -363,6 +363,7 @@
     <string name="panel_dash_line">Runde Anzeige mit Karte. Android Auto erscheint auf der Anzeige.</string>
     <string name="panel_pod_line">Kleines Pfeil-Display. Android Auto erscheint auf dem Handy, hochkant.</string>
     <string name="panel_ask_title">Welche Anzeige hat dein Motorrad?</string>
+    <string name="panel_ask_other">Welche Anzeige hat das andere Motorrad?</string>
     <string name="panel_ask_sub">Einmal wählen. Du kannst es später in den Einstellungen ändern.</string>
     <string name="panel_ask_continue_dash">Weiter mit dem Tripper Dash</string>
     <string name="panel_ask_continue_pod">Weiter mit dem Tripper Pod</string>
@@ -1883,11 +1884,11 @@
     <string name="moto_add">Weiteres Motorrad hinzufügen</string>
     <string name="moto_add_sub">Koppeln, ohne die vorhandenen zu vergessen</string>
     <string name="moto_add_running">Schalte die Projektion aus, um ein weiteres hinzuzufügen</string>
-    <string name="moto_adding">Weiteres Motorrad wird hinzugefügt: Zündung einschalten, dann die Projektion einschalten. Bis es verbunden ist, verbindet sich REau nicht mit den anderen.</string>
+    <string name="moto_adding">Weiteres Motorrad wird hinzugefügt: Schalte innerhalb von 30 Minuten seine Zündung und dann die Projektion ein. Bis es verbunden ist, verbindet sich REau nicht mit den anderen.</string>
     <string name="moto_adding_short">Weiteres Motorrad wird hinzugefügt</string>
     <string name="moto_add_stop">Hinzufügen beenden</string>
     <string name="moto_add_stop_sub">Wenn du aufhörst, kehrt REau zum aktuellen Motorrad zurück</string>
-    <string name="moto_pair_again">Dieses Motorrad ist auf diesem Handy nicht gekoppelt: REau verbindet sich mit dem anderen, %1$s. Um dieses zu nutzen, füge es unter Meine Motorräder erneut hinzu.</string>
+    <string name="moto_pair_again">Dieses Motorrad ist nicht mit diesem Handy gekoppelt: REau verbindet sich mit dem anderen, %1$s. Um dieses zu nutzen, füge es unter Meine Motorräder erneut hinzu.</string>
     <string name="moto_trip_change">Motorrad dieser Fahrt ändern</string>
     <string name="moto_delete">Motorrad löschen</string>
     <string name="moto_delete_running">Schalte die Projektion aus, um dieses Motorrad zu löschen</string>

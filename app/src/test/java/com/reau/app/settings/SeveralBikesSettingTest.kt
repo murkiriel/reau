@@ -1,5 +1,6 @@
 package com.reau.app.settings
 
+import com.reau.app.bikes.BikeAddition
 import com.reau.app.data.KeystoreBackedPrefsTest
 import com.reau.app.ui.advancedRows
 import org.junit.Assert.assertEquals
@@ -45,6 +46,22 @@ class SeveralBikesSettingTest {
         assertTrue("severalBikes=true" in SettingsInUse.line(on))
         assertTrue("severalBikes=false" in SettingsInUse.line(REauSettings()))
         assertEquals(listOf("severalBikes: false -> true"), REauSettings().changesTo(on))
+    }
+
+    @Test
+    fun `its texts say how long an addition waits, and that off the other pairings stay saved, in each language`() {
+        val saved = mapOf(
+            "values" to "the other pairings stay saved", "values-pt" to "os outros pareamentos continuam guardados", "values-es" to "los demás emparejamientos siguen guardados",
+            "values-it" to "gli altri abbinamenti restano salvati", "values-fr" to "les autres associations restent enregistrées", "values-de" to "die anderen Kopplungen bleiben gespeichert",
+            "values-in" to "pemasangan lainnya tetap tersimpan", "values-hi" to "बाकी पेयरिंग सहेजी रहती हैं", "values-th" to "ส่วนการจับคู่อื่นยังคงเก็บไว้", "values-ko" to "나머지 페어링은 그대로 보관합니다",
+        )
+        val minutes = Regex("""\b${BikeAddition.MOST_MS / 60_000}""")
+        for ((folder, phrase) in saved) {
+            val texts = File("src/main/res/$folder/strings.xml").readText()
+            fun said(name: String) = Regex("""<string name="$name">(.*?)</string>""").find(texts)!!.groupValues[1]
+            assertTrue(folder, phrase in said("several_bikes"))
+            for (name in listOf("several_bikes", "moto_adding")) assertEquals("$folder/$name", 1, minutes.findAll(said(name)).count())
+        }
     }
 
     @Test

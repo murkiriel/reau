@@ -36,6 +36,9 @@ internal interface BikeShelf {
     /** [bike] connected, and is the current one: one chosen that the connection does not go to yet ([chosen]) is that again. */
     fun came(bike: Bike) = Unit
 
+    /** A Pod is linked and said no serial: if one is being added, it is this. */
+    fun podCame() = Unit
+
     /** The motorcycle that the rider chose with another one in use, until the connection goes to it. */
     fun chosen(): Int? = null
 
@@ -75,6 +78,9 @@ internal class BikeSteps(private val book: BikeBook, private val shelf: BikeShel
         if (chosen.type == PanelType.DASH && chosen.number != live) shelf.useReadings(chosen.number, connected = false)
     }
 
+    /** A Pod is linked, and its serial, by which a motorcycle is [found], is not known. */
+    fun podCame() = shelf.podCame()
+
     fun choose(number: Int) {
         val bike = book.of(number) ?: return
         shelf.choose(number) { book.current = number }
@@ -94,18 +100,26 @@ internal class BikeSteps(private val book: BikeBook, private val shelf: BikeShel
         book.rename(number, nickname)
     }
 
-    /** The rider forgot the dash of this Wi-Fi [name]: what it said goes, that motorcycle's alone. */
+    /** The rider forgot the dash of this Wi-Fi [name]: what it said goes, that motorcycle's alone. Whatever fails, the shelf hears that it is over: the other motorcycles wait for it. */
     fun forgetDash(name: String) {
-        val bike = book.dashNamed(name)
-        shelf.forgetReadings(bike?.number)
-        bike?.let { book.forget(it.number) }
-        shelf.forgot(bike?.number)
+        var number: Int? = null
+        try {
+            number = book.dashNamed(name)?.number
+            shelf.forgetReadings(number)
+            number?.let(book::forget)
+        } finally {
+            shelf.forgot(number)
+        }
     }
 
-    /** The rider forgot the Pod that was kept, at [address], which had said [serial]. */
+    /** The rider forgot the Pod that was kept, at [address], which had said [serial]; the shelf hears that it is over as for a dash. */
     fun forgetPod(address: String?, serial: String?) {
-        val bike = address?.let(book::podAt) ?: book.all().firstOrNull { it.type == PanelType.POD && it.key.name == serial }
-        bike?.let { book.forget(it.number) }
-        shelf.forgot(bike?.number)
+        var number: Int? = null
+        try {
+            number = (address?.let(book::podAt) ?: book.all().firstOrNull { it.type == PanelType.POD && it.key.name == serial })?.number
+            number?.let(book::forget)
+        } finally {
+            shelf.forgot(number)
+        }
     }
 }

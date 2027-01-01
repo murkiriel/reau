@@ -5,10 +5,12 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import com.reau.app.R
+import com.reau.app.bikes.forgets
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.pod.PodForget
 import com.reau.app.pod.PodReadings
 import com.reau.app.pod.PodStore
+import com.reau.app.settings.PanelType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,6 +45,7 @@ internal object PodForgetAction {
                 // Read before they go: by them the book knows which motorcycle's Pod it was.
                 val address = store.address
                 val serial = PodReadings.shared.state.value.serial
+                pairings.forgets(PanelType.POD)
                 PodForget.forget(store, PodReadings.shared) { RideDiagnostics.log("ui", it) }
                 com.reau.app.bikes.BikeWatch.forgetPod(app, address, serial)
             } else {
