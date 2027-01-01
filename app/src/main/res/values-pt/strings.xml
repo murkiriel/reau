@@ -1943,6 +1943,7 @@
     <string name="moto_delete_ask">Apagar a moto %1$s?</string>
     <string name="moto_delete_text">Saem o apelido, os dados do painel, o lugar onde ela ficou estacionada e o pareamento. Os trajetos dela ficam guardados, sem moto. Uma cópia antiga dos trajetos pode trazer a moto de volta. Não dá para desfazer.</string>
     <string name="moto_delete_failed">Não deu para apagar a moto. Tente de novo.</string>
+    <string name="moto_delete_later">A moto ainda não saiu por inteiro. O REau termina de apagar quando for desligado ou aberto de novo.</string>
     <string name="moto_connects_other">O REau se conecta à outra moto, %1$s. Para se conectar a esta, toque nela em Minhas motos.</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">Há %1$d trajeto sem moto em Dados da moto, em “Trocar de moto”.</item>

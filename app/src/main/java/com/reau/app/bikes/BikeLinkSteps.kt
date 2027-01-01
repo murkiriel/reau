@@ -28,7 +28,10 @@ internal fun passOverPaired(app: Context) {
  */
 internal suspend fun followStops(app: Context) =
     ProjectionService.projection.map { it.phase == Phase.STOPPED && !it.stopping }.distinctUntilChanged().drop(1).collect { idle ->
-        if (idle) Handler(Looper.getMainLooper()).post { settleBikes(app) } else if (BikeLinks.of(app).open) BikeWatch.refresh(app)
+        if (idle) {
+            Handler(Looper.getMainLooper()).post { settleBikes(app) }
+            finishErasingSoon(app)
+        } else if (BikeLinks.of(app).open) BikeWatch.refresh(app)
     }
 
 private fun settleBikes(app: Context) = BikeWatch.change(app, due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }

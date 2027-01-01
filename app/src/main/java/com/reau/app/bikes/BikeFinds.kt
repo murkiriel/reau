@@ -32,15 +32,19 @@ internal fun BikeBook.twinsOf(bike: Bike): List<Bike> {
     }
 }
 
-/** The motorcycle that the panel of [type] shows: the current one when it is of that type, else the one of that type paired here ([Bike.here]) seen last; null with none. */
-internal fun BikeBook.shownOf(type: PanelType): Bike? =
-    current?.let(::of)?.takeIf { it.type == type } ?: all().filter { it.type == type && it.here }.maxByOrNull { it.seenAtMs }
+/** The motorcycle that the panel of [type] shows: the current one when it is of that type, else the last one of it ([lastOf]), which on a new phone may be one that only a copy brought; null with none. */
+internal fun BikeBook.shownOf(type: PanelType): Bike? = current?.let(::of)?.takeIf { it.type == type } ?: lastOf(type)
 
 /**
  * The motorcycle that the app is about: the one of the panel that the app is about ([shownOf]), never one of the other kind, whatever the book says is current; null with none of it. A book that is told of no panel
  * ([BikeBook.panel]) has the current one, or, with none said yet, the one seen last.
  */
-internal fun BikeBook.shownNow(): Bike? = panel().let { if (it != null) shownOf(it) else current?.let(::of) ?: all().maxByOrNull { bike -> bike.seenAtMs } }
+internal fun BikeBook.shownNow(): Bike? = panel().let { if (it != null) shownOf(it) else currentOrLast() }
+
+/** The motorcycle whose trips the screens show: the one that the app is about, and, with none of the panel in use, the current one or the one seen last, since the kilometres of two are never one sum. */
+internal fun BikeBook.ofTrips(): Bike? = shownNow() ?: currentOrLast()
+
+private fun BikeBook.currentOrLast(): Bike? = current?.let(::of) ?: all().maxByOrNull { it.seenAtMs }
 
 /** The one of [type] seen last, before any that is not paired here; null with none. */
 internal fun BikeBook.lastOf(type: PanelType): Bike? = all().filter { it.type == type }.maxWithOrNull(compareBy({ it.here }, { it.seenAtMs }))

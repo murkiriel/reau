@@ -17,8 +17,8 @@ import com.reau.app.service.ProjectionService
 import com.reau.app.settings.PanelType
 import com.reau.app.trips.TripWatch
 import com.reau.app.trips.erasingBike
-import com.reau.app.trips.hasTripsOf
 import com.reau.app.trips.letGoOf
+import com.reau.app.trips.tripsOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,12 +28,19 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** What there is of a motorcycle outside the book. Each step says whether all of it went, which is also so when there was nothing, and may be done again. */
 internal interface BikeThings {
-    /** Nothing is on that connects to a motorcycle, records a trip of it or brings it back from a copy. */
+    /** Nothing is on that connects to a motorcycle or records a trip of it. */
+    val idle: Boolean
+
+    /** [idle], and nothing brings trips back from a copy or erases them. */
     val free: Boolean
 
-    fun hasTrips(bike: Bike): Boolean
+    /** How many trips are of it, or have a piece that is. */
+    fun trips(bike: Bike): Int
 
-    /** Its trips are of none, and where it was left goes. [last]: the book has no other of its type. */
+    /** The phone keeps a panel of its type that is not its own ([BikeUnpairing.another]). */
+    fun another(bike: Bike): Boolean
+
+    /** Its trips are of none, and where it was left goes. [last]: there is no other of its type. */
     fun letTripsGo(bike: Bike, last: Boolean): Boolean
 
     /** Its panel is forgotten whole, and until [released] no other motorcycle's takes its place. */
@@ -50,29 +57,51 @@ internal interface BikeThings {
 
 /**
  * The rider deletes a motorcycle: its nickname, what its panel said, where it was left and its pairing go, and its trips stay, of none. That it is to go is written before anything of it goes and until all of it went
- * ([BikeBook.leaving]), and the book lets go of it last: the app ended in the middle goes on at the next start ([finish]), and no trip is ever of a motorcycle that there is not. The same panel paired again is a new
- * motorcycle, since nothing is left to know it by.
+ * ([BikeBook.leaving]), and the book lets go of it last: the app ended in the middle, or a Ligar that comes meanwhile and waits for nothing, has it gone on with later ([finish]), and no trip is ever of a motorcycle that there
+ * is not. The same panel paired again is a new motorcycle, since nothing is left to know it by.
  */
 internal class BikeErasing(private val book: BikeBook, private val things: BikeThings) {
-    /** Deletes the motorcycle [number]. False when it could not be begun, and then nothing changed, or done whole. */
+    /** Its trips went in this turn. */
+    private var begun = false
+
+    /**
+     * Deletes the motorcycle [number]. False when it was not done whole: then, with nothing of it gone, it is not to be deleted any more, and is as it was; with something gone, it stays written that it is
+     * ([BikeBook.leaving]), and what is left goes when it can. Another one left half done goes first.
+     */
     fun erase(number: Int): Boolean {
         if (book.waits || !book.migrated || !things.free) return false
-        val bike = book.of(number) ?: return false
-        if (things.hasTrips(bike)) book.apart = true
-        book.leaving = number
-        return finish()
+        if (book.leaving != number && !finish()) return false
+        return book.of(number)?.let(::goes) ?: false
     }
 
-    /** Goes on with the one that was being deleted; true when there is none, or none any more. */
+    private fun goes(bike: Bike): Boolean {
+        val again = book.leaving == bike.number
+        val trips = things.trips(bike)
+        val apart = book.apart
+        if (trips > 0) book.apart = true
+        book.leaving = bike.number
+        begun = false
+        val gone = finish()
+        if (!gone && !again && !begun && things.trips(bike) == trips) {
+            book.leaving = null
+            book.apart = apart
+        }
+        return gone
+    }
+
+    /** Goes on with the one that was being deleted, while nothing is on; true when there is none, or none any more. */
     fun finish(): Boolean {
         val number = book.leaving ?: return true
         // It is there and cannot be read now: what is of it is not known.
         val bike = book.of(number) ?: return !book.has(number)
+        if (!things.idle) return false
         val others = book.all().filter { it.number != number }
-        val last = others.none { it.type == bike.type }
+        val last = others.none { it.type == bike.type } && !things.another(bike)
         var gone = false
         try {
-            gone = things.letTripsGo(bike, last) && things.unpair(bike, last) && things.forgetReadings(bike, last) && leave(bike, others)
+            begun = things.letTripsGo(bike, last)
+            // The trips may take long, and a Ligar does not wait for them.
+            gone = begun && things.idle && things.unpair(bike, last) && things.forgetReadings(bike, last) && leave(bike, others)
             // Again: a copy brought back meanwhile may have said that a trip is of it.
             if (gone) things.letTripsGo(bike, last = false)
         } finally {
@@ -81,40 +110,74 @@ internal class BikeErasing(private val book: BikeBook, private val things: BikeT
         return gone
     }
 
-    /** It is in the book no more, and the app is about the one of the [others] seen last, if it was about this one. */
+    /**
+     * It is in the book no more, and the app is about the one of the [others] seen last, if it was about this one. With none of the panel in use on show the app was about none, and its panel stays: then only one that has that
+     * panel takes its place, as when the app ended with the panel of the next one written and the next one not yet.
+     */
     private fun leave(bike: Bike, others: List<Bike>): Boolean {
+        val shown = book.shownNow()?.number
         val next = others.maxWithOrNull(compareBy({ it.seenAtMs }, { it.here }))
-        if (bike.number == book.current || bike.number == book.shownNow()?.number) next?.let(things::become)
+            ?.takeIf { bike.number == shown || bike.number == book.current && it.number == shown }
+        if (next != null) {
+            if (!things.idle) return false
+            things.become(next)
+        }
         return book.remove(bike.number)
+    }
+}
+
+/** How the panel of a motorcycle that is deleted goes: from what the connection reads ([slots]), from what is kept of each one ([turns]) and from Android ([out]). */
+internal class BikeUnpairing(private val slots: Map<PanelType, LinkSlot>, private val turns: BikeTurns, private val out: Out) {
+    /** What is told of it, outside what REau keeps. */
+    class Out(
+        /** Nothing is in the place of this kind of panel any more. */
+        val emptied: (PanelType) -> Unit,
+        /** Android's association with its Pod goes, or, when told so, every one that REau has. */
+        val leavePod: (bike: Bike, all: Boolean) -> Unit,
+        /** Android has the dash of this name to join no more. False when that was not written. */
+        val unjoin: (name: String) -> Boolean,
+    )
+
+    /** What the connection reads is of a panel that is not [bike]'s, or cannot be told: with none of its type left in the book, one that the book does not know. */
+    fun another(bike: Bike): Boolean = slots.getValue(bike.type).let { slot -> slot.unreadable || slot.read().let { it != null && it.id != bike.panelId } }
+
+    fun unpair(bike: Bike, last: Boolean): Boolean {
+        turns.holdForForget()
+        val dash = bike.type == PanelType.DASH
+        val slot = slots.getValue(bike.type)
+        val inUse = bike.panelId.isNotEmpty() && slot.read()?.id == bike.panelId
+        if (slot.unreadable || inUse && !slot.write(null)) return false
+        if (inUse) out.emptied(bike.type)
+        if (!dash) runCatching { out.leavePod(bike, last) }
+        // Before the book lets go of it, or an end of the app just then would leave what is kept there for good.
+        val dropped = turns.step(evenOff = true) { kept.drop(bike.number) } != false
+        return dropped && (!dash || out.unjoin(bike.key.name))
     }
 }
 
 /** What there is of the motorcycles on this phone ([bikeShelf]); [steps] are the app's. */
 private fun bikeThings(app: Context, book: BikeBook, steps: BikeSteps): BikeThings = object : BikeThings {
     private val trips get() = TripWatch.store(app)
+    private val pairing = BikeUnpairing(
+        linkSlots(DashPairing.open(app), PodStore.open(app)), BikeLinks.of(app),
+        BikeUnpairing.Out({ BikeLinks.emptied(app, it) }, ::leavePod, { DashPairing.open(app).unjoin(it) }),
+    )
 
-    override val free: Boolean get() = nothingOn() && trips.restoring.get() == 0 && !erasingBike.value
+    override val idle: Boolean get() = nothingOn(app)
 
-    override fun hasTrips(bike: Bike): Boolean = trips.hasTripsOf(bike.number)
+    override val free: Boolean get() = idle && trips.restoring.get() == 0 && !erasingBike.value
+
+    override fun trips(bike: Bike): Int = trips.tripsOf(bike.number)
+
+    override fun another(bike: Bike): Boolean = pairing.another(bike)
 
     override fun letTripsGo(bike: Bike, last: Boolean): Boolean = trips.letGoOf(bike, last)
 
-    override fun unpair(bike: Bike, last: Boolean): Boolean {
-        BikeLinks.of(app).holdForForget()
-        val dash = bike.type == PanelType.DASH
-        val slot = if (dash) DashSlot(DashPairing.open(app)) else PodSlot(PodStore.open(app))
-        val inUse = bike.panelId.isNotEmpty() && slot.read()?.id == bike.panelId
-        if (slot.unreadable || inUse && !slot.write(null)) return false
-        if (inUse) BikeLinks.emptied(app, bike.type)
-        if (!dash) leavePod(bike, last)
-        // Before the book lets go of it, or an end of the app just then would leave what is kept there for good.
-        val dropped = BikeLinks.of(app).step(evenOff = true) { kept.drop(bike.number) } != false
-        return dropped && (!dash || DashPairing.open(app).unjoin(bike.key.name))
-    }
+    override fun unpair(bike: Bike, last: Boolean): Boolean = pairing.unpair(bike, last)
 
-    private fun leavePod(bike: Bike, last: Boolean) {
+    private fun leavePod(bike: Bike, all: Boolean) {
         if (PodReadings.shared.state.value.serial == bike.key.name) PodReadings.shared.clearAnswers()
-        runCatching { leavePodCompanion(app, bike.key.address, all = last) }
+        leavePodCompanion(app, bike.key.address, all)
     }
 
     override fun forgetReadings(bike: Bike, last: Boolean): Boolean {
@@ -127,9 +190,10 @@ private fun bikeThings(app: Context, book: BikeBook, steps: BikeSteps): BikeThin
 
     override fun become(next: Bike) {
         // First on the disk: a start from here on has the panel of the one that is current.
-        PanelWait.keep(app, next.number, next.type)
+        PanelWait.keep(app, next.number, next.type, atOnce = true)
         steps.choose(next.number)
-        PanelWait.apply(app)
+        // Else it waits for what came on to stop, as any panel does.
+        if (idle) PanelWait.apply(app)
     }
 
     override fun released(number: Int?) {
@@ -138,9 +202,21 @@ private fun bikeThings(app: Context, book: BikeBook, steps: BikeSteps): BikeThin
     }
 }
 
-/** At the app's start, before anything else is done to the motorcycles: one that was being deleted goes. Not while something kept cannot be read ([BikeBook.waits]). */
+/**
+ * At the app's start, before anything else is done to the motorcycles, and each time that nothing is on any more: one that was being deleted goes. Not while something kept cannot be read ([BikeBook.waits]), nor at the start
+ * of a process whose projection the system cut and may bring back.
+ */
 internal fun finishErasing(app: Context, book: BikeBook, steps: BikeSteps) {
-    if (!book.waits && book.leaving != null) BikeErasing(book, bikeThings(app, book, steps)).finish()
+    if (!book.waits && book.leaving != null && !BikeLinks.comesBack(app)) BikeErasing(book, bikeThings(app, book, steps)).finish()
+}
+
+/** The projection stopped: one whose deleting it cut is gone on with. */
+internal fun finishErasingSoon(app: Context) {
+    waits.launch {
+        if (BikeBook.open(app).leaving == null) return@launch
+        waitForNothing(app)
+        BikeWatch.change(app, due = { BikeBook.open(app).leaving != null }) { finishErasing(app, BikeBook.open(app), it) }
+    }
 }
 
 private val waits = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -149,18 +225,25 @@ private val waits = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 private const val MOST_WAIT_MS = 5_000L
 private const val LOOK_MS = 100L
 
-private fun nothingOn(): Boolean = ProjectionService.projection.value.let { it.phase == Phase.STOPPED && !it.stopping } && TripWatch.runs?.run == null
+/** No projection, nor a Ligar that has not said yet that it is one, nor a trip being recorded. */
+private fun nothingOn(app: Context): Boolean =
+    ProjectionService.projection.value.let { it.phase == Phase.STOPPED && !it.stopping } && !BikeLinks.of(app).starting && TripWatch.runs?.run == null
 
-/** The rider deletes the motorcycle [number], with the projection off: what the last one left is waited for, and it is done whole, also with the page left at once. A word says it when it is not done. */
+private suspend fun waitForNothing(app: Context) {
+    withTimeoutOrNull(MOST_WAIT_MS) { while (!nothingOn(app)) delay(LOOK_MS) }
+}
+
+/** The rider deletes the motorcycle [number], with the projection off: what the last one left is waited for, and it is done whole, also with the page left at once. A word says it when it is not done, or not all of it yet. */
 internal fun eraseMotorcycle(context: Context, number: Int) {
     val app = context.applicationContext
     waits.launch {
-        withTimeoutOrNull(MOST_WAIT_MS) { while (!nothingOn()) delay(LOOK_MS) }
+        waitForNothing(app)
         BikeWatch.change(app) { steps ->
             val book = BikeBook.open(app)
             val gone = runCatching { BikeErasing(book, bikeThings(app, book, steps)).erase(number) }.getOrDefault(false)
             RideDiagnostics.log("ui", "the rider deleted a motorcycle${if (gone) "" else ": not done"}")
-            if (!gone) Handler(Looper.getMainLooper()).post { Toast.makeText(app, R.string.moto_delete_failed, Toast.LENGTH_LONG).show() }
+            val word = if (book.leaving == number) R.string.moto_delete_later else R.string.moto_delete_failed
+            if (!gone) Handler(Looper.getMainLooper()).post { Toast.makeText(app, word, Toast.LENGTH_LONG).show() }
         }
     }
 }

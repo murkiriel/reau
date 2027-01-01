@@ -33,12 +33,12 @@ internal object PanelWait {
 
     private fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    /** [type] waits, of the motorcycle [bike]; null: nothing waits any more. */
-    fun keep(context: Context, bike: Int?, type: PanelType?) = keep(prefs(context), bike, type)
+    /** [type] waits, of the motorcycle [bike]; null: nothing waits any more. [atOnce]: it is on the disk when this ends. */
+    fun keep(context: Context, bike: Int?, type: PanelType?, atOnce: Boolean = false) = keep(prefs(context), bike, type, atOnce)
 
     @Synchronized
-    internal fun keep(prefs: SharedPreferences, bike: Int?, type: PanelType?) {
-        prefs.edit { if (type == null) remove(TYPE) else putString(TYPE, type.name) }
+    internal fun keep(prefs: SharedPreferences, bike: Int?, type: PanelType?, atOnce: Boolean = false) {
+        prefs.edit(commit = atOnce) { if (type == null) remove(TYPE) else putString(TYPE, type.name) }
         waiting.value = bike.takeIf { type != null }
     }
 

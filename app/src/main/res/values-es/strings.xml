@@ -1943,6 +1943,7 @@
     <string name="moto_delete_ask">¿Borrar la moto %1$s?</string>
     <string name="moto_delete_text">Se borran el apodo, los datos del panel, el lugar donde quedó estacionada y el emparejamiento. Sus trayectos se quedan guardados, sin moto. Una copia antigua de los trayectos puede traer la moto de vuelta. Esto no se puede deshacer.</string>
     <string name="moto_delete_failed">No se pudo borrar la moto. Inténtalo de nuevo.</string>
+    <string name="moto_delete_later">La moto todavía no se ha borrado del todo. REau termina cuando se apague o se abra de nuevo.</string>
     <string name="moto_connects_other">REau se conecta a la otra moto, %1$s. Para conectarse a esta, tócala en Mis motos.</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">Hay %1$d trayecto sin moto en Datos de la moto, en “Cambiar de moto”.</item>

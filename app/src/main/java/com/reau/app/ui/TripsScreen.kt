@@ -59,11 +59,11 @@ internal fun TripsScreen(
     val store = remember { TripWatch.store(context) }
     // The list, the totals, the periods, the search and what is shared are of the motorcycle in use alone; the copy and what the files take are of all.
     val bikes = bikesNow(status.changes)
-    val read by produceState<Pair<TripsOfBike, Long>?>(null, status.changes, bikes?.current) {
+    val read by produceState<Pair<TripsOfBike, Long>?>(null, status.changes, bikes?.trips) {
         value = withContext(Dispatchers.IO) { store.entriesByBike() to store.bytes() }
     }
     val kept = read?.let { it.first.mine to it.second }
-    val moto = bikes?.takeIf { it.several }?.shown
+    val moto = bikes?.shownTrips
     val today = rememberToday().toEpochDay()
     val numbers = rememberTripNumbers(settings.podDistanceUnit, pod)
     var open by rememberSaveable { mutableStateOf<Long?>(null) }

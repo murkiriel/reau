@@ -24,7 +24,8 @@ internal class BikeTurns(private val phone: Phone) {
     )
 
     /** Between a Ligar that looked at the pairings and the projection that says it is on. */
-    @Volatile private var starting = false
+    @Volatile var starting = false
+        private set
 
     /** Between an "Esquecer" and the motorcycle forgotten. */
     @Volatile private var forgetting = false

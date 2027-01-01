@@ -70,4 +70,17 @@ class BikeRidesTest {
         heard.see(BikeSight(pod = true, serial = "ZQ7K4XW9P"))
         assertEquals("its serial says which it is", 1, told)
     }
+
+    @Test
+    fun `a Pod that comes again with no serial while it was being deleted is the rider's again`() {
+        val (gone, other) = listOf(testAddress() to "ZQ7K4XW9P", testAddress(9) to "ZQ7K4XW9Q").map { (at, serial) -> book.connectedPod(serial, at, 7)!!.number }
+        val rides = BikeRides(book, BikeSources({ "" }, { address }, { 7 }, {}, {}))
+        book.leaving = other
+        rides.see(BikeSight(pod = true))
+        assertEquals("another one does not stop it", other, book.leaving)
+        book.leaving = gone
+        rides.see(BikeSight())
+        rides.see(BikeSight(pod = true))
+        assertEquals(null, book.leaving)
+    }
 }

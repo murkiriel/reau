@@ -1,5 +1,6 @@
 package com.reau.app.bikes
 
+import android.content.SharedPreferences
 import com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs
 import com.reau.app.settings.PanelType
 import com.reau.app.settings.SettingsStore
@@ -55,6 +56,22 @@ class PanelWaitTest {
         assertEquals(PanelType.DASH, panel())
         PanelWait.keep(kept, null, null)
         assertEquals("given up", PanelType.POD, panel())
+    }
+
+    @Test
+    fun `what is asked to be on the disk at once is, and what a screen asks for does not hold it`() {
+        val how = ArrayList<String>()
+        val watched = object : SharedPreferences by kept {
+            override fun edit(): SharedPreferences.Editor = kept.edit().let { real ->
+                object : SharedPreferences.Editor by real {
+                    override fun commit() = real.commit().also { how += "commit" }
+                    override fun apply() = real.apply().also { how += "apply" }
+                }
+            }
+        }
+        PanelWait.keep(watched, 1, PanelType.POD, atOnce = true)
+        PanelWait.keep(watched, 1, PanelType.POD)
+        assertEquals(listOf("commit", "apply"), how)
     }
 
     @Test

@@ -43,7 +43,7 @@ class BikeScreensWiredTest {
         assertTrue("BikeData(nav, live)\n" in source("MainScreens.kt"))
         assertTrue("com.reau.app.ui.BikePanelWaits(live.reload)" in source("MainScreens.kt"))
         assertTrue("com.reau.app.bikes.BikeWatch.panelChosen(this@MainActivity, before, it)" in source("MainActivity.kt"))
-        assertTrue("val moto = bikes?.takeIf { it.several }?.shown\n" in source("ui/TripsScreen.kt"))
+        assertTrue("val moto = bikes?.shownTrips\n" in source("ui/TripsScreen.kt"))
         assertTrue("val moto = bikes?.takeIf { it.several }?.shown\n" in source("ui/TripHomeCard.kt"))
         assertTrue("if (several) {" in source("ui/BikeCard.kt"))
     }

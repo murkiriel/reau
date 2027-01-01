@@ -72,7 +72,7 @@ class SavePairingTest {
         val screen = File("src/main/java/com/reau/app/ui/WifiScreen.kt").readText()
         assertTrue("both go together", "val forget = { typed = \"\"; actions.onForgetDash() }" in screen)
         assertTrue("from the dialog", "ForgetDashDialog({ confirmForget = false }) { confirmForget = false; forget() }" in screen)
-        assertTrue("never of a motorcycle that is not on the card", "if (confirmForget && canForget) ForgetDashDialog(" in screen && "}.takeIf { canForget }," in screen)
+        assertTrue("never of a motorcycle that is not on the card", "if (confirmForget && canForget) ForgetDashDialog(" in screen && "if (known && !canForget) null else ({" in screen)
         assertTrue("and from the row, with the projection off", "if (projectionRunning) confirmForget = true else forget()" in screen)
         assertEquals("and by no other way", 1, Regex("""actions\.onForgetDash\b""").findAll(screen).count())
     }

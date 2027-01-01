@@ -33,10 +33,15 @@ internal data class BikesShown(
     val before: Int? = null,
     /** There are trips of a motorcycle that was deleted, and they are not of the one left alone. */
     val apart: Boolean = false,
+    /** The one whose trips are on the screens ([ofTrips]): [current], or another when the panel in use has none. */
+    val trips: Int? = current,
 ) {
     override fun toString(): String = "BikesShown"
 
     val shown: BikeShown? get() = all.firstOrNull { it.number == current }
+
+    /** Of which motorcycle the trips on the screens are, when they say it ([several]). */
+    val shownTrips: BikeShown? get() = if (several) all.firstOrNull { it.number == trips } else null
 
     /** With two or more, what is on the screens is of one of them, and they say which. With one, nothing of this shows, unless there are trips [apart]. */
     val several: Boolean get() = all.size >= 2 || apart && all.size == 1
@@ -50,7 +55,7 @@ internal fun BikeBook.snapshot(live: Int?, paired: Map<PanelType, Int> = emptyMa
     val all = all().map { BikeShown(it.number, it.type, it.nickname, it.key.name, it.version, it.here) }
     val alike = all.filter { it.unnamed }.groupingBy { it.type }.eachCount()
     val named = all.map { if (it.unnamed && (alike[it.type] ?: 0) > 1) it.copy(numbered = true) else it }
-    return BikesShown(named, shownNow()?.number, live, paired, before = current, apart = apart)
+    return BikesShown(named, shownNow()?.number, live, paired, before = current, apart = apart, trips = ofTrips()?.number)
 }
 
 /** What choosing a motorcycle does to the panel's mode. */

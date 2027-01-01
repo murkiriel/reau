@@ -1895,6 +1895,7 @@
     <string name="moto_delete_ask">Motorrad %1$s löschen?</string>
     <string name="moto_delete_text">Löscht den Spitznamen, die Daten der Anzeige, den Ort, wo das Motorrad geparkt war, und die Kopplung. Seine Fahrten bleiben gespeichert, ohne Motorrad. Eine alte Kopie der Fahrten kann das Motorrad zurückbringen. Das lässt sich nicht rückgängig machen.</string>
     <string name="moto_delete_failed">Das Motorrad konnte nicht gelöscht werden. Versuche es erneut.</string>
+    <string name="moto_delete_later">Das Motorrad ist noch nicht ganz gelöscht. REau erledigt den Rest, wenn er ausgeschaltet oder neu geöffnet wird.</string>
     <string name="moto_connects_other">REau verbindet sich mit dem anderen Motorrad, %1$s. Um dieses zu verbinden, tippe es unter Meine Motorräder an.</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">%1$d Fahrt ohne Motorrad findest du in Motorraddaten unter „Motorrad wechseln“.</item>

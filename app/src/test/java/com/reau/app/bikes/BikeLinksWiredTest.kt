@@ -81,8 +81,8 @@ class BikeLinksWiredTest {
         )
         val steps = code("bikes/BikeLinkSteps.kt")
         assertTrue("the first look is the app's start, and no stop", "projection.map { it.phase == Phase.STOPPED && !it.stopping }.distinctUntilChanged().drop(1).collect" in steps)
-        assertTrue("if (idle) Handler(Looper.getMainLooper()).post { settleBikes(app) }" in steps)
-        assertTrue("a choice that waits is on the screens as soon as something is on again", "post { settleBikes(app) } else if (BikeLinks.of(app).open) BikeWatch.refresh(app)" in steps)
+        assertTrue("if (idle) { Handler(Looper.getMainLooper()).post { settleBikes(app) }" in steps.replace(Regex("\\s+"), " "))
+        assertTrue("a choice that waits is on the screens as soon as something is on again", "} else if (BikeLinks.of(app).open) BikeWatch.refresh(app)" in steps)
         assertTrue("with the switch off a stop does nothing", "due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }" in steps)
         assertTrue("if (!due()) return@launch" in watch)
         assertTrue("one left open ends by itself", "postDelayed({ settleBikes(app) }, BikeAddition.MOST_MS)" in steps)
@@ -152,21 +152,23 @@ class BikeLinksWiredTest {
     fun `what is deleted of a motorcycle on this phone is its own alone, held until the book has it no more`() {
         val text = code("bikes/BikeErase.kt")
         inOrder(
-            text.between("override fun unpair(", "override fun forgetReadings("), "BikeLinks.of(app).holdForForget()",
-            "val inUse = bike.panelId.isNotEmpty() && slot.read()?.id == bike.panelId", "if (slot.unreadable || inUse && !slot.write(null)) return false",
-            "if (inUse) BikeLinks.emptied(app, bike.type)", "if (!dash) leavePod(bike, last)",
-            "val dropped = BikeLinks.of(app).step(evenOff = true) { kept.drop(bike.number) } != false", "dropped && (!dash || DashPairing.open(app).unjoin(bike.key.name))", "PodReadings.shared.clearAnswers()", "leavePodCompanion(app, bike.key.address, all = last)",
+            text.substringAfter("private fun bikeThings("), "linkSlots(DashPairing.open(app), PodStore.open(app)), BikeLinks.of(app),",
+            "BikeUnpairing.Out({ BikeLinks.emptied(app, it) }, ::leavePod, { DashPairing.open(app).unjoin(it) }),", "trips.tripsOf(bike.number)", "pairing.another(bike)", "trips.letGoOf(bike, last)",
+            "pairing.unpair(bike, last)", "PodReadings.shared.clearAnswers()", "leavePodCompanion(app, bike.key.address, all)",
         )
         inOrder(
             text.between("override fun forgetReadings(", "override fun become("), "DashReadings.clear(bike.number)", "if (last) DashReadings.clear(null)",
             "return DashReadingsStore.open(app).erase(bike.number)",
         )
-        inOrder(text.between("override fun become(", "override fun released("), "PanelWait.keep(app, next.number, next.type)", "steps.choose(next.number)", "PanelWait.apply(app)")
-        inOrder(text.between("override fun released(", "internal fun finishErasing("), "BikeLinks.of(app).forgotten(number)", "DashReadings.use(book.shownOf(PanelType.DASH)?.number)")
-        assertTrue("override val free: Boolean get() = nothingOn() && trips.restoring.get() == 0 && !erasingBike.value" in text)
-        assertTrue("it.phase == Phase.STOPPED && !it.stopping } && TripWatch.runs?.run == null" in text)
-        inOrder(text.substringAfter("internal fun eraseMotorcycle("), "while (!nothingOn()) delay(LOOK_MS)", "BikeWatch.change(app)", ".erase(number)")
-        assertTrue("if (!book.waits && book.leaving != null) BikeErasing(book, bikeThings(app, book, steps)).finish()" in text)
+        inOrder(text.between("override fun become(", "override fun released("), "PanelWait.keep(app, next.number, next.type, atOnce = true)", "steps.choose(next.number)", "if (idle) PanelWait.apply(app)")
+        inOrder(text.between("override fun released(", "internal fun finishErasing(app: Context,"), "BikeLinks.of(app).forgotten(number)", "DashReadings.use(book.shownOf(PanelType.DASH)?.number)")
+        assertTrue("override val free: Boolean get() = idle && trips.restoring.get() == 0 && !erasingBike.value" in text)
+        assertTrue("override val idle: Boolean get() = nothingOn(app)" in text)
+        assertTrue("also a Ligar that is beginning", "it.phase == Phase.STOPPED && !it.stopping } && !BikeLinks.of(app).starting && TripWatch.runs?.run == null" in text)
+        inOrder(text.substringAfter("internal fun eraseMotorcycle("), "waitForNothing(app)", "BikeWatch.change(app)", ".erase(number)", "if (book.leaving == number) R.string.moto_delete_later else R.string.moto_delete_failed")
+        assertTrue("if (!book.waits && book.leaving != null && !BikeLinks.comesBack(app)) BikeErasing(book, bikeThings(app, book, steps)).finish()" in text)
+        inOrder(text.substringAfter("internal fun finishErasingSoon("), "waitForNothing(app)", "BikeWatch.change(app, due = { BikeBook.open(app).leaving != null })", "finishErasing(app, BikeBook.open(app), it)")
+        inOrder(code("bikes/BikeLinkSteps.kt").between("suspend fun followStops(", "private fun settleBikes("), "if (idle) {", "settleBikes(app)", "finishErasingSoon(app)", "} else if")
         inOrder(
             code("bikes/BikeWatch.kt").between("fun start(", "fun choose("), "book.heedStart(", "finishErasing(app, book, steps)", "steps.start { migrateBikes(", "BikeLinks.of(app).begin()",
         )

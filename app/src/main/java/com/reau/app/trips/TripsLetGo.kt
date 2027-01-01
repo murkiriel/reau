@@ -5,8 +5,8 @@ import com.reau.app.settings.PanelType
 
 // A motorcycle that the rider deletes ([com.reau.app.bikes.BikeErasing]): its trips stay, whole, and are of none.
 
-/** Whether a trip, or a piece of one, is of the motorcycle [bike]. */
-internal fun TripStore.hasTripsOf(bike: Int): Boolean = ids().any { id -> bikes.label(id).let { it.bike == bike || bike in it.pieces.values } }
+/** How many trips are of the motorcycle [bike], or have a piece that is. */
+internal fun TripStore.tripsOf(bike: Int): Int = ids().count { id -> bikes.label(id).let { it.bike == bike || bike in it.pieces.values } }
 
 /**
  * The trips of [bike], and the pieces of the joined ones, are of none, with their names, notes and places as they are; where it was left goes. [last]: there is no other of its type, and the place kept for none of that

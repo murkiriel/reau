@@ -59,7 +59,7 @@ class TripsScreenIsWiredTest {
     fun `what changed outside is looked at when the window is back, and the files are read off the main thread, again only when they changed`() {
         assertTrue("LaunchedEffect(focused, settings.recordsTrips, settings.useLocation, status.moment == TripMoment.OFF) { if (settings.recordsTrips) TripWatch.look(context) }" in screen)
         assertTrue("LocalWindowInfo.current.isWindowFocused" in screen)
-        assertTrue("(null, status.changes, bikes?.current) {\n        value = withContext(Dispatchers.IO) { store.entriesByBike() to store.bytes() }" in screen)
+        assertTrue("(null, status.changes, bikes?.trips) {\n        value = withContext(Dispatchers.IO) { store.entriesByBike() to store.bytes() }" in screen)
         val tile = source("ui/TripTile.kt")
         assertTrue("with the switch off the phone is asked nothing", "LaunchedEffect(focused, on, status.moment == TripMoment.OFF) { if (on) TripWatch.look(context) }" in tile)
         assertTrue("while a trip is recorded nothing is counted", "if (words == null) value = withContext(Dispatchers.IO) { store.entriesByBike().mine.count { !it.received } }" in tile)

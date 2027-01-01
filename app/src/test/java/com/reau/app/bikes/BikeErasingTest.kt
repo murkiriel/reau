@@ -3,7 +3,10 @@ package com.reau.app.bikes
 import com.reau.app.dash.DashPairing
 import com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs
 import com.reau.app.pod.testAddress
+import com.reau.app.service.Projection
+import com.reau.app.settings.PanelChoice
 import com.reau.app.settings.PanelType
+import com.reau.app.settings.SettingsStore
 import com.reau.app.trips.TripJournal
 import com.reau.app.trips.TripLabel
 import com.reau.app.trips.TripNote
@@ -14,9 +17,10 @@ import com.reau.app.trips.TripRules
 import com.reau.app.trips.TripStore
 import com.reau.app.trips.anyLoose
 import com.reau.app.trips.entriesByBike
-import com.reau.app.trips.hasTripsOf
 import com.reau.app.trips.letGoOf
+import com.reau.app.trips.tripsOf
 import java.io.File
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -31,14 +35,17 @@ import org.junit.rules.TemporaryFolder
 class BikeErasingTest {
     @get:Rule val folder = TemporaryFolder()
     private val garage = BikeGarage()
-    private val book get() = garage.book
+    private val book get() = garage.book.also { it.panel = { panel } }
     private lateinit var rig: TripRig
     private val store: TripStore get() = rig.store.also { it.book = book }
     private val readings = HashMap<Int, String>()
-    private var panel = PanelType.DASH
+    private val waitFile = FailingPrefs(writes = garage.writes)
+    private val settingsFile = FailingPrefs(writes = garage.writes)
+    private val panel get() = PanelWait.panel(waitFile) { SettingsStore(settingsFile) }
     private var free = true
     private val home = "RE_ZZ99_000111"
     private val road = "RE_ZZ99_000222"
+    private val said = ArrayList<String>()
 
     private class Ended : RuntimeException()
 
@@ -46,34 +53,62 @@ class BikeErasingTest {
     private var steps = Int.MAX_VALUE
     private fun <T> step(what: () -> T): T = if (steps-- > 0) what() else throw Ended()
 
+    /** How many more times it is looked at with nothing on: a Ligar comes then. */
+    private var looks = Int.MAX_VALUE
+
+    private var turns = newTurns()
+
+    private fun newTurns() = BikeTurns(
+        BikeTurns.Phone({ true }, { garage.kept }, { Projection() }, { false }) { idle ->
+            BikeSwap(garage.book, garage.kept, garage.places, SwapWorld(idle) { garage.now })
+        },
+    )
+
+    private fun pairing() = BikeUnpairing(
+        garage.places.slots, turns,
+        BikeUnpairing.Out({ said += "emptied $it" }, { bike, all -> said += "leave ${bike.number} $all" }, { garage.dash.unjoin(it) }),
+    )
+
     private val things = object : BikeThings {
+        override val idle get() = looks-- > 0
         override val free get() = this@BikeErasingTest.free
 
-        override fun hasTrips(bike: Bike) = store.hasTripsOf(bike.number)
+        override fun trips(bike: Bike) = store.tripsOf(bike.number)
+
+        override fun another(bike: Bike) = pairing().another(bike)
 
         override fun letTripsGo(bike: Bike, last: Boolean) = step { store.letGoOf(bike, last) }
 
-        override fun unpair(bike: Bike, last: Boolean) = step {
-            garage.idle = false
-            val slot = garage.places.slots.getValue(bike.type)
-            (slot.read()?.id != bike.panelId || slot.write(null)) && garage.kept.drop(bike.number) && garage.dash.unjoin(bike.key.name)
-        }
+        override fun unpair(bike: Bike, last: Boolean) = step { pairing().unpair(bike, last) }
 
         override fun forgetReadings(bike: Bike, last: Boolean) = step { true.also { readings.remove(bike.number) } }
 
         override fun become(next: Bike) = step {
-            panel = next.type
-            garage.swap.choose(next.number) { book.current = next.number }
+            PanelWait.keep(waitFile, next.number, next.type, atOnce = true)
+            turns.step { choose(next.number) { book.current = next.number } }
+            PanelWait.take(waitFile) { SettingsStore(settingsFile) }
+            Unit
         }
 
         override fun released(number: Int?) {
-            garage.idle = true
-            number?.let(garage.kept::forget)
-            if (steps > 0) garage.swap.settle(on = true)
+            if (steps > 0) turns.forgotten(number)
         }
     }
 
     private fun erasing() = BikeErasing(book, things)
+
+    private fun restart() {
+        listOf(waitFile, settingsFile).forEach { it.restart() }
+        turns = newTurns()
+        looks = Int.MAX_VALUE
+        steps = Int.MAX_VALUE
+        garage.restart(first = { erasing().finish() })
+    }
+
+    private fun show(panel: PanelType) = SettingsStore(settingsFile).let { it.save(PanelChoice.withType(it.load(), panel)) }
+
+    @After
+    fun tearDown() = PanelWait.keep(waitFile, null, null)
 
     @Before
     fun setUp() {
@@ -198,7 +233,7 @@ class BikeErasingTest {
         assertTrue(garage.dash.joinedSsids.isEmpty())
         assertEquals(1, store.entriesByBike().mine.size)
         assertNull("nor the place of none", store.parkedPod.read() ?: store.parked.read())
-        garage.restart()
+        restart()
         assertTrue("it does not come back", book.all().isEmpty())
         val again = garage.rideDash(home)
         assertEquals("the same panel is a new motorcycle", 2, again.number)
@@ -216,7 +251,7 @@ class BikeErasingTest {
         assertTrue(erasing().erase(copied))
         assertTrue(erasing().erase(1))
         assertTrue(book.all().isEmpty())
-        assertFalse(store.hasTripsOf(copied))
+        assertEquals(0, store.tripsOf(copied))
     }
 
     @Test
@@ -233,9 +268,7 @@ class BikeErasingTest {
         steps = end
         val done = runCatching { erasing().erase(3) }
         assertEquals("$end", end >= 5, done.isSuccess)
-        steps = Int.MAX_VALUE
-        panel = PanelType.POD.takeIf { end >= 4 } ?: panel
-        garage.restart(first = { erasing().finish() })
+        restart()
         assertEquals("$end", listOf(1, 2), book.all().map { it.number })
         assertEquals("$end", 2, book.current)
         assertEquals("$end", PanelType.POD, panel)
@@ -251,7 +284,7 @@ class BikeErasingTest {
 
     @Test
     fun `writings that stop reaching the disk leave it to be done again, never done by half`() {
-        for (left in 0..14) {
+        for (left in 0..24) {
             val test = BikeErasingTest()
             test.rig = TripRig(File(folder.root, "disk$left"))
             test.diskFullAfter(left)
@@ -262,7 +295,7 @@ class BikeErasingTest {
         fill()
         garage.writes.left = left
         val done = erasing().erase(3)
-        garage.restart(first = { erasing().finish() })
+        restart()
         val stays = book.has(3)
         assertFalse("$left: said to be done, and there again", done && stays)
         if (!stays) {
@@ -295,19 +328,130 @@ class BikeErasingTest {
         assertFalse("it had no trip", book.apart)
     }
 
+    /** The motorcycle of [trip] cannot be written any more, until this goes: it is where the new file is made. */
+    private fun inTheWayOf(trip: Long) = File(rig.dir, "$trip.bike.new").also { it.mkdirs() }.also { File(it, "in the way").writeText("x") }
+
     @Test
     fun `a trip that cannot be written keeps the motorcycle, with its pairing, until it can`() {
         fill()
         val trip = store.ids().first()
-        File(rig.dir, "$trip.bike").delete()
-        File(rig.dir, "$trip.bike").mkdirs()
-        File(rig.dir, "$trip.bike/in the way").writeText("x")
+        val way = inTheWayOf(trip)
         assertFalse(erasing().erase(3))
         assertTrue(book.has(3))
         assertEquals(road, garage.inUse[0]?.id)
         assertEquals(3, book.current)
-        File(rig.dir, "$trip.bike").deleteRecursively()
+        assertNull("the rider was told that it was not done: it does not go by itself later", book.leaving)
+        assertFalse(book.apart)
+        restart()
+        assertTrue(book.has(3))
+        way.deleteRecursively()
         assertTrue(erasing().erase(3))
+    }
+
+    @Test
+    fun `with some of its trips gone and others not, it is said that the rest goes later, and it does`() {
+        fill()
+        ride(3)
+        val last = store.ids().first { store.bikes.label(it).bike == 3 }
+        val way = inTheWayOf(last)
+        assertFalse(erasing().erase(3))
+        assertEquals("one went", 1, store.tripsOf(3))
+        assertEquals(3, book.leaving)
+        assertTrue(book.apart)
+        assertFalse("nor can it be begun again with that in the way", erasing().erase(3))
+        assertEquals("what went before counts", 3, book.leaving)
+        assertFalse("another one waits for it", erasing().erase(1))
+        assertEquals(3, book.leaving)
+        way.deleteRecursively()
+        assertTrue("and then both go", erasing().erase(1))
+        assertEquals(listOf(2), book.all().map { it.number })
+    }
+
+    @Test
+    fun `a Ligar that comes while it goes stops it where it is, and it is done when nothing is on`() {
+        for (look in 0..2) {
+            val test = BikeErasingTest()
+            test.rig = TripRig(File(folder.root, "look$look"))
+            test.ligarAt(look)
+        }
+    }
+
+    private fun ligarAt(look: Int) {
+        fill()
+        looks = look
+        assertFalse("$look", erasing().erase(3))
+        assertTrue("$look", book.has(3))
+        assertEquals("$look: nothing went, or it goes on later", if (look == 0) null else 3, book.leaving)
+        assertEquals("$look: the one in use is not changed under the connection", 3, book.current)
+        assertEquals("$look", PanelType.DASH, panel)
+        assertEquals("$look: nor its pairing taken, before it was", if (look < 2) road else null, garage.inUse[0]?.id)
+        assertEquals("$look", look == 0, store.tripsOf(3) == 1)
+        assertFalse("$look: still on", erasing().finish() && look > 0)
+        looks = Int.MAX_VALUE
+        if (look == 0) return assertTrue(erasing().erase(3))
+        assertTrue("$look", erasing().finish())
+        assertFalse("$look", book.has(3))
+        assertEquals("$look", 2, book.current)
+        assertEquals("$look", PanelType.POD, panel)
+    }
+
+    @Test
+    fun `the last Pod takes no association nor place of one that the book does not know`() {
+        fill()
+        val spot = TripParked(5, -180, 10_000_000, 20_000_000)
+        store.parkedPod.keep(spot)
+        garage.pod.remember(testAddress(33))
+        assertTrue(erasing().erase(2))
+        assertEquals("its own alone", listOf("leave 2 false"), said)
+        assertNotNull(store.parkedPod.read())
+        assertEquals(testAddress(33), garage.pod.address)
+    }
+
+    @Test
+    fun `the last Pod, with no other kept, takes every association that there is`() {
+        fill()
+        garage.ridePod(testAddress(33), "ZQ7K4XW9Q")
+        assertTrue(erasing().erase(2))
+        assertTrue(erasing().erase(4))
+        assertEquals("each one its own while there is another", listOf("leave 2 false", "emptied POD", "leave 4 true"), said)
+    }
+
+    @Test
+    fun `with no motorcycle of the panel in use, another one that goes does not change the panel`() {
+        garage.rideDash(home)
+        garage.now = 2_000
+        garage.rideDash(road)
+        show(PanelType.POD)
+        ride(1)
+        ride(2)
+        assertNull(book.shownNow())
+        assertEquals(2, book.current)
+        assertEquals("the trips are of one alone all the same", listOf(2), store.entriesByBike().mine.map { it.bike })
+        assertTrue(erasing().erase(2))
+        assertEquals(PanelType.POD, panel)
+        assertNull(book.current)
+        assertEquals(listOf(1), store.entriesByBike().mine.map { it.bike })
+    }
+
+    @Test
+    fun `on a new phone with the motorcycles of a copy one is on show, and the kilometres of two are never one sum`() {
+        fun copied(type: PanelType, hash: String, seen: Long) = book.add(Bike(0, type, print = BikePrint("0".repeat(32), hash.repeat(32)), seenAtMs = seen))!!.number
+        val old = copied(PanelType.DASH, "1", 5)
+        val new = copied(PanelType.DASH, "2", 9)
+        ride(old)
+        ride(new)
+        ride(new)
+        assertNull(book.current)
+        assertEquals(new, book.shownNow()?.number)
+        assertEquals(new, book.snapshot(null).shown?.number)
+        assertEquals(listOf(new, new), store.entriesByBike().mine.map { it.bike })
+        show(PanelType.POD)
+        assertNull("there is no Pod", book.shownNow())
+        assertEquals(listOf(new, new), store.entriesByBike().mine.map { it.bike })
+        assertEquals("the screen says whose they are", new, book.snapshot(null).shownTrips?.number)
+        val pod = copied(PanelType.POD, "3", 1)
+        assertEquals(pod, book.shownNow()?.number)
+        assertTrue(store.entriesByBike().mine.isEmpty())
     }
 
     @Test
@@ -333,7 +477,7 @@ class BikeErasingTest {
         fill()
         val trip = store.ids().first()
         store.bikes.write(trip, TripLabel(1, mapOf(trip to 1, trip + 5 to 3)))
-        assertTrue(store.hasTripsOf(3))
+        assertEquals(1, store.tripsOf(3))
         assertTrue(erasing().erase(3))
         assertEquals(TripLabel(1, mapOf(trip to 1, trip + 5 to null)), store.bikes.label(trip))
     }

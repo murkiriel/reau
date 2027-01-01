@@ -1875,6 +1875,7 @@
     <string name="moto_delete_ask">Hapus motor %1$s?</string>
     <string name="moto_delete_text">Menghapus julukan, data panel, tempat motor itu diparkir, dan pemasangannya. Perjalanannya tetap tersimpan, tanpa motor. Salinan perjalanan yang lama dapat mengembalikan motor ini. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="moto_delete_failed">Motor tidak dapat dihapus. Coba lagi.</string>
+    <string name="moto_delete_later">Motor belum terhapus sepenuhnya. REau menyelesaikannya saat dimatikan atau dibuka lagi.</string>
     <string name="moto_connects_other">REau terhubung ke motor lain, %1$s. Untuk terhubung ke yang ini, ketuk motor ini di Motor saya.</string>
     <plurals name="moto_empty_loose">
         <item quantity="other">Ada %1$d perjalanan tanpa motor di Data motor, di “Ganti motor”.</item>

@@ -69,6 +69,8 @@ internal class BikeRides(private val book: BikeBook, private val from: BikeSourc
             // First, since it may be the one being added, and then the book has it from now on.
             runCatching(from.podCame)
             live = from.podAddress()?.let { book.podAt(it) }?.number
+            // One whose deleting was left half done is the rider's again, as one that says its serial is ([BikeSteps.found]).
+            if (live != null && book.leaving == live) book.leaving = null
             return
         }
         if (!before.pod || serial != before.serial) {

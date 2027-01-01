@@ -99,7 +99,7 @@ internal fun WifiScreen(
 /**
  * The dash known, or not yet: then (as after a clean install) how REau finds it, while it cannot see the Wi-Fi list
  * ([scanAllowed] false), with the way to allow the location (only for that list), and a field for the name; with the permission but the
- * phone's Location off ([locationOff]), how to switch it on, and the same field ([DashFindingLook]). Without [canForget] the dash known is another motorcycle's, and it is not forgotten from here.
+ * phone's Location off ([locationOff]), how to switch it on, and the same field ([DashFindingLook]). Without [canForget] the dash known is another motorcycle's: it is neither shown nor forgotten from here.
  */
 @Composable
 private fun WifiGroup(
@@ -138,8 +138,9 @@ private fun WifiGroup(
             }
         },
     )
-    SettingsGroup(R.drawable.ic_ms_wifi, stringResource(R.string.bike_group_wifi), finding + listOf(
-        {
+    SettingsGroup(R.drawable.ic_ms_wifi, stringResource(R.string.bike_group_wifi), finding + listOfNotNull(
+        // The name known is not shown under the card of another motorcycle either.
+        if (known && !canForget) null else ({
             if (known) {
                 val show = RowAction(
                     stringResource(if (shown) R.string.action_hide_name else R.string.action_show_name), "show_ssid",
@@ -147,11 +148,11 @@ private fun WifiGroup(
                 ) { shown = !shown }
                 ActionsRow(
                     stringResource(R.string.pairing_known_title),
-                    listOfNotNull(
+                    listOf(
                         show,
                         RowAction(stringResource(R.string.action_forget), "forget_dash") {
                             if (projectionRunning) confirmForget = true else forget()
-                        }.takeIf { canForget },
+                        },
                     ),
                     sub = if (shown) pairing.ssid else SsidMask.of(pairing.ssid), tag = "ssid_known",
                     info = Info(stringResource(R.string.pairing_known_title), stringResource(R.string.pairing_known_info)),
@@ -159,7 +160,7 @@ private fun WifiGroup(
             } else {
                 ButtonRow(stringResource(R.string.pairing_unknown_title), stringResource(R.string.pairing_unknown_sub), "ssid_known", null)
             }
-        },
+        }),
         {
             // On by default; the switch makes Android suggest the bike's Wi-Fi to join by itself.
             SwitchRow(

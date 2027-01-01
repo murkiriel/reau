@@ -1913,8 +1913,9 @@
     <string name="moto_delete">Elimina moto</string>
     <string name="moto_delete_running">Disattiva la proiezione per eliminare questa moto</string>
     <string name="moto_delete_ask">Eliminare la moto %1$s?</string>
-    <string name="moto_delete_text">Vengono eliminati il soprannome, i dati del pannello, il luogo dove era parcheggiata e l\'associazione. I suoi tragitti restano salvati, senza moto. Una vecchia copia dei tragitti può riportare la moto. L\'operazione non si può annullare.</string>
+    <string name="moto_delete_text">Vengono eliminati il soprannome, i dati del pannello, il luogo dove era parcheggiata e l\'abbinamento. I suoi tragitti restano salvati, senza moto. Una vecchia copia dei tragitti può riportare la moto. L\'operazione non si può annullare.</string>
     <string name="moto_delete_failed">Impossibile eliminare la moto. Riprova.</string>
+    <string name="moto_delete_later">La moto non è ancora eliminata del tutto. REau finisce quando viene spento o riaperto.</string>
     <string name="moto_connects_other">REau si connette all\'altra moto, %1$s. Per connettersi a questa, toccala in Le mie moto.</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">C\'è %1$d tragitto senza moto in Dati della moto, in “Cambia moto”.</item>

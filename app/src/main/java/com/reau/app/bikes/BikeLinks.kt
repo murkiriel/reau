@@ -47,7 +47,7 @@ internal object BikeLinks {
     )
 
     /** The projection that was on when the system ended the process may be brought back. Not with the other kind of panel: one that waited ([PanelWait]) changed as the process began, and its motorcycle goes with it. */
-    private fun comesBack(app: Context): Boolean = PanelWait.applied.value == 0 &&
+    fun comesBack(app: Context): Boolean = PanelWait.applied.value == 0 &&
         ProjectionResume.mayComeBack(ProjectionResumeBook.open(app).read(), SettingsStore.open(app).load().resumeAfterKillInUse(), System.currentTimeMillis())
 
     /** The motorcycle whose pairing of [type] was in use was deleted: nothing is in its place. */
