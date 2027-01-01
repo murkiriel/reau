@@ -62,7 +62,7 @@ internal fun TripWayCard(ui: TripUi, way: TripWayState, modifier: Modifier = Mod
 @Composable
 private fun Way(ui: TripUi, way: TripWayState, modifier: Modifier) {
     val rows = placeRows(ui)
-    var shown by remember(ui.trip.id) { mutableIntStateOf(FIRST_PLACES) }
+    var shown by remember(ui.trip.id) { mutableIntStateOf(if (way.all) PLACES_AGAIN else FIRST_PLACES) }
     // A few more at each frame: hundreds at once would hold the page.
     LaunchedEffect(way.all, rows.size) {
         while (way.all && shown < rows.size) {
@@ -207,6 +207,9 @@ private fun spineWide(): Dp = SPINE * letters()
 /** How many places the card shows before the rider asks for all, and how many more come with each frame then. */
 internal const val FIRST_PLACES = 10
 private const val MORE_EACH_FRAME = 4
+
+/** How many are there at once when all had been asked for before the phone was turned or another page was seen, so that the page comes back where it was. */
+private const val PLACES_AGAIN = 30
 
 private val SPINE = 28.dp
 private val DOT = 14.dp

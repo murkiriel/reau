@@ -120,6 +120,8 @@ class TripStopsTest {
         assertTrue(name.startsWith("Lookout x"))
         assertEquals(TripNote.NAME_MOST, name.length)
         assertTrue(later in file.readText())
+        assertTrue(store.nameStop(id, stops(id).onWay.first(), "\u200C"))
+        assertEquals("one that is not seen is none", "", stops(id).onWay.first().name)
         assertTrue(store.nameStop(id, stops(id).onWay.first(), ""))
         assertEquals("", store.marksOf(id).first().name)
         assertFalse("none of that moment", store.marks.rename(1L, "x"))
@@ -148,6 +150,7 @@ class TripStopsTest {
         val file = File(rig.dir, "$id${TripPins.EXTENSION}")
         val later = "2 something a later REau wrote"
         file.appendText("$later\n")
+        assertEquals("nothing of it is seen", "", TripPin.clean("\u200C \u200D"))
         assertTrue(store.nameStop(id, stops(id).onWay.first(), "Bridge\u200E\tcafe"))
         assertEquals(listOf("Bridge cafe", "Two"), store.pins.of(id).map { it.name })
         assertTrue(later in file.readText())

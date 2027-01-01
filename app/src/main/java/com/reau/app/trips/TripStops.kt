@@ -90,7 +90,7 @@ internal fun TripStore.nameStop(id: Long, stop: TripStop, typed: String): Boolea
     val mark = stop.mark
     val pin = stop.pin
     when {
-        mark != null -> marks.rename(mark.atMs, TripNote.cut(TripNote.of(typed, "").name, TripNote.NAME_MOST).trim())
+        mark != null -> marks.rename(mark.atMs, TripPin.clean(typed))
         pin != null -> pins.change(id, pin, pin.copy(name = TripPin.clean(typed)))
         else -> false
     }

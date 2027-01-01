@@ -38,7 +38,7 @@ internal data class TripPin(val latE7: Int, val lonE7: Int, val atMs: Long? = nu
                 }
             }
             val cut = TripNote.cut(seen, TripNote.NAME_MOST).trim()
-            return if (cut.all { it.code in JOINERS }) "" else cut
+            return if (cut.all { it == ' ' || it.code in JOINERS }) "" else cut
         }
 
         /** The zero width non-joiner and joiner. */
