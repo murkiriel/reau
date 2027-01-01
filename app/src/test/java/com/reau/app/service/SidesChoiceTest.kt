@@ -63,7 +63,7 @@ class SidesChoiceTest {
         assertEquals("both the Ligar and the resume ask for it", 2, Regex("""podModeNow\(""").findAll(source).count() - 1)
         assertTrue("SidesChoice.startEvent(card, pod)" in source && "SidesChoice.startEvent(verdict.card, pod)" in source)
         assertTrue("a service that was the phone's is not reused for the pod, nor the other way round", "sidesForCard == card && sidesForPod == pod" in source)
-        assertTrue("a settings read that fails is no pod mode", "SidesChoice.podMode(card) { SettingsStore.open(this).load() } }.getOrDefault(false)" in source)
+        assertTrue("a settings read that fails is no pod mode", "SidesChoice.podMode(card) { SettingsStore.open(this).load() }\n    }.getOrDefault(false)" in source)
         assertTrue("override fun startPod() = sides?.startPod() ?: Unit" in source && "override fun stopPod() = sides?.stopPod() ?: Unit" in source)
         assertFalse("the plain start event is no longer chosen by hand", "if (card) ProjectionEvent.StartCard else ProjectionEvent.Start" in source)
     }

@@ -1857,4 +1857,9 @@
     <plurals name="moto_erase_all_text">
         <item quantity="other">모든 오토바이의 주행과 받은 주행 %1$d개, 숨긴 구역, “주차한 곳”의 위치를 삭제합니다. 되돌릴 수 없습니다.</item>
     </plurals>
+    <string name="moto_still_paired">REau는 아직 페어링된 오토바이(%1$s)에 연결됩니다. 이 오토바이를 쓰려면 패널을 삭제한 뒤 다시 페어링하세요.</string>
+    <string name="moto_trip_change">이 주행의 오토바이 바꾸기</string>
+    <plurals name="moto_empty_loose">
+        <item quantity="other">오토바이가 지정되지 않은 주행 %1$d개가 오토바이 정보의 “오토바이 바꾸기”에 있습니다.</item>
+    </plurals>
 </resources>

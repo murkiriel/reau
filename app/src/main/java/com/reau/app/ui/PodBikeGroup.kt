@@ -18,6 +18,20 @@ internal fun podOf(facts: com.reau.app.pod.PodFacts, bikes: BikesShown?): com.re
     return facts.copy(serial = bike.name.ifEmpty { null }, version = bike.version.ifEmpty { null })
 }
 
+/** "Esquecer o Pod" forgets the one that is paired: under another motorcycle's card it is not offered. */
+internal fun forgetPodShown(bikes: BikesShown?): Boolean {
+    val bike = bikes?.takeIf { it.several }?.shown ?: return true
+    val paired = bikes.paired[PanelType.POD]
+    return bike.number == paired || paired == null && bike.type != PanelType.POD
+}
+
+/** The motorcycle that is paired for the type of the one on the card, when it is another: REau still connects to it. */
+internal fun stillPaired(bikes: BikesShown?): BikeShown? {
+    val bike = bikes?.takeIf { it.several }?.shown ?: return null
+    val paired = bikes.paired[bike.type]?.takeIf { it != bike.number }
+    return bikes.all.firstOrNull { it.number == paired }
+}
+
 /** A Pod's version and serial, shown in the Dash mode for the motorcycle that has one: nothing of the Pod that is paired is done from here. */
 @Composable
 internal fun PodBikeGroup(bike: BikeShown) {

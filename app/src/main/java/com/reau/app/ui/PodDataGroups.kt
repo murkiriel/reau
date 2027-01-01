@@ -30,10 +30,10 @@ import com.reau.app.ui.theme.REauSpace
 
 /**
  * "Dados da moto" in the Tripper Pod mode, in place of the dash's groups: the version and the serial number the pod said (what it did not say is "Ainda não disse"), and "Esquecer o Pod" with
- * its confirmation. Between them the row that lets Android bring REau back to the front by itself ([back], from [PodBackRow]: hidden where the phone cannot). The serial is not in a log, in the shared records or in the saved state of the screen ([facts] is read as it comes, nothing is kept here).
+ * its confirmation (not under another motorcycle's data, [canForget]). Between them the row that lets Android bring REau back to the front by itself ([back], from [PodBackRow]: hidden where the phone cannot). The serial is not in a log, in the shared records or in the saved state of the screen ([facts] is read as it comes, nothing is kept here).
  */
 @Composable
-fun PodDataGroups(facts: PodFacts, onForget: () -> Unit, back: PodBackRow = PodBackRow.HIDDEN, onAllowBack: () -> Unit = {}) {
+fun PodDataGroups(facts: PodFacts, onForget: () -> Unit, back: PodBackRow = PodBackRow.HIDDEN, onAllowBack: () -> Unit = {}, canForget: Boolean = true) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     if (confirm) ForgetPodDialog({ confirm = false }) { confirm = false; onForget() }
     val notSaid = stringResource(R.string.bike_not_said)
@@ -52,7 +52,7 @@ fun PodDataGroups(facts: PodFacts, onForget: () -> Unit, back: PodBackRow = PodB
                 )
             },
             if (back == PodBackRow.HIDDEN) null else ({ PodBackRowView(back, onAllowBack) }),
-            forgetRow,
+            forgetRow.takeIf { canForget },
         ),
         tag = "group_pod",
     )

@@ -3,6 +3,11 @@ package com.reau.app.bikes
 import com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs
 import com.reau.app.pod.testAddress
 import com.reau.app.settings.PanelType
+import com.reau.app.trips.TripEntry
+import com.reau.app.trips.TripTotals
+import com.reau.app.ui.forgetPodShown
+import com.reau.app.ui.stillPaired
+import com.reau.app.ui.tripMayMove
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -61,18 +66,6 @@ class BikeScreensTest {
     }
 
     @Test
-    fun `the mode that waited changes when the projection stops, unless another motorcycle became the current one`() {
-        val bikes = BikesShown(listOf(dash, pod), current = 2)
-        assertEquals(false to null, PanelWait.due(2, bikes, PanelType.DASH, stopped = false))
-        assertEquals(true to PanelType.POD, PanelWait.due(2, bikes, PanelType.DASH, stopped = true))
-        assertEquals("it has it already", true to null, PanelWait.due(2, bikes, PanelType.POD, stopped = true))
-        assertEquals(true to null, PanelWait.due(2, bikes.copy(current = 1), PanelType.DASH, stopped = true))
-        assertEquals("the other one's mode is not taken for it", true to null, PanelWait.due(2, bikes.copy(current = 1), PanelType.POD, stopped = true))
-        assertEquals(false to null, PanelWait.due(null, bikes, PanelType.DASH, stopped = true))
-        assertEquals(false to null, PanelWait.due(2, null, PanelType.DASH, stopped = true))
-    }
-
-    @Test
     fun `the panel chosen in the settings brings its motorcycle, and with none of that kind nothing changes`() {
         val used = ArrayList<Int?>()
         val shelf = object : BikeShelf {
@@ -93,5 +86,53 @@ class BikeScreensTest {
         assertEquals(listOf<Int?>(1), used)
         steps.panelChosen(PanelType.POD)
         assertEquals(2, book.current)
+    }
+
+    @Test
+    fun `under another motorcycle's card the Pod is not offered to be forgotten`() {
+        val two = BikesShown(listOf(dash, pod, BikeShown(3, PanelType.POD)), current = 2, paired = mapOf(PanelType.POD to 2))
+        assertTrue(forgetPodShown(two))
+        assertFalse("another Pod", forgetPodShown(two.copy(current = 3)))
+        assertFalse("a Dash", forgetPodShown(two.copy(current = 1)))
+        assertFalse("none is known to be paired", forgetPodShown(two.copy(paired = emptyMap())))
+        assertTrue(forgetPodShown(two.copy(current = 1, paired = emptyMap())))
+        assertTrue("one alone is as before", forgetPodShown(BikesShown(listOf(pod), current = 2)))
+        assertTrue(forgetPodShown(null))
+    }
+
+    @Test
+    fun `one of the same type that is not the paired one says which REau still connects to`() {
+        val other = BikeShown(3, PanelType.DASH)
+        val bikes = BikesShown(listOf(dash, pod, other), current = 3, paired = mapOf(PanelType.DASH to 1, PanelType.POD to 2))
+        assertEquals(dash, stillPaired(bikes))
+        assertNull(stillPaired(bikes.copy(current = 1)))
+        assertNull(stillPaired(bikes.copy(current = 2)))
+        assertNull("none paired", stillPaired(bikes.copy(paired = emptyMap())))
+        assertNull(stillPaired(null))
+    }
+
+    @Test
+    fun `a trip is said to be of another motorcycle only when the recorder is done with it and it is the rider's`() {
+        val bikes = BikesShown(listOf(dash, pod), current = 1)
+        val trip = TripEntry(1, 0, 0, TripTotals(), bike = 1)
+        assertTrue(tripMayMove(trip, held = false, bikes))
+        assertTrue(tripMayMove(TripEntry(1, 0, 0, TripTotals()), held = false, bikes))
+        assertFalse(tripMayMove(trip, held = true, bikes))
+        assertFalse(tripMayMove(TripEntry(1, 0, 0, TripTotals(), received = true), held = false, bikes))
+        assertFalse("of one that cannot be read now", tripMayMove(TripEntry(1, 0, 0, TripTotals(), bike = 9), held = false, bikes))
+        assertFalse(tripMayMove(trip, held = false, BikesShown(listOf(dash), current = 1)))
+        assertFalse(tripMayMove(trip, held = false, null))
+    }
+
+    @Test
+    fun `one with no nickname and no name is numbered only when another of its panel is the same`() {
+        val print = BikePrint("0".repeat(32), "1".repeat(32))
+        book.add(Bike(0, PanelType.POD, print = print))
+        book.connectedDash(name, 1)
+        assertFalse(book.snapshot(null).all.any { it.numbered })
+        book.add(Bike(0, PanelType.POD, print = print))
+        assertEquals(listOf(true, false, true), book.snapshot(null).all.map { it.numbered })
+        book.rename(1, "Serra")
+        assertFalse("the other is the only one now", book.snapshot(null).all.any { it.numbered })
     }
 }

@@ -93,7 +93,7 @@ internal fun rememberNav() = Nav(
 @androidx.compose.runtime.Composable
 internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Composable () -> Unit) {
     // Here, and not with the main screen alone: what brings the notice of the trips back after the rider left it (a projection, another opening) is seen from any screen.
-    com.reau.app.ui.BikePanelWaits(live.settings, live.projection.phase == com.reau.app.service.Phase.STOPPED, live.saveSettings)
+    com.reau.app.ui.BikePanelWaits(live.reload)
     val tripNotice = com.reau.app.ui.rememberTripNotice(live.projection)
     if (nav.inAndroidAuto) {
         AndroidAutoFromSettings(

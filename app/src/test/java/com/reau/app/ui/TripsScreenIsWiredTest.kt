@@ -97,7 +97,7 @@ class TripsScreenIsWiredTest {
             "produceState<TripRead<TripLog?>?>(null, trip.id, trip.endMs.takeIf { !current }) {\n        value = TripRead(trip.id, tripLogIfShown(logShown && !trip.received) { TripWatch.logOf(context, trip) })" in one,
         )
         assertTrue("LogViewerScreen(null, { part = null }, spot, onShareLogs)" in one)
-        assertTrue("onBack, onErase, onOpenLog = { part = it }," in one && "            scroll, player, snackbar, viewer,\n" in one)
+        assertTrue("onBack, onErase, onOpenLog = { part = it }," in one && "            scroll, player, snackbar, viewer, onMoto,\n" in one)
         val kept = one.substringAfter("val path by").substringBefore("if (spot != null) {")
         assertTrue("both outlive the part of the log", "val logRead by" in kept && "val scroll = rememberScrollState()" in kept)
         assertTrue("so does where the replay is, and it outlives REau put aside too", "val player = rememberSaveable(trip.id, saver = TripPlayer.Saver) { TripPlayer() }" in kept)
@@ -265,7 +265,7 @@ class TripsScreenIsWiredTest {
         assertTrue("the oldest first, on both rows", "it, ui) { onEdit(TripEdit.Join(it.id, id)) }" in editing && "it, ui) { onEdit(TripEdit.Join(id, it.id)) }" in editing)
         assertTrue("nor one of which some could not be read", "if (!path.damaged && !ui.trip.received) TripEditGroup(ui, actions.onEdit)" in source("ui/TripPage.kt"))
         val one = source("ui/TripScreen.kt")
-        assertTrue("withContext(Dispatchers.IO) { TripEditor.beside(trip, trips, status.held, store::joinMakesTrip) }" in one)
+        assertTrue("withContext(Dispatchers.IO) { TripEditor.beside(trip, store.entries(), status.held, store::joinMakesTrip) }" in one)
         assertTrue("what it was made of is read off the main thread", "value = TripRead(trip.id, withContext(Dispatchers.IO) { TripEditor(store, null).pieces(trip.id) })" in one)
         assertTrue("val held = status.mayChange(trip.id)\n" in one && "current, log, held, beside, parts, logShown && !trip.received,\n" in one && "placesRead.of(trip.id).orEmpty(), pinsRead.of(trip.id).orEmpty(), splitsRead.of(trip.id) ?: TripSplits(first = false, last = false))," in one && "onEdit = edit,\n" in one)
         assertTrue("and it is looked at again when it is done", "val edit = editor(changer, status.held, onOpen)" in one && "TripEditor(store, held).edit(edit)" in one)
@@ -359,7 +359,7 @@ class TripsScreenIsWiredTest {
     @Test
     fun `the list and its sum are the trips of the period and the words on show, and what is shared is all of them`() {
         assertTrue("val picked = remember(kept, wish) { TripPicked.of(kept?.first.orEmpty(), wish, weekStart) }" in screen)
-        assertTrue("val ui = TripsUi(settings.recordsTrips, status, kept?.first, today, numbers, pod, saver, wish, picked, ofMoto?.name)" in screen)
+        assertTrue("val ui = TripsUi(settings.recordsTrips, status, kept?.first, today, numbers, pod, saver, wish, picked, ofMoto?.name, read?.first?.loose?.size ?: 0)" in screen)
         assertTrue("and they stay so when Android gives the page back", "var wish by rememberSaveable(stateSaver = Wishes) { mutableStateOf(TripWish()) }" in screen)
         val page = source("ui/TripsPage.kt")
         assertTrue("remember(ui.picked) { TripDays.of(ui.picked.trips) }" in page)
@@ -385,7 +385,7 @@ class TripsScreenIsWiredTest {
         assertTrue("what the file tells is said first", "val text = stringResource(R.string.trips_copy_text)\n            Ask(R.string.trips_save, text," in page && "R.string.trips_share_text, ui.hidden)}\\n\\n\${stringResource(R.string.trip_share_warning)}" in page)
         assertEquals("one way to the page from the list, and one with none here", listOf("IconButton(actions.onCopyPage, Modifier.size(48.dp).testTag(\"trips_copy_open\")) {", "item(\"copy\") { SettingsGroup(null, null, listOf({ NavRow(stringResource(R.string.trips_copy), actions.onCopyPage, \"trips_copy\") })) }"), lines("ui/TripsPage.kt", "actions.onCopyPage"))
         assertTrue("onBack = onBack, onCopyPage = { copying = true }," in screen && "BackHandler { copying = false }" in screen)
-        assertTrue("copier, moto?.number, onEraseAll = { erase(null) }, snackbar, onBack = { copying = false })" in screen)
+        assertTrue("copier, onEraseAll = { erase(null) }, snackbar, onBack = { copying = false })" in screen)
         assertTrue("onBack = onBack, onSave = copier.onSave, onShare = copier.onShare, onRestore = copier.onRestore, onEraseAll = onEraseAll," in source("ui/TripsScreenBikes.kt"))
         val copying = source("ui/TripsCopying.kt")
         assertTrue("an empty one is not saved", "            check(TripCopy(store, alive).write(bytes, together) { state.done = it } > 0)\n            TripCopy.fileName(LocalDate.ofEpochDay(today).toString())\n" in copying)
@@ -400,7 +400,7 @@ class TripsScreenIsWiredTest {
 
     @Test
     fun `nothing is erased but at the question's own button, and it is said whether it is gone`() {
-        assertEquals(setOf("trips/TripWatch.kt", "ui/TripsScreen.kt", "ui/BikeDataScreen.kt"), all.filterValues { "TripWatch.erase(" in it || "?.erase(" in it }.keys)
+        assertEquals(setOf("trips/TripWatch.kt", "trips/TripsOfBike.kt", "ui/TripsScreen.kt", "ui/BikeDataScreen.kt"), all.filterValues { "TripWatch.erase(" in it || "?.erase(" in it }.keys)
         assertTrue("val gone = TripWatch.erase(context, id)" in screen)
         assertTrue("snackbar.showSnackbar(if (id == null) if (gone) all else someLeft else if (gone) one else oneLeft)" in screen)
         for ((name, text) in listOf("one" to "trip_erased", "all" to "trips_erased", "oneLeft" to "trip_erase_failed", "someLeft" to "trips_erase_failed")) {
@@ -409,9 +409,9 @@ class TripsScreenIsWiredTest {
         assertEquals(listOf("erase(opened.id)", "erase(null)"), Regex("""(?<!\.)\berase\([^)]*\)""").findAll(screen).map { it.value }.toList())
         assertTrue("onEraseAll = { erase(null) }," in screen && "onRestore = copier.onRestore, onEraseAll = onEraseAll," in source("ui/TripsScreenBikes.kt"))
         val page = source("ui/TripsCopyPage.kt")
-        assertTrue("with trips or a place kept, and not while a copy is at work", "get() = (saved > 0 || hasSpot) && busy == null" in page && "ui.canErase, TripErasing.ALL.tag, stringResource(TripErasing.ALL.question)" in page)
+        assertTrue("with trips or a place kept, and not while a copy is at work", "get() = (saved > 0 || hasSpot) && idle" in page && "ui.canErase, TripErasing.ALL.tag, stringResource(TripErasing.ALL.question)" in page)
         assertTrue("with only the place kept the row does not say that there is nothing to erase", "val some = ui.trips > 0 || ui.hasSpot\n" in page)
-        assertTrue("and only at the question's button", "EraseDialog(question, words, onCancel = { asking = false }) {\n            asking = false\n            onErase()\n" in page)
+        assertTrue("and only at the question's button", "EraseDialog(question, words, onCancel = { askedOf = null }) {\n            askedOf = null\n            onErase()\n" in page)
         assertTrue("val kept by produceState(false, changes) { value = withContext(Dispatchers.IO) { store.anyParked() } }" in screen)
         assertTrue("TripEraseRow(TripErasing.ONE, onErase = actions.onErase)" in source("ui/TripPage.kt"))
         val asks = source("ui/TripErasing.kt")

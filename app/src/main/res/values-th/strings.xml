@@ -1838,4 +1838,9 @@
     <plurals name="moto_erase_all_text">
         <item quantity="other">ลบการเดินทาง %1$d ครั้ง ทั้งของรถทุกคันและที่ได้รับมา พื้นที่ที่ซ่อนไว้ และจุดของ “จอดรถไว้ที่ไหน” ย้อนกลับไม่ได้</item>
     </plurals>
+    <string name="moto_still_paired">REau ยังเชื่อมต่อกับรถที่จับคู่ไว้ คือ %1$s หากต้องการใช้คันนี้ ให้ลืมจอแสดงผลแล้วจับคู่ใหม่</string>
+    <string name="moto_trip_change">เปลี่ยนรถของการเดินทางนี้</string>
+    <plurals name="moto_empty_loose">
+        <item quantity="other">มีการเดินทางที่ไม่ระบุรถ %1$d ครั้ง ใน ข้อมูลมอเตอร์ไซค์ ที่ “เปลี่ยนรถ”</item>
+    </plurals>
 </resources>

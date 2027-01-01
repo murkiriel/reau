@@ -41,6 +41,9 @@ internal interface TripRun {
     /** Erases the trip [id], or all of them (null), and comes back when it is done: whether all that was to go is gone, or null when this recording was over already and erased nothing. */
     fun erase(id: Long?): Boolean?
 
+    /** The same for the trips [ids] and then what is [after] them, in one turn and told as one change. */
+    fun erase(ids: List<Long>, after: (TripStore) -> Boolean): Boolean?
+
     /** Marks where the bike is now ([TripRecorder.mark]). */
     fun mark(): TripMarking
 

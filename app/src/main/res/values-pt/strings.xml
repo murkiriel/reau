@@ -1925,4 +1925,11 @@
         <item quantity="other">Apaga todos os %1$d trajetos, de todas as motos e os recebidos, as áreas escondidas e os pontos de “Onde estacionei”. Não dá para desfazer.</item>
         <item quantity="many">Apaga todos os %1$d trajetos, de todas as motos e os recebidos, as áreas escondidas e os pontos de “Onde estacionei”. Não dá para desfazer.</item>
     </plurals>
+    <string name="moto_still_paired">O REau ainda se conecta à moto pareada, %1$s. Para usar esta, esqueça o painel e pareie de novo.</string>
+    <string name="moto_trip_change">Mudar a moto deste trajeto</string>
+    <plurals name="moto_empty_loose">
+        <item quantity="one">Há %1$d trajeto sem moto em Dados da moto, em “Trocar de moto”.</item>
+        <item quantity="other">Há %1$d trajetos sem moto em Dados da moto, em “Trocar de moto”.</item>
+        <item quantity="many">Há %1$d trajetos sem moto em Dados da moto, em “Trocar de moto”.</item>
+    </plurals>
 </resources>

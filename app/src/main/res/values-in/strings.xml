@@ -1857,4 +1857,9 @@
     <plurals name="moto_erase_all_text">
         <item quantity="other">Menghapus %1$d perjalanan, dari semua motor dan yang diterima, area yang disembunyikan, dan titik “Tempat saya parkir”. Tindakan ini tidak dapat dibatalkan.</item>
     </plurals>
+    <string name="moto_still_paired">REau masih terhubung ke motor yang dipasangkan, %1$s. Untuk memakai yang ini, lupakan panel lalu pasangkan lagi.</string>
+    <string name="moto_trip_change">Ubah motor perjalanan ini</string>
+    <plurals name="moto_empty_loose">
+        <item quantity="other">Ada %1$d perjalanan tanpa motor di Data motor, di “Ganti motor”.</item>
+    </plurals>
 </resources>

@@ -1897,4 +1897,11 @@
         <item quantity="many">Elimina %1$d di tragitti, di tutte le moto e ricevuti, le zone nascoste e i punti di “Dove ho parcheggiato”. L\'operazione non si può annullare.</item>
         <item quantity="other">Elimina %1$d tragitti, di tutte le moto e ricevuti, le zone nascoste e i punti di “Dove ho parcheggiato”. L\'operazione non si può annullare.</item>
     </plurals>
+    <string name="moto_still_paired">REau si connette ancora alla moto associata, %1$s. Per usare questa, dimentica il pannello e associa di nuovo.</string>
+    <string name="moto_trip_change">Cambia la moto di questo tragitto</string>
+    <plurals name="moto_empty_loose">
+        <item quantity="one">C\'è %1$d tragitto senza moto in Dati della moto, in “Cambia moto”.</item>
+        <item quantity="many">Ci sono %1$d di tragitti senza moto in Dati della moto, in “Cambia moto”.</item>
+        <item quantity="other">Ci sono %1$d tragitti senza moto in Dati della moto, in “Cambia moto”.</item>
+    </plurals>
 </resources>

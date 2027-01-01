@@ -116,15 +116,15 @@ internal fun TripStore.eraseAsked(id: Long?): Boolean {
     if (synchronized(this) { journal.holdsBack(id) }) return false
     // The place goes first: REau ended in the middle leaves the trip, to be erased again, and not a place with no trip.
     val spots = allParked()
-    // With two motorcycles or more, the last trip gone takes no other one's place.
-    val several = (book?.all()?.size ?: 0) >= 2
-    val last = if (several) listOfNotNull(parked, parkedPod, bikes.of(id)?.let(bikeSpots::of)) else spots
-    val forgotten = spots.map { spot -> spot.read()?.takeIf { !it.byHand }?.let { tripAt(it.atMs) } != id || spot.forget() }.all { it }
+    // With two motorcycles or more, erasing a trip, and also the last one of all, takes no other one's place: only its motorcycle's, and what is kept for none.
+    val several = (book?.count ?: 0) >= 2
+    val its = if (several) listOfNotNull(parked, parkedPod, bikes.of(id)?.let(bikeSpots::of)) else spots
+    val forgotten = its.map { spot -> spot.read()?.takeIf { !it.byHand }?.let { tripAt(it.atMs) } != id || spot.forget() }.all { it }
     val unmarked = dropMarksOf(id)
     val gone = erase(id)
     val none = ids().isEmpty()
     // Each is done, whatever the others said.
-    val cleared = (last.map { !none || it.read()?.byHand == true || it.forget() } + (!none || marks.forget())).all { it }
+    val cleared = (its.map { !none || it.read()?.byHand == true || it.forget() } + (!none || marks.forget())).all { it }
     return cleared && gone && forgotten && unmarked
 }
 

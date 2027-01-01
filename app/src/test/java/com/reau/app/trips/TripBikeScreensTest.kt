@@ -106,4 +106,73 @@ class TripBikeScreensTest {
         assertTrue(store.forgetParkedOf(1))
         assertNull(store.parked.read())
     }
+
+    @Test
+    fun `erasing a trip of one motorcycle leaves the place of the other, also one of the time of the trip`() {
+        ride(1)
+        val id = store.ids().single()
+        val place = TripParked.of(TripFix(0, 10.0, 20.0, 5f), id + 60_000, 0)
+        store.bikeSpots.of(2).keep(place)
+        store.bikeSpots.of(1).keep(place)
+        assertTrue(store.eraseAsked(id))
+        assertNotNull(store.bikeSpots.of(2).read())
+        assertNull(store.bikeSpots.of(1).read())
+    }
+
+    @Test
+    fun `the recorder keeps the place of the motorcycle connected when a trip of another is erased`() {
+        rig.phone.bike = 1
+        rig.turnOn(TripRig.DASH).ride(60).now(TripRig.DASH_LOST)
+        rig.clock.pass(5 * 60_000L)
+        rig.phone.bike = 2
+        rig.now(TripRig.DASH).stand(30)
+        assertNotNull(store.bikeSpots.of(2).read())
+        assertTrue(rig.recorder.erase(store.idsOf(1).single()))
+        assertNotNull(store.bikeSpots.of(2).read())
+        assertEquals(false, rig.status.value.placeDropped)
+    }
+
+    @Test
+    fun `the trips of a motorcycle are erased as one change`() {
+        ride(2)
+        ride(2)
+        rig.turnOn(TripRig.DASH)
+        val before = rig.status.value.changes
+        assertTrue(rig.recorder.erase(store.idsOf(2)) { it.forgetParkedOf(2) })
+        assertTrue(store.ids().isEmpty())
+        assertNull(store.bikeSpots.of(2).read())
+        assertEquals(before + 1, rig.status.value.changes)
+    }
+
+    @Test
+    fun `the trips of a motorcycle that cannot be read now are in every list, and not among those of none`() {
+        val all = listOf(entry(1, 1), entry(2, 3), entry(3, null))
+        val lists = TripsOfBike.of(all, shown = 2, known = setOf(1, 2), unread = setOf(3))
+        assertEquals(listOf(2L), ids(lists.mine))
+        assertEquals(listOf(3L), ids(lists.loose))
+        ride(1)
+        ride(2)
+        val prefs = FakePrefs()
+        val other = BikeBook(prefs)
+        other.connectedDash("RE_ZZ99_000111", 1)
+        other.connectedDash("RE_ZZ99_000222", 2)
+        other.connectedDash("RE_ZZ99_000333", 3)
+        prefs.edit().putString("bike.2", "not a record").commit()
+        store.book = other
+        val read = store.entriesByBike()
+        assertTrue(read.loose.isEmpty())
+        assertTrue(read.mine.any { it.bike == 2 })
+        assertEquals("it still counts as one", 3, other.count)
+    }
+
+    @Test
+    fun `two trips are not joined over one of another motorcycle in between`() {
+        val first = TripEntry(1_000, 1_000, 0, TripTotals(), bike = 1)
+        val between = TripEntry(100_000, 100_000, 0, TripTotals(), bike = 2)
+        val last = TripEntry(200_000, 200_000, 0, TripTotals(), bike = 1)
+        assertNotNull(TripEditor.beside(last, listOf(last, first), null).before)
+        val beside = TripEditor.beside(last, listOf(last, between, first), null)
+        assertNull(beside.before)
+        assertNull(TripEditor.beside(first, listOf(last, between, first), null).after)
+    }
 }

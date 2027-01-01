@@ -59,20 +59,21 @@ internal fun BikeDataScreen(
     var page by rememberSaveable { mutableStateOf(BikePage.DATA) }
     var renaming by rememberSaveable { mutableStateOf<Int?>(null) }
     val store = remember { TripWatch.store(context) }
-    val loose by produceState(emptyList<TripEntry>(), status.changes, bikes) { value = withContext(Dispatchers.IO) { store.entriesByBike().loose } }
+    val loose by produceState<List<TripEntry>?>(null, status.changes, bikes) { value = withContext(Dispatchers.IO) { store.entriesByBike().loose } }
     val inUse = PanelChoice.inUse(settings)
     fun choose(bike: BikeShown) {
-        BikeWatch.choose(context, bike.number)
         val answer = panelAnswer(bike, inUse, stopped)
-        PanelWait.chosen.value = bike.number.takeIf { answer == PanelAnswer.WAIT }
+        BikeWatch.choose(context, bike.number, bike.type.takeIf { answer == PanelAnswer.WAIT })
         if (answer == PanelAnswer.SWITCH) save(PanelChoice.withType(settings, bike.type))
         page = BikePage.DATA
     }
     val shown = bikes?.shown
+    val paired = stillPaired(bikes)?.let { bikeTitle(it) }
     val note = when {
         shown == null -> null
         waiting == shown.number -> stringResource(R.string.moto_mode_later)
         shown.imported && shown.type != inUse -> stringResource(R.string.moto_view_only)
+        paired != null -> stringResource(R.string.moto_still_paired, paired)
         else -> null
     }
     val all = bikes
@@ -81,7 +82,7 @@ internal fun BikeDataScreen(
         page == BikePage.LIST -> {
             BackHandler { page = BikePage.DATA }
             BikesPage(
-                all, loose.size,
+                all, loose?.size ?: 0,
                 BikesActions(
                     onBack = { page = BikePage.DATA }, onChoose = { number -> all.all.firstOrNull { it.number == number }?.let(::choose) },
                     onRename = { renaming = it.number }, onLoose = { page = BikePage.LOOSE },
@@ -109,7 +110,7 @@ internal fun bikesNow(changes: Int): BikesShown? {
 
 /** "Trajetos sem moto" with what it does to the files, and over it the trip that was tapped. */
 @Composable
-private fun LooseTrips(loose: List<TripEntry>, bikes: BikesShown, settings: REauSettings, pod: Boolean, onShareLogs: () -> Unit, onBack: () -> Unit) {
+private fun LooseTrips(loose: List<TripEntry>?, bikes: BikesShown, settings: REauSettings, pod: Boolean, onShareLogs: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -123,13 +124,13 @@ private fun LooseTrips(loose: List<TripEntry>, bikes: BikesShown, settings: REau
     var next by rememberSaveable { mutableStateOf<Long?>(null) }
     val undo = stringResource(R.string.trip_places_undo)
     val failed = stringResource(R.string.moto_loose_failed)
-    val opened = shownAndKept(loose, open, next) {
+    val opened = shownAndKept(loose.orEmpty(), open, next) {
         open = it
         next = null
     }
     if (opened != null) {
         TripScreen(
-            opened, loose, status, today, numbers, store,
+            opened, loose.orEmpty(), status, today, numbers, store,
             onErase = { scope.launch { TripWatch.erase(context, opened.id) } }, onShareLogs, onOpen = { next = it },
             onBack = { open = null.also { next = null } },
         )
@@ -137,7 +138,8 @@ private fun LooseTrips(loose: List<TripEntry>, bikes: BikesShown, settings: REau
     }
     BackHandler(onBack = onBack)
     // Only the ones that are still there.
-    val chosen = picked.filterTo(HashSet()) { id -> loose.any { it.id == id } }
+    val there = remember(loose) { loose.orEmpty().mapTo(HashSet()) { it.id } }
+    val chosen = remember(picked, there) { picked.filterTo(HashSet()) { it in there } }
     BikesLoosePage(
         BikesLooseUi(loose, chosen, bikes.all, today, numbers),
         BikesLooseActions(
@@ -161,14 +163,9 @@ private fun LooseTrips(loose: List<TripEntry>, bikes: BikesShown, settings: REau
     )
 }
 
-/** The mode of the panel that waited for the projection to stop is changed then ([PanelWait]); it is seen to from every screen. */
+/** The mode of the panel that waited for the projection to stop was changed ([PanelWait]): the settings that a screen holds are read again, also when it comes back to the front. */
 @Composable
-internal fun BikePanelWaits(settings: REauSettings, stopped: Boolean, save: (REauSettings) -> Unit) {
-    val bikes by BikeWatch.shown.collectAsStateWithLifecycle()
-    val waiting by PanelWait.chosen.collectAsStateWithLifecycle()
-    LaunchedEffect(stopped, waiting, bikes?.current) {
-        val (over, type) = PanelWait.due(waiting, bikes, PanelChoice.inUse(settings), stopped)
-        if (over) PanelWait.chosen.value = null
-        if (type != null) save(PanelChoice.withType(settings, type))
-    }
+internal fun BikePanelWaits(reload: () -> Unit) {
+    val applied by PanelWait.applied.collectAsStateWithLifecycle()
+    LaunchedEffect(applied) { if (applied > 0) reload() }
 }

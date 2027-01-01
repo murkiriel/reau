@@ -7,6 +7,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
 import com.reau.app.bikes.BikeShown
 import com.reau.app.settings.PanelType
@@ -14,20 +15,21 @@ import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripWatch
 import com.reau.app.trips.TripsOfBike
 import com.reau.app.trips.eraseBike
+import com.reau.app.trips.erasingBike
 import com.reau.app.trips.parkedOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The page of the copy, with what its buttons do; [moto] is the number of the motorcycle in use, with two or more. */
+/** The page of the copy, with what its buttons do. */
 @Composable
-internal fun CopyPage(ui: TripsCopyUi, copier: TripsCopier, moto: Int?, onEraseAll: () -> Unit, snackbar: SnackbarHostState, onBack: () -> Unit) {
+internal fun CopyPage(ui: TripsCopyUi, copier: TripsCopier, onEraseAll: () -> Unit, snackbar: SnackbarHostState, onBack: () -> Unit) {
     val eraseMoto = motoEraser(snackbar)
     TripsCopyPage(
         ui,
         TripsCopyActions(
             onBack = onBack, onSave = copier.onSave, onShare = copier.onShare, onRestore = copier.onRestore, onEraseAll = onEraseAll,
-            onEraseMoto = { moto?.let(eraseMoto) },
+            onEraseMoto = eraseMoto,
         ),
         snackbar,
     )
@@ -39,8 +41,9 @@ internal fun copyMoto(moto: BikeShown?, lists: TripsOfBike?, store: TripStore, c
     val spot by produceState(false, changes, moto?.number) {
         value = withContext(Dispatchers.IO) { moto != null && store.parkedOf(moto.type == PanelType.POD).read() != null }
     }
+    val erasing by erasingBike.collectAsStateWithLifecycle()
     if (moto == null) return null
-    return TripsCopyMoto(bikeTitle(moto), lists?.mine.orEmpty().count { it.bike == moto.number }, lists?.every?.size ?: 0, spot)
+    return TripsCopyMoto(bikeTitle(moto), lists?.mine.orEmpty().count { it.bike == moto.number }, lists?.every?.size ?: 0, spot, moto.number, erasing)
 }
 
 /** Erases all that is of one motorcycle, and says in the [snackbar] how it went. */

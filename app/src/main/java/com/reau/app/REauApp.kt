@@ -55,6 +55,8 @@ class REauApp : Application() {
         RideDiagnostics.init(this)
         // What the packet after each picture was left as (switched off for good, or under watch).
         com.reau.app.dash.PictureCloser.shared.attach(getSharedPreferences(com.reau.app.dash.PictureCloser.FILE, MODE_PRIVATE))
+        // No projection at a process's start: a mode of the panel that waited for one to stop is changed before the settings are read.
+        runCatching { com.reau.app.bikes.PanelWait.apply(this) }
         var settings = SettingsStore.open(this).load()
         // The log as the rider left it (on by default; off, nothing is written).
         RideDiagnostics.enabled = settings.rideLog

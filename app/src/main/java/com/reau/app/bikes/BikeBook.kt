@@ -49,6 +49,9 @@ internal class BikeBook(private val prefs: SharedPreferences) {
         number?.let { Bike.of(it, value as? String ?: return@mapNotNull null) }
     }.sortedBy { it.number }
 
+    /** How many there are, also the ones that cannot be read now. */
+    val count: Int get() = prefs.all.keys.count { it.startsWith(ONE) }
+
     fun of(number: Int): Bike? = prefs.getString("$ONE$number", null)?.let { Bike.of(number, it) }
 
     /** Whether the book has a motorcycle of this number, without reading it. */

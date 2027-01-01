@@ -45,7 +45,8 @@ import com.reau.app.ui.theme.REauSpace
 
 /** What "Trajetos sem moto" shows: the [trips] of none, the ones [picked] and the motorcycles that they may be said to be of. */
 internal data class BikesLooseUi(
-    val trips: List<TripEntry>,
+    /** Null until the folder has been read: nothing is said of there being none. */
+    val trips: List<TripEntry>?,
     val picked: Set<Long>,
     val bikes: List<BikeShown>,
     val today: Long,
@@ -69,18 +70,19 @@ internal fun BikesLoosePage(ui: BikesLooseUi, actions: BikesLooseActions, snackb
             REauTopBar(stringResource(R.string.moto_loose), actions.onBack, titleTag = "moto_loose_title")
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 LazyColumn(Modifier.fillMaxSize().testTag("moto_loose_list"), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
-                    if (ui.trips.isEmpty()) {
+                    if (ui.trips?.isEmpty() == true) {
                         item { Text(stringResource(R.string.moto_loose_none), Modifier.padding(16.dp).testTag("moto_loose_none")) }
                     }
-                    items(ui.trips, key = { it.id }) { trip ->
+                    items(ui.trips.orEmpty(), key = { it.id }) { trip ->
                         LooseRow(trip, ui, { actions.onOpen(trip.id) }) { actions.onPick(if (it) ui.picked + trip.id else ui.picked - trip.id) }
                     }
                 }
                 TripSnackbar(snackbar)
             }
-            if (ui.trips.isNotEmpty()) {
+            if (!ui.trips.isNullOrEmpty()) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton({ actions.onPick(ui.trips.mapTo(HashSet()) { it.id }) }, Modifier.heightIn(min = REauSpace.touch).testTag("moto_loose_all")) {
+                    val all = { actions.onPick(ui.trips.orEmpty().mapTo(HashSet()) { it.id }) }
+                    TextButton(all, Modifier.heightIn(min = REauSpace.touch).testTag("moto_loose_all")) {
                         Text(stringResource(R.string.moto_loose_all), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Button(
@@ -117,30 +119,32 @@ private fun LooseRow(trip: TripEntry, ui: BikesLooseUi, onOpen: () -> Unit, onPi
 }
 
 @Composable
-private fun WhichBike(bikes: List<BikeShown>, onCancel: () -> Unit, onPicked: (Int) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    AlertDialog(
-        onDismissRequest = onCancel,
-        modifier = Modifier.countsAsTouch(),
-        title = { Text(stringResource(R.string.moto_loose_which), style = MaterialTheme.typography.titleLarge) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                for (bike in bikes) {
-                    Column(
-                        Modifier.fillMaxWidth().heightIn(min = REauSpace.touch).clickable(role = Role.Button) { onPicked(bike.number) }
-                            .padding(vertical = 10.dp).testTag("moto_which_${bike.number}"),
-                    ) {
-                        Text(bikeTitle(bike), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-                        Text(bikeSub(bike), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+internal fun WhichBike(bikes: List<BikeShown>, onCancel: () -> Unit, onPicked: (Int) -> Unit) {
+    DialogTheme {
+        val colors = MaterialTheme.colorScheme
+        AlertDialog(
+            onDismissRequest = onCancel,
+            modifier = Modifier.countsAsTouch(),
+            title = { Text(stringResource(R.string.moto_loose_which), style = MaterialTheme.typography.titleLarge) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    for (bike in bikes) {
+                        Column(
+                            Modifier.fillMaxWidth().heightIn(min = REauSpace.touch).clickable(role = Role.Button) { onPicked(bike.number) }
+                                .padding(vertical = 10.dp).testTag("moto_which_${bike.number}"),
+                        ) {
+                            Text(bikeTitle(bike), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                            Text(bikeSub(bike), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        }
                     }
                 }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onCancel, Modifier.heightIn(min = REauSpace.touch)) { Text(stringResource(R.string.action_cancel), color = colors.onSurfaceVariant) }
-        },
-        containerColor = colors.surfaceContainer,
-        shape = RoundedCornerShape(24.dp),
-    )
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onCancel, Modifier.heightIn(min = REauSpace.touch)) { Text(stringResource(R.string.action_cancel), color = colors.onSurfaceVariant) }
+            },
+            containerColor = colors.surfaceContainer,
+            shape = RoundedCornerShape(24.dp),
+        )
+    }
 }
