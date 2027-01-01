@@ -30,6 +30,7 @@ import com.reau.app.service.Phase
 import com.reau.app.service.Projection
 import com.reau.app.ui.components.REauTopBar
 import com.reau.app.ui.season.LocalToday
+import com.reau.app.ui.season.SeasonPace
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -80,7 +81,7 @@ class SeasonBarTest {
 
     @Test
     fun theDressingComesAndGoesAtMidnightAndTheBarKeepsWhatItHeld() {
-        show { REauTopBar(seasonMoving = false, actions = { Counter() }) }
+        show { REauTopBar(seasonPace = SeasonPace.STILL, actions = { Counter() }) }
         assertEquals(0, christmas())
         compose.onNodeWithText("taps 0").performClick()
         midnight("2026-12-24")
@@ -93,7 +94,7 @@ class SeasonBarTest {
 
     @Test
     fun aReturnToTheAppLooksAtTheDateAtOnce() {
-        show { REauTopBar(seasonMoving = false) }
+        show { REauTopBar(seasonPace = SeasonPace.STILL) }
         assertEquals(0, christmas())
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         date = LocalDate.parse("2026-12-24")
@@ -169,7 +170,7 @@ class SeasonBarTest {
     @Test
     fun theDrawingsTakeNoTouch() {
         date = LocalDate.parse("2026-12-24")
-        show { REauTopBar(seasonMoving = false, brandLink = true, actions = { Counter() }) }
+        show { REauTopBar(seasonPace = SeasonPace.STILL, brandLink = true, actions = { Counter() }) }
         assertEquals(1, christmas())
         compose.onNodeWithTag("title").performTouchInput { click() }
         compose.onNodeWithText("taps 0").performTouchInput { click() }

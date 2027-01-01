@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -109,11 +110,11 @@ internal class SeasonFrame(val stage: SeasonStage, private val zoom: Float, priv
 
 /**
  * The main screen's bar dressed for [season]: [content] is the bar as it always is, with the anchor for its name, and the scene is drawn behind it and over it. The drawings take
- * no touch and say nothing to a screen reader. Not [moving], one still moment is drawn and no frame is asked. A drawing that fails is given up for the run and never takes the
+ * no touch and say nothing to a screen reader. With [pace] STILL, one still moment is drawn and no frame is asked. A drawing that fails is given up for the run and never takes the
  * screen with it.
  */
 @Composable
-internal fun SeasonBar(season: Season, day: LocalDate, moving: Boolean, modifier: Modifier = Modifier, content: @Composable (SeasonAnchor) -> Unit) {
+internal fun SeasonBar(season: Season, day: LocalDate, pace: SeasonPace, modifier: Modifier = Modifier, content: @Composable (SeasonAnchor) -> Unit) {
     val anchor = remember { SeasonAnchor() }
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -128,6 +129,9 @@ internal fun SeasonBar(season: Season, day: LocalDate, moving: Boolean, modifier
         RideDiagnostics.log("ui", "season drawing given up: ${it.javaClass.simpleName}")
     }
     val size = frame?.stage?.let { Triple(it.left, it.right, it.bottom) }
+    val moving = pace != SeasonPace.STILL
+    // The scene goes on when the pace changes: to begin the projection does not begin the drawing again.
+    val rest by rememberUpdatedState(pace.restMs)
     LaunchedEffect(season, day, moving, size) {
         scene = null
         val stage = frame?.stage ?: return@LaunchedEffect
@@ -140,6 +144,7 @@ internal fun SeasonBar(season: Season, day: LocalDate, moving: Boolean, modifier
         var last = nextFrameMs()
         // A drawing that was given up asks for no more frames.
         while (scene === made) {
+            if (rest > 0L) delay(rest)
             val now = nextFrameMs()
             val moved = runCatching { made.step(((now - last) / 1000f).coerceIn(0f, 0.05f)) }
             moved.exceptionOrNull()?.let { return@LaunchedEffect giveUp(it) }

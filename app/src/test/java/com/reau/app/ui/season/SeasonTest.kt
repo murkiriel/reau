@@ -43,8 +43,12 @@ class SeasonTest {
 
     @Test
     fun `it moves with the projection on too, and stops only under the lock`() {
-        assertTrue(Season.moves(covered = false))
-        assertFalse(Season.moves(covered = true))
+        assertEquals(SeasonPace.FULL, Season.pace(projecting = false, covered = false))
+        assertEquals("calmer: the processor is the video's", SeasonPace.CALM, Season.pace(projecting = true, covered = false))
+        assertEquals(SeasonPace.STILL, Season.pace(projecting = false, covered = true))
+        assertEquals(SeasonPace.STILL, Season.pace(projecting = true, covered = true))
+        assertEquals("no rest with the projection off", 0L, SeasonPace.FULL.restMs)
+        assertTrue("some 20 a second", SeasonPace.CALM.restMs in 30L..45L)
     }
 
     @Test
@@ -156,17 +160,18 @@ class SeasonTest {
     @Test
     fun `only the main screen's bar is dressed, and a common day draws the bar as it always was`() {
         val src = File("src/main/java/com/reau/app/ui")
-        val users = src.walkTopDown().filter { it.extension == "kt" && "seasonMoving = " in it.readText() }.map { it.name }.toList()
+        val users = src.walkTopDown().filter { it.extension == "kt" && "seasonPace = " in it.readText() }.map { it.name }.toList()
         assertEquals(listOf("MainScreen.kt"), users)
         val main = File(src, "MainScreen.kt").readText()
-        assertTrue("val seasonMoving = Season.moves(covered = extras.screenCovered)\n" in main)
+        assertTrue("val seasonPace = Season.pace(projecting = p.phase != Phase.STOPPED, covered = extras.screenCovered)\n" in main)
         val bar = File(src, "components/TopBar.kt").readText()
-        assertTrue("val season = seasonMoving?.let { Season.of(day) }" in bar)
-        assertTrue("if (season == null) kept(Modifier) else SeasonBar(season, day, moving = seasonMoving) { kept(it.name) }" in bar)
+        assertTrue("val season = seasonPace?.let { Season.of(day) }" in bar)
+        assertTrue("if (season == null) kept(Modifier) else SeasonBar(season, day, pace = seasonPace) { kept(it.name) }" in bar)
         assertTrue("the same bar on both sides of midnight", "val kept = remember { movableContentOf { name: Modifier -> latest(name) } }" in bar)
         val drawings = File("src/main/java/com/reau/app/ui/season/SeasonBar.kt").readText()
         assertTrue("the date at each return", "        day = today()\n        onPauseOrDispose" in drawings)
         val layer = File(src, "season/SeasonBar.kt").readText()
+        assertTrue("the rest is before each frame, and the scene goes on when it changes", "            if (rest > 0L) delay(rest)\n            val now = nextFrameMs()\n" in layer && "LaunchedEffect(season, day, moving, size)" in layer)
         assertTrue("still, no frame is asked", "        if (!moving) return@LaunchedEffect\n        var last = nextFrameMs()" in layer)
         assertFalse("the drawings take no touch and say nothing", Regex("clickable|pointerInput|contentDescription").containsMatchIn(layer))
         assertNotNull(Season.of(day("2026-12-24")))

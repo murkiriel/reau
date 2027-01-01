@@ -89,14 +89,14 @@ fun MainScreen(
     AppTheme {
         val elapsed = rememberElapsed(p, state.startedAtMs, clock)
         Column(Modifier.fillMaxSize()) {
-            val seasonMoving = Season.moves(covered = extras.screenCovered)
+            val seasonPace = Season.pace(projecting = p.phase != Phase.STOPPED, covered = extras.screenCovered)
             REauTopBar(brandLink = !extras.screenCovered, actions = {
                 // The "?" of this screen, and the Help page (all the questions, by screen), one tap from the main screen.
                 HelpAction(HelpScreenId.HOME, PodLook.podSide(p, state.podInUse))
                 IconButton(extras.onOpenHelp, Modifier.size(48.dp).testTag("open_help")) {
                     MsIcon(R.drawable.ic_ms_lightbulb, 24.dp, LocalContentColor.current, description = stringResource(R.string.help_title))
                 }
-            }, seasonMoving = seasonMoving, startAction = { DonateAction(beating = !extras.screenCovered, PodLook.podSide(p, state.podInUse)) })
+            }, seasonPace = seasonPace, startAction = { DonateAction(beating = !extras.screenCovered, PodLook.podSide(p, state.podInUse)) })
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 Column(
                     Modifier.fillMaxSize().testTag("main_scroll").verticalScroll(rememberScrollState())

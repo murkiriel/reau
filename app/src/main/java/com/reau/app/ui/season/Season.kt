@@ -25,9 +25,16 @@ enum class Season {
         fun halves(year: Int): Pair<String, String> = "%02d".format(java.util.Locale.ROOT, year / 100) to "%02d".format(java.util.Locale.ROOT, year % 100)
 
         /**
-         * Whether the drawing moves: always while the screen is seen, with the projection on too (the owner's choice of 01/01/2027). It stands still only under REau's own lock ([covered]); with the phone's own lock, or
-         * another app in front, the page is stopped and asks for no frame.
+         * How the drawing moves: always while the screen is seen, with the projection on too (the owner's choice of 01/01/2027), but then [SeasonPace.CALM], as an old phone needs its processor for the video. It stands still
+         * only under REau's own lock ([covered]); with the phone's own lock, or another app in front, the page is stopped and asks for no frame.
          */
-        fun moves(covered: Boolean): Boolean = !covered
+        fun pace(projecting: Boolean, covered: Boolean): SeasonPace = when {
+            covered -> SeasonPace.STILL
+            projecting -> SeasonPace.CALM
+            else -> SeasonPace.FULL
+        }
     }
 }
+
+/** How often the drawing of a [Season] is drawn again: never, or after a rest of [restMs] between two frames of the screen. */
+enum class SeasonPace(val restMs: Long) { STILL(0L), CALM(35L), FULL(0L) }

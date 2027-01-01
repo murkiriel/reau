@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import com.reau.app.R
 import com.reau.app.ui.season.Season
 import com.reau.app.ui.season.SeasonBar
+import com.reau.app.ui.season.SeasonPace
 import com.reau.app.ui.season.rememberToday
 import com.reau.app.ui.theme.LocalREauDark
 import com.reau.app.ui.theme.LocalREauStatus
@@ -64,7 +65,7 @@ val TopBarHeight = 56.dp
 /**
  * The fixed top bar (only the content under it scrolls). Without [title], the main screen's: "REau" centred (with the
  * launcher mark beside it when [markBesideName], a back button at the start when [onBack] is given, [startAction] at the start (the donation heart; for a bar that has no
- * back button) and [actions] at the end); [seasonMoving], given only by the main screen, dresses the name on the days of [Season], moving or still; [brandLink] makes the name (and the mark) a button to the project's Instagram ([BrandLink]: off on the terms' gate and while the
+ * back button) and [actions] at the end); [seasonPace], given only by the main screen, dresses the name on the days of [Season], moving or still; [brandLink] makes the name (and the mark) a button to the project's Instagram ([BrandLink]: off on the terms' gate and while the
  * lock mode covers the screen). With it,
  * an inner screen's: back ([onBack], tag [backTag]) and the title in Fraunces ([titleTag], [titleStyle]), then [actions]. Dark, it sits
  * on Grafite over a thin Ouro suave line; light, on the Carvão chrome with Marfim text.
@@ -78,7 +79,7 @@ fun REauTopBar(
     titleStyle: TextStyle = MaterialTheme.typography.headlineSmall,
     markBesideName: Boolean = false,
     brandLink: Boolean = false,
-    seasonMoving: Boolean? = null,
+    seasonPace: SeasonPace? = null,
     startAction: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -89,12 +90,12 @@ fun REauTopBar(
     Column(Modifier.fillMaxWidth().background(background).statusBarsPadding().testTag("top_bar")) {
         if (title == null) {
             val day = rememberToday()
-            val season = seasonMoving?.let { Season.of(day) }
+            val season = seasonPace?.let { Season.of(day) }
             val bar: @Composable (Modifier) -> Unit = { name -> MainBar(onBack, backTag, markBesideName, brandLink, ink, name, startAction, actions) }
             // One bar, moved and not made again when the drawings come or go at midnight: a sheet that one of its buttons has open stays open.
             val latest by rememberUpdatedState(bar)
             val kept = remember { movableContentOf { name: Modifier -> latest(name) } }
-            if (season == null) kept(Modifier) else SeasonBar(season, day, moving = seasonMoving) { kept(it.name) }
+            if (season == null) kept(Modifier) else SeasonBar(season, day, pace = seasonPace) { kept(it.name) }
         } else {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = TopBarHeight).padding(horizontal = 12.dp),
