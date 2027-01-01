@@ -15,7 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -69,8 +69,8 @@ fun StatusKind.icon(): Int = when (this) {
     StatusKind.ERROR -> R.drawable.ic_ms_error
 }
 
-/** Something is over the main screen (the lock mode's dark layer), which goes on being composed: nothing of it moves for nobody to see, for hours of battery. */
-internal val LocalScreenCovered = staticCompositionLocalOf { false }
+/** The lock mode's dark layer is over the screen, whichever it is, which goes on being composed: nothing of it moves for nobody to see, for hours of battery. */
+internal val LocalScreenCovered = compositionLocalOf { false }
 
 /**
  * A status's icon in its colour; connecting, it turns once every 1.4 s. The angle is read inside the

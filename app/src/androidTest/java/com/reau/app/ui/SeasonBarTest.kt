@@ -104,7 +104,15 @@ class SeasonBarTest {
 
     private fun picture(): IntArray {
         val bitmap = compose.onNodeWithTag("top_bar").captureToImage().asAndroidBitmap()
-        return IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
+        val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
+        // Without the donation heart, which beats by itself also with the projection on: a beat is not the drawing moving, nor the drawing having come.
+        val bar = compose.onNodeWithTag("top_bar").fetchSemanticsNode().boundsInRoot
+        val heart = compose.onNodeWithTag("open_donate").fetchSemanticsNode().boundsInRoot.translate(-bar.left, -bar.top)
+        for (y in heart.top.toInt().coerceAtLeast(0) until heart.bottom.toInt().coerceAtMost(bitmap.height)) {
+            val from = y * bitmap.width
+            pixels.fill(0, from + heart.left.toInt().coerceAtLeast(0), from + heart.right.toInt().coerceAtMost(bitmap.width))
+        }
+        return pixels
     }
 
     /**

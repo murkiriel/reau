@@ -19,7 +19,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.LongState
 import androidx.compose.runtime.mutableLongStateOf
@@ -44,7 +43,6 @@ import com.reau.app.ui.components.BridgeCard
 import com.reau.app.ui.components.BridgeSide
 import com.reau.app.ui.components.CardAction
 import com.reau.app.ui.components.ComponentLogic
-import com.reau.app.ui.components.LocalScreenCovered
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.PrimaryPowerButton
 import com.reau.app.ui.components.REauTopBar
@@ -117,7 +115,7 @@ fun MainScreen(
                     if (extras.firstStepsShown) FirstStepsCard(extras.onDismissFirstSteps, PodLook.podSide(p, state.podInUse))
                     if (extras.whatsNewShown) WhatsNewCard(extras.onSeeWhatsNew, extras.onDismissWhatsNew)
                     extras.updateCard?.let { UpdateAvailableCard(it, extras.onDismissUpdate) }
-                    CompositionLocalProvider(LocalScreenCovered provides extras.screenCovered) { BridgeCard(
+                    BridgeCard(
                         headlineText(p), rememberSub(p, state), androidAutoSide(state), dashSide(state),
                         on = p.phase != Phase.STOPPED, elapsed = elapsed, onToggle = onToggle, withButton = false,
                         // The network server's icon; the card mode sends a picture and has no server to show. The pod mode has one: a browser sees the pod's picture.
@@ -127,7 +125,7 @@ fun MainScreen(
                             }
                         },
                         stopping = p.stopping, action = tryAgain(p, extras), below = { WallpaperButton(p, PodLook.podSide(p, state.podInUse), extras.onCard) },
-                    ) }
+                    )
                     ModeButtons(p, state.lockModeOn, extras, PodLook.podSide(p, state.podInUse))
                     ShortcutsHead(state, extras, snackbar)
                     Shortcuts(state, onOpenAndroidAutoSettings, onOpenSettings, extras, say)

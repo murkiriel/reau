@@ -15,6 +15,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.reau.app.trips.TripReplay
 import com.reau.app.trips.TripScene
+import com.reau.app.ui.components.LocalScreenCovered
 import kotlin.math.min
 
 /**
@@ -130,7 +131,9 @@ internal class TripPlayer(atMs: Int = 0, times: Int = TIMES[2]) {
 internal fun TripPlaying(player: TripPlayer, replay: TripReplay) {
     // The trip being recorded is read again every ten seconds: the replay goes on with the new reading.
     val latest by rememberUpdatedState(replay)
-    LaunchedEffect(player, player.playing) { if (player.playing) player.run { latest } }
+    // Under the lock mode it waits where it is, and goes on when that is gone.
+    val covered = LocalScreenCovered.current
+    LaunchedEffect(player, player.playing, covered) { if (player.playing && !covered) player.run { latest } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
     DisposableEffect(player) { onDispose(player::pause) }
 }

@@ -20,9 +20,12 @@ class FullMotionTest {
     }
 
     @Test
-    fun `nothing of the bridge card moves under the lock mode`() {
-        assertTrue("CompositionLocalProvider(LocalScreenCovered provides extras.screenCovered) { BridgeCard(" in File(main, "ui/MainScreen.kt").readText())
+    fun `nothing of any screen moves under the lock mode`() {
+        assertTrue("com.reau.app.ui.components.LocalScreenCovered provides lockMode.active," in File(main, "MainActivity.kt").readText())
+        assertEquals("one place says it, for every screen", listOf("MainActivity.kt"), main.walk().filter { it.extension == "kt" && "LocalScreenCovered provides" in it.readText() }.map { it.name }.toList())
         for (file in listOf("ui/components/Basics.kt", "ui/components/Bridge.kt")) assertTrue(file, "if (kind == StatusKind.CONNECTING && !LocalScreenCovered.current) {" in File(main, file).readText())
+        assertTrue("LaunchedEffect(image, version, lifecycle, covered) {\n        if (covered) return@LaunchedEffect\n" in File(main, "ui/WallpaperScreen.kt").readText())
+        assertTrue("if (player.playing && !covered) player.run { latest }" in File(main, "ui/TripPlayer.kt").readText())
         assertTrue("    LocalScreenCovered.current -> FULL_ALPHA\n" in File(main, "ui/ServerBadge.kt").readText())
     }
 

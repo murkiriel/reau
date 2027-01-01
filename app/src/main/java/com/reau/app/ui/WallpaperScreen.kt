@@ -53,6 +53,7 @@ import com.reau.app.data.RideDiagnostics
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.ActionsRow
 import com.reau.app.ui.components.Info
+import com.reau.app.ui.components.LocalScreenCovered
 import com.reau.app.ui.components.REauTopBar
 import com.reau.app.ui.components.RowAction
 import com.reau.app.ui.components.SettingsGroup
@@ -234,13 +235,15 @@ private fun CardPreview(image: String?) {
 }
 
 /**
- * The picture of a moving wallpaper to show now, over the still preview; null for a still one. It plays only while the screen is visible.
+ * The picture of a moving wallpaper to show now, over the still preview; null for a still one. It plays only while the screen is visible, with nothing over it.
  */
 @Composable
 private fun movingPicture(gallery: WallpaperGallery, image: String?, version: Long): ImageBitmap? {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val covered = LocalScreenCovered.current
     var picture by remember(image, version) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(image, version, lifecycle) {
+    LaunchedEffect(image, version, lifecycle, covered) {
+        if (covered) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             withContext(Dispatchers.IO) { WallpaperMotionPreview.play(gallery, image) { picture = it.asImageBitmap() } }
         }
