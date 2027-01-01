@@ -223,6 +223,14 @@ class TripPinsTest {
     }
 
     @Test
+    fun `nor does one of a trip with no times whose time falls, by chance, within the hours it was given`() {
+        val id = taken(gpx(wpt(10.001, name = "south", time = "${Instant.ofEpochMilli(NOW + 10_000)}") + track(10.0, timed = false)))
+        val one = ByteArrayOutputStream().also { TripExport(store, 0).write(store.entry(id)!!, it) }.toString()
+        assertTrue(one, "<name>south</name>" in one)
+        assertFalse(one, "<time>" in one)
+    }
+
+    @Test
     fun `of several paths only the points looked at are held, and each waypoint goes where it did`() {
         val paths = listOf(way(100), way(100, east = 300), way(-100))
         val pins = listOf(TripPin(100_010_000, 200_000_000), TripPin(100_020_000, 200_180_000), TripPin(99_990_000, 200_000_000))
