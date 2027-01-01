@@ -58,17 +58,20 @@ class TripParkedWatchTest {
     }
 
     @Test
-    fun `stopped, both are let go and nothing of them stays`() {
+    fun `stopped, both are let go, and what they said stays for a minute, for who comes back`() {
         watch.start()
         phone.heard!!(fix)
         phone.turn(30f, accuracy = LOW)
         watch.stop()
         assertNull(phone.heard)
         assertNull(phone.turned)
+        assertEquals(fix.copy(atMs = phone.now), watch.fix)
+        assertEquals("and so does the doubt of the compass", CompassSays.WRONG, watch.says)
+        phone.now += ParkedKept.KEPT_MS
+        watch.start()
         assertNull(watch.fix)
         assertNull(watch.heading())
-        watch.start()
-        assertEquals("and the doubt of the compass is forgotten", CompassSays.GOOD, watch.says)
+        assertEquals("forgotten with the rest", CompassSays.GOOD, watch.says)
     }
 
     @Test
@@ -133,7 +136,6 @@ class TripParkedWatchTest {
         first.start()
         phone.heard!!(fix)
         first.stop()
-        assertNull(first.fix)
         phone.now += 30_000
         val back = ParkedWatch(phone, kept)
         back.start()
@@ -153,6 +155,121 @@ class TripParkedWatchTest {
         back.tick()
         assertEquals("the reading of this start is not made of now", new, back.fix)
         assertFalse(back.seeking)
+    }
+
+    private val bike = TripParked.of(TripFix(0, 10.001, 20.0, 5f), 1_000, 0)
+
+    /** The card as [watch] has it drawn: its face and where its arrow points. */
+    private fun drawn(watch: ParkedWatch): Pair<ParkedFace, Float?> {
+        val card = TripParkedLook.card(ParkedRead(bike), looking = false, linked = false, status = TripStatus(), sight = ParkedSight(watch.fix, watch.nowMs, watch.says, seeking = watch.seeking))
+        return parkedFace(card) to parkedArrow(card.bearing, watch.heading())
+    }
+
+    /** Asked for by the owner on 01/01/2027: it blinked, a dull needle and then a dial with none, before the arrow was back. */
+    @Test
+    fun `back from another screen the arrow is there at each drawing, from the first one on`() {
+        val kept = ParkedKept()
+        val first = ParkedWatch(phone, kept)
+        first.start()
+        phone.heard!!(fix)
+        phone.turn(30f)
+        val before = drawn(first)
+        assertEquals(ParkedFace.TURNING, before.first)
+        assertEquals(320f, before.second!!, 0.5f)
+        first.stop()
+        assertEquals("as it goes away", before, drawn(first))
+        phone.now += 30_000
+        val back = ParkedWatch(phone, kept)
+        back.recall()
+        assertEquals("before it is started", before, drawn(back))
+        back.start()
+        assertEquals("before the compass is heard", before, drawn(back))
+        phone.turn(90f)
+        assertEquals("and then where the phone points now, not half the way to it", 260f, drawn(back).second!!, 0.5f)
+        phone.now += ParkedKept.KEPT_MS
+        back.recall()
+        assertEquals("nothing is drawn of what is too old", ParkedFace.STILL, drawn(back).first)
+    }
+
+    @Test
+    fun `a compass not trusted, or trusted with a warning, is still so at the return`() {
+        val kept = ParkedKept()
+        val first = ParkedWatch(phone, kept)
+        first.start()
+        phone.heard!!(fix)
+        phone.turn(30f, LOW)
+        first.stop()
+        val unsure = ParkedWatch(phone, kept)
+        unsure.recall()
+        assertEquals(ParkedFace.UNSURE, drawn(unsure).first)
+        unsure.start()
+        phone.now += 15_000
+        phone.turn(30f, LOW)
+        assertEquals("the wait for the low one goes on from before", CompassSays.DOUBTED, unsure.says)
+        unsure.stop()
+        val doubted = ParkedWatch(phone, kept)
+        doubted.start()
+        phone.turn(30f, LOW)
+        assertEquals("and is not begun again", CompassSays.DOUBTED, doubted.says)
+    }
+
+    @Test
+    fun `one good reading before going away and one at the return do not make two seconds of them`() {
+        val kept = ParkedKept()
+        val first = ParkedWatch(phone, kept)
+        first.start()
+        phone.heard!!(fix)
+        phone.turn(30f, LOW)
+        phone.turn(30f)
+        assertEquals(CompassSays.WRONG, first.says)
+        first.stop()
+        phone.now += 50_000 // over the 6 s of a fair one too
+        val back = ParkedWatch(phone, kept)
+        back.start()
+        phone.turn(30f)
+        assertEquals("the time away is not time well", CompassSays.WRONG, back.says)
+        phone.now += 2_000
+        phone.turn(30f)
+        assertEquals(CompassSays.GOOD, back.says)
+    }
+
+    @Test
+    fun `with the GPS or the compass refused at the return, nothing of before is drawn`() {
+        val kept = ParkedKept()
+        val first = ParkedWatch(phone, kept)
+        first.start()
+        phone.heard!!(fix)
+        phone.turn(30f)
+        first.stop()
+        val silent = ParkedWatch(FakeParkedPhone(gives = false), kept)
+        silent.start()
+        assertNull(silent.fix)
+        assertNull(silent.says)
+        val without = ParkedWatch(object : ParkedPhone by phone {
+            override fun compass(turned: (CompassReading) -> Unit): (() -> Unit)? = null
+        }, kept)
+        without.start()
+        assertNull(without.says)
+        assertNull(without.heading())
+    }
+
+    @Test
+    fun `the point read is there for the same card alone, until the ride may begin`() {
+        val kept = ParkedKept()
+        val read = ParkedRead(bike)
+        assertNull(kept.pointOf("one"))
+        kept.keepPoint("one", read)
+        assertEquals(read, kept.pointOf("one"))
+        assertNull("another motorcycle, or after a change", kept.pointOf("two"))
+        kept.way = ParkedWay(30f, CompassSays.GOOD, CompassTrust())
+        kept.forget()
+        assertNull(kept.pointOf("one"))
+        assertNull(kept.way)
+        val card = java.io.File("src/main/java/com/reau/app/ui/TripHomeCard.kt").readText()
+        assertTrue("val which = Triple(pod, moto, status.changes)\n" in card)
+        assertTrue("produceState(if (linked) null else ParkedKept.shared.pointOf(which), status.changes, linked, asking)" in card)
+        assertTrue(".also { if (!linked) ParkedKept.shared.keepPoint(which, it) }" in card)
+        assertTrue("    remember(watched) { if (watched) watch.recall() }\n    if (watched) {\n" in card)
     }
 
     @Test
