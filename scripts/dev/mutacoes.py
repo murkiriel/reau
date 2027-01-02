@@ -26294,10 +26294,11 @@ MUTATIONS += [
      '<string name="moto_tap_to_change">', '<string name="moto_tap_to_change_x">', MOTOUNICA),
 ]
 
-# 01/01/2027: o quadro completo a cada segundo (pedido pelo relógio do envio).
+# 01/01/2027: o quadro completo a cada segundo (pedido pelo relógio do envio) e as duas perdas do painel no leitor.
 _KC = ["KeyframeClockTest"]
 _KC_GOV = MAIN + "stream/StreamGovernor.kt"
 _KC_LOOP = MAIN + "stream/VideoLoop.kt"
+_LR2 = ["registro/test_painel_religou_duas_perdas.py"]
 MUTATIONS += [
     ("Quadro a cada 1 s: o pedido sai um quadro tarde", MAIN + "stream/DashLogic.kt", "(frames - 1) * frameMs + frameMs / 4", "frames * frameMs + frameMs / 4", _KC),
     ("Quadro a cada 1 s: pede sem lugar para um quadro entre dois completos", MAIN + "stream/DashLogic.kt", "if (frames < 2) null", "if (frames < 1) null", _KC),
@@ -26313,6 +26314,14 @@ MUTATIONS += [
     ("Quadro a cada 1 s: o pedido antigo fica marcado", _KC_LOOP, "        timedAsk?.cancel(false)\n", "", _KC),
     ("Quadro a cada 1 s: o pedido marcado não chega ao codificador", _KC_LOOP,
      "runCatching { apply(g.onClock(SystemClock.elapsedRealtime())) }", "runCatching { g.onClock(SystemClock.elapsedRealtime()) }", _KC),
+    ("Leitor 01/01: o sinal firme só na última linha [link]", "scripts/registro/ler_registro.py",
+     "for y in _wifi_antes(grupo, bloco) for m", "for y in _wifi_antes(grupo, bloco)[-1:] for m", _LR2),
+    ("Leitor 01/01: a perda é julgada com as varreduras da seguinte", "scripts/registro/ler_registro.py",
+     "len(bloco), _proxima_perda(grupo, bloco))", "len(bloco))", _LR2),
+    ("Leitor 01/01: ligado desde antes da perda vale como religado (pela assinatura)", "scripts/registro/ler_registro.py",
+     ' or _ligado_desde_antes(interrupcao):\n        return None\n    longa', ':\n        return None\n    longa', _LR2),
+    ("Leitor 01/01: ligado desde antes da perda vale como religado (pelas varreduras)", "scripts/registro/ler_registro.py",
+     "    if _ligado_desde_antes(interrupcao):\n        ok = False\n", "", _LR2),
 ]
 
 
