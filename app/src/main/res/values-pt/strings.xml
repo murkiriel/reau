@@ -1956,6 +1956,7 @@
     <string name="moto_add_confirm_sub">No aviso do Android, toque em Conectar</string>
     <string name="moto_add_pin">Digite o PIN que o Pod mostra</string>
     <string name="moto_add_kept">As outras motos continuam guardadas.</string>
+    <string name="moto_add_others_wait">Até ela se conectar, o REau não se conecta às outras.</string>
     <string name="moto_add_over_title">O tempo acabou</string>
     <string name="moto_add_over">A moto nova não se conectou em 30 minutos. As outras motos continuam guardadas.</string>
     <string name="moto_add_late">%1$s · o tempo acabou</string>

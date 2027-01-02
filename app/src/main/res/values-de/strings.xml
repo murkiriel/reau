@@ -1908,6 +1908,7 @@
     <string name="moto_add_confirm_sub">Tippe im Hinweis von Android auf Verbinden</string>
     <string name="moto_add_pin">Gib die PIN ein, die der Pod anzeigt</string>
     <string name="moto_add_kept">Deine anderen Motorräder bleiben gespeichert.</string>
+    <string name="moto_add_others_wait">Bis es verbunden ist, verbindet sich REau nicht mit den anderen.</string>
     <string name="moto_add_over_title">Die Zeit ist abgelaufen</string>
     <string name="moto_add_over">Das neue Motorrad hat sich nicht innerhalb von 30 Minuten verbunden. Deine anderen Motorräder bleiben gespeichert.</string>
     <string name="moto_add_late">%1$s · Zeit abgelaufen</string>

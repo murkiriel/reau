@@ -1888,6 +1888,7 @@
     <string name="moto_add_confirm_sub">Android 알림에서 연결을 탭하세요</string>
     <string name="moto_add_pin">Pod에 표시된 PIN을 입력하세요</string>
     <string name="moto_add_kept">다른 오토바이는 그대로 보관됩니다.</string>
+    <string name="moto_add_others_wait">연결될 때까지 REau는 다른 오토바이에 연결되지 않습니다.</string>
     <string name="moto_add_over_title">시간이 초과되었습니다</string>
     <string name="moto_add_over">새 오토바이가 30분 안에 연결되지 않았습니다. 다른 오토바이는 그대로 보관됩니다.</string>
     <string name="moto_add_late">%1$s · 시간 초과</string>

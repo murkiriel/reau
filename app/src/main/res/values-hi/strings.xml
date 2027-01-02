@@ -1897,6 +1897,7 @@
     <string name="moto_add_confirm_sub">Android की सूचना में “कनेक्ट करें” पर टैप करें</string>
     <string name="moto_add_pin">Pod पर दिख रहा PIN लिखें</string>
     <string name="moto_add_kept">बाकी बाइकें सहेजी रहती हैं।</string>
+    <string name="moto_add_others_wait">जब तक वह नहीं जुड़ती, REau बाकी बाइकों से नहीं जुड़ता।</string>
     <string name="moto_add_over_title">समय खत्म हो गया</string>
     <string name="moto_add_over">नई बाइक 30 मिनट के अंदर कनेक्ट नहीं हुई। बाकी बाइकें सहेजी रहती हैं।</string>
     <string name="moto_add_late">%1$s · समय खत्म</string>

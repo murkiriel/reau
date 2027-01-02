@@ -1928,6 +1928,7 @@
     <string name="moto_add_confirm_sub">Nell\'avviso di Android, tocca Connetti</string>
     <string name="moto_add_pin">Scrivi il PIN mostrato dal Pod</string>
     <string name="moto_add_kept">Le altre moto restano salvate.</string>
+    <string name="moto_add_others_wait">Finché non si connette, REau non si connette alle altre.</string>
     <string name="moto_add_over_title">Tempo scaduto</string>
     <string name="moto_add_over">La moto nuova non si è connessa entro 30 minuti. Le altre moto restano salvate.</string>
     <string name="moto_add_late">%1$s · tempo scaduto</string>

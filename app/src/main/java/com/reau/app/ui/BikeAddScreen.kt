@@ -149,7 +149,9 @@ internal fun BikeAddScreen(ui: BikeAddUi, actions: BikeAddActions) {
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(stringResource(R.string.moto_add_kept), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // That the others stay, and that until the new one connects REau goes to none of them.
+                val kept = stringResource(R.string.moto_add_kept) + " " + stringResource(R.string.moto_add_others_wait)
+                Text(kept, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 PrimaryPowerButton(ui.on, { null }, actions.onToggle, stopping = ui.stopping)
             }
         }

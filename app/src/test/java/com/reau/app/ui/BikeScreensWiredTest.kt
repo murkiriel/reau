@@ -223,6 +223,15 @@ class BikeScreensWiredTest {
     }
 
     @Test
+    fun `the page of the one being added says that the others stay and that REau goes to none of them meanwhile`() {
+        val route = source("ui/BikeAddScreen.kt")
+        assertTrue("stringResource(R.string.moto_add_kept) + \" \" + stringResource(R.string.moto_add_others_wait)" in route)
+        for (folder in listOf("values", "values-pt", "values-es", "values-it", "values-fr", "values-de", "values-in", "values-hi", "values-th", "values-ko")) {
+            assertTrue(folder, "name=\"moto_add_others_wait\"" in File("src/main/res/$folder/strings.xml").readText())
+        }
+    }
+
+    @Test
     fun `what explains that a new one shows up leaves with the button that adds one`() {
         val page = source("ui/BikesPage.kt")
         assertTrue("if (actions.add == null) {\n                    val both = bikes.paired.size == PanelType.entries.size" in page)
