@@ -180,7 +180,7 @@ class MainActivity : ComponentActivity() {
     private val dashSearch = DashSearch(
         this,
         DashSearch.Offload(lifecycleScope, kotlinx.coroutines.Dispatchers.IO),
-        known = { DashPairing.open(this).ssid.isNotBlank() },
+        known = { DashName.isDashName(DashPairing.open(this).ssid) },
         decide = { known -> com.reau.app.dash.DashFinder.step(known, scanAllowed, wifiListAsked, termsAccepted = termsAcceptedNow()) },
         ask = { wifiListAsked = true; askWifiList.launch(StartAsks.LOCATION.toTypedArray()) },
         learn = { learnDashName() },

@@ -172,6 +172,9 @@ internal class WifiDashLinkUp(
          */
         fun seenInScan(wanted: String, isPrefix: Boolean): Boolean = false
 
+        /** Has Android make a new list for [seenInScan], if none was asked for a moment ago ([com.reau.app.dash.ScanPace]). */
+        fun freshenScan() = Unit
+
         /**
          * Whether Android gives REau the list of Wi-Fi networks at all (the location permission, which is optional, and the phone's own Location switch): without it [seenInScan] is false for
          * ever, so a first approval cannot wait for a sighting ([askedWithNoList]). True for a pairing that does not say.
@@ -486,6 +489,8 @@ internal class WifiDashLinkUp(
         sightingWatch = scope.launch {
             var waited = 0L
             while (waitingForSighting && waited < SIGHTING_WATCH_MAX_MS) {
+                // Nobody else asks: the search on screen ends with the name known, and no request for the network is out.
+                pairing.freshenScan()
                 delay(sightingPollMs)
                 waited += sightingPollMs
                 if (waitingForSighting && pairing.seenInScan(wanted, isPrefix)) {

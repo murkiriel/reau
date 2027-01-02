@@ -542,7 +542,9 @@ object ProjectionMachine {
     /** What the Wi-Fi link says of the window about the dash; that it is still to come is only kept while Android Auto is held for it. */
     private fun dashFirstJoin(state: Projection, event: ProjectionEvent.DashFirstJoin): Step {
         val running = state.phase == Phase.RUNNING
-        return Step(state.copy(dashFirstJoin = event.on && running, aaWindowLater = event.later && state.aaHeld && running), emptyList())
+        // A window that only comes now gets the whole wait: what is left of the one begun at the switch-on could end with it up, and Android Auto's screens cover it.
+        val anew = ProjectionEffect.StartAndroidAutoHold(AndroidAutoHold.LIMIT_MS).takeIf { event.on && running && state.aaHeld && !state.dashFirstJoin }
+        return Step(state.copy(dashFirstJoin = event.on && running, aaWindowLater = event.later && state.aaHeld && running), listOfNotNull(anew))
     }
 
     /**

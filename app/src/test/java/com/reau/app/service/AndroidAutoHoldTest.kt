@@ -51,6 +51,22 @@ class AndroidAutoHoldTest {
         }
     }
 
+    @Test
+    fun `a window that only comes later has the whole wait, counted from there, and only once`() {
+        val anew = ProjectionEffect.StartAndroidAutoHold(AndroidAutoHold.LIMIT_MS)
+        val looking = after(ProjectionEvent.DashFirstJoin(false, later = true), ProjectionEvent.DashChanged(DashLink.DROPPED), from = held())
+        assertFalse("with no window yet the wait goes on from the switch-on", anew in looking.effects)
+
+        val up = ProjectionMachine.step(looking.state, ProjectionEvent.DashFirstJoin(true))
+        assertEquals(listOf(anew), up.effects)
+        assertTrue(up.state.aaHeld)
+        assertEquals("said again, it is the same window", emptyList<ProjectionEffect>(), ProjectionMachine.step(up.state, ProjectionEvent.DashFirstJoin(true)).effects)
+
+        val running = after(ProjectionEvent.Start, ProjectionEvent.Prepared).state
+        assertEquals("Android Auto not held: nothing to wait for", emptyList<ProjectionEffect>(), ProjectionMachine.step(running, ProjectionEvent.DashFirstJoin(true)).effects)
+        assertEquals("nothing running", emptyList<ProjectionEffect>(), ProjectionMachine.step(Projection(), ProjectionEvent.DashFirstJoin(true)).effects)
+    }
+
     private fun released(event: ProjectionEvent) {
         val step = ProjectionMachine.step(held(), event)
 

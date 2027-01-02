@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.reau.app.dash.DashFinder
+import com.reau.app.dash.ScanPace
 import com.reau.app.settings.REauSettings
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -51,7 +52,9 @@ internal class DashSearch(
     interface Scans {
         fun listen(receiver: BroadcastReceiver)
         fun unlisten(receiver: BroadcastReceiver)
-        fun scan()
+
+        /** Asks Android for a new list; with [onlyIfDue], not if one was asked for a moment ago, here or by the projection ([ScanPace]). */
+        fun scan(onlyIfDue: Boolean)
     }
 
     /** [Scans] of an activity: the receiver lives as long as the activity's screen does. */
@@ -66,11 +69,8 @@ internal class DashSearch(
             runCatching { activity.unregisterReceiver(receiver) }
         }
 
-        override fun scan() {
-            // A fresh list, as Android allows (a few a minute); the system's own scans arrive here too.
-            @Suppress("DEPRECATION") // the only way to ask for a scan; throttled by Android, which is fine here
-            runCatching { activity.getSystemService(WifiManager::class.java)?.startScan() }
-        }
+        // A fresh list, as Android allows (a few a minute); the system's own scans arrive here too.
+        override fun scan(onlyIfDue: Boolean) = ScanPace.ask(activity, onlyIfDue)
     }
 
     constructor(
@@ -157,9 +157,14 @@ internal class DashSearch(
         // A phone at rest on the house's Wi-Fi makes no scan of its own: the one asked for as the screen came on would be the only one, and a motorcycle switched on after it never seen.
         scanning?.cancel()
         scanning = offload.scope.launch(onScreen ?: return) {
+            var repeated = false
             while (isActive) {
-                scans.scan()
+                withContext(offload.io) { scans.scan(onlyIfDue = repeated) }
+                repeated = true
                 delay(offload.scanEveryMs)
+                // The name may have become known with no new list to say so: typed, or learned by the projection.
+                val nameKnown = withContext(offload.io) { known() }
+                if (decide(nameKnown) != DashFinder.Step.SEARCH) return@launch
             }
         }
     }
@@ -173,7 +178,7 @@ internal class DashSearch(
     }
 
     internal companion object {
-        /** Android takes four scans every two minutes from an app on screen: one more often than this would be refused. */
+        /** A little over [ScanPace.EVERY_MS], so that each turn finds its scan due. */
         const val SCAN_EVERY_MS = 31_000L
     }
 }

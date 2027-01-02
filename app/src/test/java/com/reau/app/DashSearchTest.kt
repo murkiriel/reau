@@ -40,8 +40,12 @@ class DashSearchTest {
             unregistered++
         }
 
-        override fun scan() {
+        /** The ones asked for only if none was a moment ago. */
+        @Volatile var repeats = 0
+
+        override fun scan(onlyIfDue: Boolean) {
             scans++
+            if (onlyIfDue) repeats++
         }
     }
 
@@ -148,35 +152,46 @@ class DashSearchTest {
         rig.search.onResume(owner)
         assertTrue("asked for ${rig.scans.scans} times", soon { rig.scans.scans >= 4 })
         rig.search.onPause(owner)
+        assertEquals("the first as the screen comes on, the others at the pace shared with the projection", 1, rig.scans.scans - rig.scans.repeats)
     }
 
     @Test
     fun `no scan is asked for after the screen went off or the name became known`() {
-        val gone = Rig(DashFinder.Step.SEARCH, everyMs = 30)
+        val gone = Rig(DashFinder.Step.SEARCH, everyMs = 300)
         gone.search.onResume(owner)
         gone.search.onPause(owner)
-        val known = Rig(DashFinder.Step.SEARCH, everyMs = 30)
+        val known = Rig(DashFinder.Step.SEARCH, everyMs = 300)
         known.search.onResume(owner)
         known.step = DashFinder.Step.KNOWN
         known.listArrives()
-        Thread.sleep(200)
+        Thread.sleep(900)
         assertEquals("the screen off", 1, gone.scans.scans)
         assertEquals("the name known", 1, known.scans.scans)
     }
 
     @Test
     fun `the screen coming back does not add to the scans asked for by time`() {
-        val rig = Rig(DashFinder.Step.SEARCH, everyMs = 300)
+        val rig = Rig(DashFinder.Step.SEARCH, everyMs = 1_500)
         repeat(5) { rig.search.onResume(owner) }
-        Thread.sleep(450)
-        assertEquals("one for each return, and one by time", 6, rig.scans.scans)
+        assertEquals("one for each return", 5, rig.scans.scans)
+        Thread.sleep(2_200)
+        assertEquals("and one by time", 1, rig.scans.repeats)
         rig.search.onPause(owner)
     }
 
     @Test
-    fun `Android takes four scans every two minutes, and no more are asked for`() {
-        assertTrue(DashSearch.SCAN_EVERY_MS * 4 > 2 * 60_000)
-        assertTrue("seldom enough to be of use", DashSearch.SCAN_EVERY_MS <= 40_000)
+    fun `a name that became known with no new list to say so ends the scans`() {
+        val rig = Rig(DashFinder.Step.SEARCH, everyMs = 200)
+        rig.search.onResume(owner)
+        rig.step = DashFinder.Step.KNOWN
+        Thread.sleep(900)
+        assertEquals(1, rig.scans.scans)
+    }
+
+    @Test
+    fun `each turn finds its scan due, and seldom enough to be of use`() {
+        assertTrue(DashSearch.SCAN_EVERY_MS > com.reau.app.dash.ScanPace.EVERY_MS)
+        assertTrue(DashSearch.SCAN_EVERY_MS <= 40_000)
     }
 
     @Test
@@ -396,7 +411,7 @@ class DashSearchTest {
         val main = java.io.File("src/main/java/com/reau/app/MainActivity.kt").readText()
         val search = main.substring(main.indexOf("private val dashSearch = DashSearch("), main.indexOf("learn = { learnDashName() }"))
         assertTrue("the search is given the I/O dispatcher", search.contains("kotlinx.coroutines.Dispatchers.IO"))
-        assertTrue("the read of the pairing is the search's `known`", search.contains("known = { DashPairing.open(this).ssid.isNotBlank() }"))
+        assertTrue("the read of the pairing is the search's `known`", search.contains("known = { DashName.isDashName(DashPairing.open(this).ssid) }"))
         assertTrue("the decision does not open the pairing", !search.substringAfter("decide =").contains("DashPairing"))
         val start = main.substring(main.indexOf("private fun start(card: Boolean, ran: () -> Unit = {}) ="), main.indexOf("private fun start(card: Boolean, nameKnown: Boolean)"))
         assertTrue("the start hands the read to PanelAsk, with the activity's scope", start.contains("com.reau.app.ui.PanelAsk.start(this, lifecycleScope, card, ran)"))

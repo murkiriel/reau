@@ -7,7 +7,9 @@ import com.reau.app.dash.DashJoin
  * moment, opens its screens over that window: the rider does not see it and the projection sits on "connecting" until Android gives up and asks again. So with such
  * a window ahead ([ProjectionEvent.FirstApprovalAhead]) Android Auto's start is held back until the dash's Wi-Fi is joined, refused or out of the question, and for
  * [LIMIT_MS] at most; then everything goes on as usual. A window that only comes later (the dash not in the scan, the phone's Wi-Fi off, no name and no list:
- * [Projection.aaWindowLater]) is waited for too, within the same limit, counted from the switch-on. A dash already approved never gets here.
+ * [Projection.aaWindowLater]) is waited for too, within the same limit, counted from the switch-on; once it comes, the limit counts anew from there. Covered after
+ * the rider's tap, the window never learns of the join and stays behind, and the next one asked for (another motorcycle) is that same window, with no Connect to
+ * tap (seen on 02/01/2027). A dash already approved never gets here.
  */
 internal object AndroidAutoHold {
     /**

@@ -301,6 +301,10 @@ internal class LiveSides(
                         override fun seenInScan(wanted: String, isPrefix: Boolean): Boolean =
                             PhonePlace.mayScan(context) && wifi.seenInLastScan(wanted, isPrefix)
 
+                        override fun freshenScan() {
+                            if (PhonePlace.mayScan(context)) com.reau.app.dash.ScanPace.ask(context, onlyIfDue = true)
+                        }
+
                         override val scanReadable: Boolean get() = PhonePlace.listComes(context)
 
                         override val enteredName: String get() = com.reau.app.dash.DashSighting.enteredName

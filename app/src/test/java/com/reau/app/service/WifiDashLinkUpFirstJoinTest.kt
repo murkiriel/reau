@@ -34,6 +34,9 @@ class WifiDashLinkUpFirstJoinTest {
         override val password = "secret"
         override fun remember(ssid: String) { this.ssid = ssid }
         val asked = mutableListOf<Pair<String, Boolean>>()
+
+        @Volatile var freshened = 0
+        override fun freshenScan() { freshened++ }
         override fun seenInScan(wanted: String, isPrefix: Boolean): Boolean {
             asked += wanted to isPrefix
             return dashInScan
@@ -68,6 +71,34 @@ class WifiDashLinkUpFirstJoinTest {
         linkUp(Pairing(joinedSsid = "", dashInScan = false)).start({ _, _ -> }, {})
 
         assertEquals(listOf(false), told)
+    }
+
+    @Test
+    fun `while the dash never approved is waited for, new lists of networks are asked for`() {
+        val waiting = Pairing(joinedSsid = "", dashInScan = false)
+        val up = linkUp(waiting).also { it.sightingPollMs = 10 }
+        up.go()
+        repeat(500) { if (waiting.freshened < 3) Thread.sleep(10) }
+        assertTrue("asked ${waiting.freshened} times", waiting.freshened >= 3)
+        up.stop()
+        Thread.sleep(100)
+        val then = waiting.freshened
+        Thread.sleep(200)
+        assertEquals("not once the projection is off", then, waiting.freshened)
+
+        val there = Pairing(joinedSsid = "", dashInScan = true)
+        linkUp(there).also { it.sightingPollMs = 10 }.go()
+        val approved = Pairing(joinedSsid = "RE_AB12_345678", dashInScan = false)
+        linkUp(approved).also { it.sightingPollMs = 10 }.go()
+        Thread.sleep(200)
+        assertEquals("the request is out: Android looks by itself", 0, there.freshened)
+        assertEquals("approved before: nothing of this", 0, approved.freshened)
+    }
+
+    @Test
+    fun `the phone asks for the lists at the pace shared with the screen, and only where the list may be read`() {
+        val sides = java.io.File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
+        assertTrue(sides.contains("if (PhonePlace.mayScan(context)) com.reau.app.dash.ScanPace.ask(context, onlyIfDue = true)"))
     }
 
     @Test
@@ -571,11 +602,13 @@ class WifiDashLinkUpFirstJoinTest {
         val limits get() = effects.filterIsInstance<ProjectionEffect.StartAndroidAutoHold>()
     }
 
-    /** Held with nothing asked over two tries; [comes] brings the window on; its refusal starts Android Auto, once, with one limit from the switch-on. */
+    /** Held with nothing asked over two tries; [comes] brings the window on; its refusal starts Android Auto, once. The limit counts from the switch-on, and anew from the window. */
     private fun heldUntilTheWindow(ride: Ride, comes: () -> Unit) {
         ride.retry()
         assertEquals("nothing is asked yet", emptyList<Pair<String, Boolean>>(), connects)
         assertEquals("and Android Auto waits", 0, ride.androidAutoStarts)
+        val limit = ProjectionEffect.StartAndroidAutoHold(AndroidAutoHold.LIMIT_MS)
+        assertEquals("one limit, counted from the switch-on, however many tries ask nothing", listOf(limit), ride.limits)
         assertEquals(true, ride.state.aaHeld)
 
         comes()
@@ -583,10 +616,11 @@ class WifiDashLinkUpFirstJoinTest {
         assertEquals("the window is asked for", 1, connects.size)
         assertEquals("and is not covered", 0, ride.androidAutoStarts)
         assertEquals(true, ride.state.dashFirstJoin)
+        assertEquals("the window has the whole wait", listOf(limit, limit), ride.limits)
 
         ride.refuse()
         assertEquals(1, ride.androidAutoStarts)
-        assertEquals("one limit, counted from the switch-on", listOf(ProjectionEffect.StartAndroidAutoHold(AndroidAutoHold.LIMIT_MS)), ride.limits)
+        assertEquals("no other limit", 2, ride.limits.size)
     }
 
     @Test
@@ -623,7 +657,7 @@ class WifiDashLinkUpFirstJoinTest {
         val ride = askedAsThePhoneWasUnlocked()
         ride.refuse(dashVisible = true)
         assertEquals(1, ride.androidAutoStarts)
-        assertEquals(1, ride.limits.size)
+        assertEquals("from the switch-on, and from the window asked for at once", 2, ride.limits.size)
     }
 
     @Test
