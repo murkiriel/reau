@@ -15,8 +15,9 @@ import org.junit.Test
  * ([Codec]) are the four ways a real one behaves; the rate is read from the keyframes that came out ([GovernorBench.keyTimesMs]) and from the window's own line.
  *
  * B3: the clock counts from the keyframe that really came out, never from a request that a keyframe came after: a keyframe of the encoder's own that comes while a request
- * is waited for is told as its answer, and the next request used to come a second after the REQUEST, that is less than a second after that keyframe. The price is that
- * the time an answer takes (a poll or two) is part of the interval: a codec that answers each request gets one keyframe every 1.25 to 1.5 s, not every second.
+ * is waited for is told as its answer, and the next request used to come a second after the REQUEST, that is less than a second after that keyframe. The bench gives no
+ * keyframe times, so what is read here is the poll's own rule, the app's fallback: the time an answer takes (a poll or two) is part of the interval, one keyframe every
+ * 1.25 to 1.5 s with a codec that answers each request. The app times the request from the keyframe that goes out and has one a second ([KeyframeClockTest]).
  */
 class KeyframeRateTest {
     /**
@@ -97,7 +98,7 @@ class KeyframeRateTest {
     @Test
     fun `a codec that ignores the interval is asked for each keyframe, a second after the last one that came out`() {
         val (run, from, keys) = profileB(Codec.IGNORES_INTERVAL)
-        // B3: the interval is counted from the keyframe that came out, so the time the codec takes to answer (a poll or two) is part of it: a keyframe every 1.25 to 1.5 s.
+        // B3: the interval is counted from the keyframe that came out, so with the poll alone the time the codec takes to answer (a poll or two) is part of it: a keyframe every 1.25 to 1.5 s.
         assertTrue("one in 1.25 to 1.5 s, got ${perSecond(keys, 40)}", perSecond(keys, 40) in 0.65..0.85)
         assertTrue("every keyframe was asked for", run.asksAfter(from, "pace") in 28..33)
         assertTrue("no gap past the interval and the answer's time", longestGapMs(keys) <= 1_500)
@@ -125,7 +126,7 @@ class KeyframeRateTest {
     }
 
     @Test
-    fun `the lines of a codec that ignores the interval say a longest gap of 1250 to 1500 ms, those of one that keeps a count not more than 1750 ms`() {
+    fun `the lines of a codec that ignores the interval say, with the poll alone, a longest gap of 1250 to 1500 ms, those of one that keeps a count not more than 1750 ms`() {
         val (ignoring, _, _) = profileB(Codec.IGNORES_INTERVAL, seconds = 30)
         assertTrue(ignoring.lines.takeLast(5).toString(), ignoring.lines.takeLast(5).all { keyGapMaxOf(it) in 1_250..1_500 })
         for (phase in 0 until PHASES) {
@@ -173,10 +174,11 @@ class KeyframeRateTest {
 
     /**
      * The Original pace: its stream also runs at 6 fps, on the screens that are not the navigation's, so its encoder, built for 4, is asked for a longer interval and each keyframe is asked for by the
-     * clock, in the navigation too. The answer's time is part of the interval (B3): one every 1.25 to 1.5 s, where the encoder's own came every second while the Original was at 4 fps on every screen.
+     * clock, in the navigation too. With the poll alone, the fallback, the answer's time is part of the interval (B3): one every 1.25 to 1.5 s. Timed from the keyframe that goes out, as the app does,
+     * they come one a second ([KeyframeClockTest]).
      */
     @Test
-    fun `the Original's keyframes are the clock's, in the navigation at 4 fps and on the menu at 6, one in 1250 to 1500 ms with a codec that answers`() {
+    fun `the Original's keyframes are the clock's, in the navigation at 4 fps and on the menu at 6, one in 1250 to 1500 ms by the poll alone with a codec that answers`() {
         val s = VideoLoop.Settings().withRider(REauSettings(videoPace = VideoPace.ORIGINAL).sanitized(debugBuild = false))
         val original = GovernorConfig("Original", s.ceilingFps, s.bitrateBps, s.keyframeSec, s.lightScreenFps, s.profileBFps)
         for ((fps, scene) in listOf(4 to full, 6 to full.copy(menu = true))) {
