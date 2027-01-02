@@ -83,16 +83,16 @@ class SavePairingTest {
         val screen = File("src/main/java/com/reau/app/ui/WifiScreen.kt").readText()
         val row = screen.substringAfter("if (!look.fieldWhenEmpty && typed.isEmpty()) {").substringBefore("SettingsGroup(")
         assertTrue("the help and the line under it only while there is a help", Regex("""if \(search != null\) \{\s+search\(\)\s+HorizontalDivider\(""").containsMatchIn(row))
-        assertTrue("then the field, in the same row", row.indexOf("search()") < row.indexOf("FieldRow("))
+        assertTrue("then the field, in the same row", row.indexOf("search()") < row.indexOf("DashNameField("))
         assertEquals("the list has one row for both", 1, Regex("""listOfNotNull<@Composable \(\) -> Unit>\(\s+if \(!look""").findAll(screen).count())
     }
 
     /** The suggestion to join by itself follows a name typed by hand when the rider leaves it, not only at the next start of the app. Read from the source. */
     @Test
     fun `a name typed by hand is suggested to Android when the screen or the app is left, not at each letter`() {
-        val screen = File("src/main/java/com/reau/app/ui/WifiScreen.kt").readText()
+        val screen = File("src/main/java/com/reau/app/ui/WifiScreen.kt").readText() + File("src/main/java/com/reau/app/ui/DashNameField.kt").readText()
         assertTrue("only when something was typed", "SuggestWhenLeft { typed.isNotBlank() }" in screen)
-        val effect = screen.substringAfter("private fun SuggestWhenLeft(").substringBefore("\n}")
+        val effect = screen.substringAfter("internal fun SuggestWhenLeft(").substringBefore("\n}")
         assertTrue("what already exists", "val suggest = { if (typedSomething()) DashWifiSuggestions.syncSoon(context) }" in effect)
         assertTrue("leaving the app", "LifecycleEventEffect(Lifecycle.Event.ON_STOP) { suggest() }" in effect)
         assertTrue("leaving the screen", "DisposableEffect(Unit) { onDispose { suggest() } }" in effect)

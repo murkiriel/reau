@@ -165,18 +165,41 @@ class BikeScreensWiredTest {
         assertTrue("BikeAddOver(all)" in screen)
         val route = source("ui/BikeAddScreen.kt")
         assertTrue("LaunchedEffect(Unit) { onShown() }" in route)
-        assertTrue("BikeAddActions(onStop, host.onToggle, host.onBack)," in route)
+        assertTrue("BikeAddActions(onStop, host.onToggle, host.onBack, onName = { byHand = it; host.onName(it) })," in route)
         assertTrue("if (minutes == 0 && stopped) endLateBikeAdd(context)" in route)
         assertTrue("PrimaryPowerButton(ui.on, { null }, actions.onToggle, stopping = ui.stopping)" in route)
         assertTrue("REauTopBar(stringResource(R.string.moto_add_title), actions.onBack," in route)
         assertFalse("back does not give it up", "BackHandler" in route)
         assertTrue("permissionRows = { permissionRows }, activity = this, toggle = { toggle(projection) }," in source("MainActivity.kt"))
         assertTrue(
-            "host = com.reau.app.ui.BikeAddHost(live.pairing.ssid, live.projection, live.state().podPinTriesLeft, live.toggle) { nav.page = SettingsPage.NONE },"
+            "live.pairing.ssid, live.projection, live.state().podPinTriesLeft, live.toggle, onName = { live.actions.onPairing(live.pairing.copy(ssid = it)) },"
                 in source("MainScreens.kt"),
         )
         assertTrue("internal fun endLateBikeAdd(context: Context) = settleBikes(context.applicationContext)" in source("bikes/BikeLinkSteps.kt"))
         assertTrue("heardBikeAddOver(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).heardAddOver() }" in source("bikes/BikeLinkSteps.kt"))
+    }
+
+    @Test
+    fun `the Dash's name is typed on the page of the one being added with the field of the Wi-Fi screen, and only saving writes it`() {
+        val route = source("ui/BikeAddScreen.kt")
+        assertTrue("if (naming) DashNameDialog({ naming = false; actions.onName(it) }) { naming = false }" in route)
+        assertTrue("under = if (pod) null else ({ TypeName(onName) }))" in route)
+        assertTrue("AddSteps(ui) { naming = true }" in route)
+        assertTrue("val typed = host.dashName.takeIf { found && (it == byHand || it == DashSighting.enteredName) }" in route)
+        assertTrue("ui.typed != null -> stringResource(R.string.pairing_known_title) to ui.typed" in route)
+        assertTrue("typed?.let(SsidMask::of))," in route)
+        val wifi = source("ui/DashNameField.kt")
+        val typing = source("ui/WifiScreen.kt") + wifi
+        assertEquals("one field, for both places", 2, Regex("""\sDashNameField\(\s*typed,""").findAll(typing).count())
+        val dialog = wifi.substringAfter("internal fun DashNameDialog(").substringBefore("\n}\n")
+        assertTrue("if (given.isNotEmpty()) onSave(given)" in dialog)
+        assertTrue("given = typed.trim()" in dialog)
+        assertTrue("SuggestWhenLeft { given.isNotEmpty() }" in dialog)
+        assertTrue("EnterNameWhenScreenLeft { given }" in dialog)
+        assertTrue("DashNameField(typed, { typed = it }, onDone = save)" in dialog)
+        assertTrue("TextButton(onCancel, " in dialog && "onDismissRequest = onCancel," in dialog)
+        assertTrue("modifier = Modifier.countsAsTouch()," in dialog)
+        assertEquals("cancelling writes nothing", 1, Regex("""onSave\(""").findAll(dialog).count())
     }
 
     @Test

@@ -3,8 +3,10 @@ package com.reau.app.bikes
 import com.reau.app.pod.testAddress
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
+import com.reau.app.savePairing
 import com.reau.app.settings.PanelType
 import com.reau.app.ui.AddStep
+import com.reau.app.ui.PairingUi
 import com.reau.app.ui.addMinutesLeft
 import com.reau.app.ui.addSteps
 import org.junit.Assert.assertEquals
@@ -212,6 +214,45 @@ class BikeAddTest {
         turns.settle()
         turns.add(PanelType.DASH)
         assertFalse("another one began", turns.shown(bikes).addingOver)
+    }
+
+    /** As "Adicionar moto" writes a name typed: the screen's pairing, which has the place's password, with that name. */
+    private fun types(name: String) {
+        savePairing(phone.dash, PairingUi(name, phone.dash.ssidPrefix, phone.dash.password))
+    }
+
+    @Test
+    fun `a name typed while one is being added goes to the new one, and the one before keeps its pairing when it is given up or its time runs out`() {
+        val ends = listOf<() -> Unit>({ turns.stopAdding() }, { phone.now += BikeAddition.MOST_MS; turns.settle() })
+        asBefore(first)
+        updates()
+        val before = phone.book.dashNamed(first)!!
+        for (typed in listOf(second, first)) {
+            for (end in ends) {
+                turns.add(PanelType.DASH)
+                types(typed)
+                assertEquals(typed, phone.dash.ssid)
+                assertEquals("while it is added, after $typed", dashLink(first), phone.kept.of(before.number))
+                end()
+                assertEquals("after $typed", listOf(dashLink(first), null), phone.inUse)
+                assertEquals("after $typed", setOf(dashLink(first)), pairings())
+            }
+        }
+    }
+
+    @Test
+    fun `the new one that connects after its name was typed keeps that name, and the one before keeps its pairing`() {
+        asBefore(first)
+        updates()
+        val before = phone.book.dashNamed(first)!!
+        turns.add(PanelType.DASH)
+        types(second)
+        phone.dash.joinedSsid = second
+        phone.book.connectedDash(second, phone.now)
+        phone.swap.came(phone.book.dashNamed(second)!!)
+        assertEquals(second, phone.kept.of(phone.book.dashNamed(second)!!.number)!!.id)
+        assertEquals(dashLink(first), phone.kept.of(before.number))
+        assertNull(phone.kept.adding)
     }
 
     @Test

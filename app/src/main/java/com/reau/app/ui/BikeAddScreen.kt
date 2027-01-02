@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,7 +30,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -43,12 +47,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.bikes.BikeAddition
 import com.reau.app.bikes.BikesShown
 import com.reau.app.bikes.endLateBikeAdd
 import com.reau.app.bikes.heardBikeAddOver
+import com.reau.app.dash.DashSighting
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
 import com.reau.app.settings.PanelType
@@ -60,17 +66,24 @@ import kotlinx.coroutines.delay
 
 // "Adicionar moto": the page of the motorcycle being added, in the place of "Dados da moto" while one is.
 
-/** What "Adicionar moto" has of the app: the dash's Wi-Fi name as it is kept ([dashName]; empty until the new one's is seen), the projection, the Pod's PIN that is asked for, and its two ways out. */
-internal class BikeAddHost(val dashName: String, val projection: Projection, val pinTriesLeft: Int?, val onToggle: () -> Unit, val onBack: () -> Unit)
+/**
+ * What "Adicionar moto" has of the app: the dash's Wi-Fi name as it is kept ([dashName]; empty until the new one's is seen or typed, and [onName] writes a typed one), the projection, the Pod's PIN that is asked for,
+ * and its two ways out.
+ */
+internal class BikeAddHost(
+    val dashName: String, val projection: Projection, val pinTriesLeft: Int?, val onToggle: () -> Unit, val onName: (String) -> Unit, val onBack: () -> Unit,
+)
 
-/** What "Adicionar moto" draws: [found] is the new dash's Wi-Fi seen, [on] a projection that is not stopped. */
+/** What "Adicionar moto" draws: [found] is the new dash's Wi-Fi name known, [typed] that name when the rider typed it (masked), [on] a projection that is not stopped. */
 internal data class BikeAddUi(
     val type: PanelType, val minutesLeft: Int, val found: Boolean, val on: Boolean, val stopping: Boolean = false, val pinTriesLeft: Int? = null,
+    val typed: String? = null,
 )
 
 internal class BikeAddActions(
     val onStop: () -> Unit = {}, val onToggle: () -> Unit = {}, val onBack: () -> Unit = {},
     val onPodPin: (String) -> Boolean = com.reau.app.pod.PodPinDesk.shared::submit,
+    val onName: (String) -> Unit = {},
 )
 
 internal enum class AddStep { DONE, NOW, TODO }
@@ -107,15 +120,20 @@ internal fun BikeAddRoute(bikes: BikesShown, host: BikeAddHost, onStop: () -> Un
     // The time ran out with this page open and nothing on: what was in use before comes back now.
     LaunchedEffect(minutes == 0, stopped) { if (minutes == 0 && stopped) endLateBikeAdd(context) }
     val found = type == PanelType.DASH && host.dashName.isNotBlank()
+    // A name typed by hand says nothing of the ignition. The one typed here is kept; [DashSighting] has it too once this page was left and come back to.
+    var byHand by rememberSaveable { mutableStateOf("") }
+    val typed = host.dashName.takeIf { found && (it == byHand || it == DashSighting.enteredName) }
     BikeAddScreen(
-        BikeAddUi(type, minutes, found, host.projection.phase != Phase.STOPPED, host.projection.stopping, host.pinTriesLeft),
-        BikeAddActions(onStop, host.onToggle, host.onBack),
+        BikeAddUi(type, minutes, found, host.projection.phase != Phase.STOPPED, host.projection.stopping, host.pinTriesLeft, typed?.let(SsidMask::of)),
+        BikeAddActions(onStop, host.onToggle, host.onBack, onName = { byHand = it; host.onName(it) }),
     )
 }
 
 @Composable
 internal fun BikeAddScreen(ui: BikeAddUi, actions: BikeAddActions) {
     AppTheme {
+        var naming by rememberSaveable { mutableStateOf(false) }
+        if (naming) DashNameDialog({ naming = false; actions.onName(it) }) { naming = false }
         Column(Modifier.fillMaxSize()) {
             REauTopBar(stringResource(R.string.moto_add_title), actions.onBack, titleTag = "moto_add_title")
             Column(
@@ -124,7 +142,7 @@ internal fun BikeAddScreen(ui: BikeAddUi, actions: BikeAddActions) {
             ) {
                 NewBikeCard(ui, actions.onStop)
                 if (ui.pinTriesLeft != null) PodPinWarning(ui.pinTriesLeft, actions.onPodPin)
-                AddSteps(ui)
+                AddSteps(ui) { naming = true }
             }
             // Under what scrolls, so that Ligar is always in reach.
             Column(
@@ -171,14 +189,17 @@ private fun NewBikeCard(ui: BikeAddUi, onStop: () -> Unit) {
 }
 
 @Composable
-private fun AddSteps(ui: BikeAddUi) {
+private fun AddSteps(ui: BikeAddUi, onName: () -> Unit) {
     val steps = addSteps(ui.type, ui.found, ui.on)
     val pod = ui.type == PanelType.POD
     Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
-        AddStepRow(
-            1, steps[0], stringResource(if (ui.found) R.string.moto_add_found else R.string.moto_add_ignition),
-            stringResource(if (ui.found) R.string.moto_add_found_sub else R.string.moto_add_others_off),
-        )
+        val (title, sub) = when {
+            ui.typed != null -> stringResource(R.string.pairing_known_title) to ui.typed
+            ui.found -> stringResource(R.string.moto_add_found) to stringResource(R.string.moto_add_found_sub)
+            else -> stringResource(R.string.moto_add_ignition) to stringResource(R.string.moto_add_others_off)
+        }
+        // Only the Dash has a Wi-Fi name: typed here when the search cannot see it.
+        AddStepRow(1, steps[0], title, sub, under = if (pod) null else ({ TypeName(onName) }))
         AddStepRow(2, steps[1], stringResource(R.string.moto_add_ligar), stringResource(R.string.moto_add_ligar_sub))
         AddStepRow(
             3, steps[2], stringResource(if (pod) R.string.moto_add_pin else R.string.moto_add_confirm),
@@ -189,7 +210,7 @@ private fun AddSteps(ui: BikeAddUi) {
 
 /** One step, read whole with whether it is done, the one now or still to come. */
 @Composable
-private fun AddStepRow(number: Int, step: AddStep, title: String, sub: String?, last: Boolean = false) {
+private fun AddStepRow(number: Int, step: AddStep, title: String, sub: String?, last: Boolean = false, under: (@Composable () -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val said = stringResource(
         when (step) {
@@ -213,10 +234,21 @@ private fun AddStepRow(number: Int, step: AddStep, title: String, sub: String?, 
             }
             if (!last) Box(Modifier.width(2.dp).weight(1f).background(colors.secondary))
         }
-        Column(Modifier.weight(1f).padding(bottom = if (last) 0.dp else 26.dp).alpha(if (step == AddStep.DONE) DONE_ALPHA else 1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Column(Modifier.weight(1f).padding(bottom = if (last) 0.dp else 26.dp)) {
+            Column(Modifier.alpha(if (step == AddStep.DONE) DONE_ALPHA else 1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            under?.invoke()
         }
+    }
+}
+
+/** Opens [DashNameDialog]. */
+@Composable
+private fun TypeName(onClick: () -> Unit) {
+    TextButton(onClick, Modifier.heightIn(min = REauSpace.touch).testTag("moto_add_name"), contentPadding = PaddingValues(0.dp)) {
+        Text(stringResource(R.string.label_ssid_full), color = MaterialTheme.colorScheme.onSurface, textDecoration = TextDecoration.Underline)
     }
 }
 

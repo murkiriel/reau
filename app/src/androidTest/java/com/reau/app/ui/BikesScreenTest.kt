@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reau.app.bikes.BikeShown
@@ -129,6 +130,25 @@ class BikesScreenTest {
         step(3, com.reau.app.R.string.moto_step_now)
         compose.onNodeWithTag("toggle").assertIsDisplayed()
         assertEquals(listOf("stop", "toggle"), done)
+    }
+
+    @Test
+    fun theDashNameIsTypedFromThePageOfTheOneBeingAddedAndOnlySavingWritesIt() {
+        var ui by mutableStateOf(BikeAddUi(PanelType.DASH, 28, found = false, on = false))
+        compose.setContent { BikeAddScreen(ui, BikeAddActions(onName = { done += it })) }
+        compose.onNodeWithTag("moto_add_name").performScrollTo().performClick()
+        compose.onNodeWithTag("dash_name_save").assertIsNotEnabled()
+        compose.onNodeWithTag("ssid_full").performTextInput("RE_ZZ99_000111")
+        compose.onNodeWithTag("dash_name_cancel").performClick()
+        compose.onNodeWithTag("ssid_full").assertDoesNotExist()
+        assertEquals(emptyList<String>(), done)
+        compose.onNodeWithTag("moto_add_name").performClick()
+        compose.onNodeWithTag("ssid_full").performTextInput("RE_ZZ99_000222")
+        compose.onNodeWithTag("dash_name_save").performClick()
+        compose.onNodeWithTag("ssid_full").assertDoesNotExist()
+        assertEquals(listOf("RE_ZZ99_000222"), done)
+        ui = BikeAddUi(PanelType.POD, 28, found = false, on = false)
+        compose.onNodeWithTag("moto_add_name").assertDoesNotExist()
     }
 
     @Test

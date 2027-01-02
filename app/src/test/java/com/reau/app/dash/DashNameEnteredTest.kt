@@ -31,7 +31,7 @@ class DashNameEnteredTest {
     @Test
     fun `the screen says the name is done at the keyboard's done and when the screen is left, and the link hears it`() {
         val main = "src/main/java/com/reau/app/"
-        val screen = File(main + "ui/WifiScreen.kt").readText()
+        val screen = File(main + "ui/WifiScreen.kt").readText() + File(main + "ui/DashNameField.kt").readText()
         assertTrue("the keyboard's done", "onDone = { DashSighting.nameEntered(typed.trim()) }," in screen)
         assertTrue("the screen left", "EnterNameWhenScreenLeft { typed.trim() }" in screen)
         assertTrue("DisposableEffect(Unit) { onDispose { DashSighting.nameEntered(typed()) } }" in screen)

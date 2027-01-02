@@ -19,27 +19,21 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import com.reau.app.R
 import com.reau.app.bikes.BikesShown
 import com.reau.app.dash.DashSighting
-import com.reau.app.dash.DashWifiSuggestions
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.ActionsRow
 import com.reau.app.ui.components.ButtonRow
 import com.reau.app.ui.components.CardAction
-import com.reau.app.ui.components.FieldRow
 import com.reau.app.ui.components.Info
 import com.reau.app.ui.components.REauTopBar
 import com.reau.app.ui.components.RowAction
@@ -131,9 +125,8 @@ private fun WifiGroup(
                     search()
                     HorizontalDivider(thickness = 1.dp, color = hairline(0.14f, 0.6f))
                 }
-                FieldRow(
-                    stringResource(R.string.label_ssid_full), typed, { typed = it; actions.onPairing(pairing.copy(ssid = it.trim())) }, "ssid_full",
-                    sub = stringResource(R.string.ssid_full_sub),
+                DashNameField(
+                    typed, { typed = it; actions.onPairing(pairing.copy(ssid = it.trim())) },
                     onDone = { DashSighting.nameEntered(typed.trim()) },
                 )
             }
@@ -170,26 +163,6 @@ private fun WifiGroup(
             )
         },
     ), tag = "group_wifi")
-}
-
-/**
- * A name typed by hand reaches the join by itself (Android's suggestion) once the rider leaves it, the screen or the app: not at each letter, when it is not whole yet.
- */
-@Composable
-private fun SuggestWhenLeft(typedSomething: () -> Boolean) {
-    val context = LocalContext.current.applicationContext
-    val suggest = { if (typedSomething()) DashWifiSuggestions.syncSoon(context) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { suggest() }
-    DisposableEffect(Unit) { onDispose { suggest() } }
-}
-
-/**
- * A name typed by hand is also told as done when its screen is left, for the projection to try it at once. Not when only the app is left: the rider may be away
- * to copy the name, with half of it typed, and Android's window would open over what they went to see.
- */
-@Composable
-private fun EnterNameWhenScreenLeft(typed: () -> String) {
-    DisposableEffect(Unit) { onDispose { DashSighting.nameEntered(typed()) } }
 }
 
 /** What stands for the search while the dash is not known ([DashFindingLook]). */

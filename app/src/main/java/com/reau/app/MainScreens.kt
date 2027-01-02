@@ -179,7 +179,9 @@ private fun BikeData(nav: Nav, live: Live) {
         pod = com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),
         onShareLogs = { com.reau.app.util.DiagnosticsExport.shareFrom(live.activity, withRecordings = false) },
         leaveList = { nav.page = SettingsPage.NONE }.takeIf { nav.page == SettingsPage.BIKES },
-        host = com.reau.app.ui.BikeAddHost(live.pairing.ssid, live.projection, live.state().podPinTriesLeft, live.toggle) { nav.page = SettingsPage.NONE },
+        host = com.reau.app.ui.BikeAddHost(
+            live.pairing.ssid, live.projection, live.state().podPinTriesLeft, live.toggle, onName = { live.actions.onPairing(live.pairing.copy(ssid = it)) },
+        ) { nav.page = SettingsPage.NONE },
     ) { motos ->
         com.reau.app.ui.WifiScreen(
             settings, live.pairing, live.actions, live.scanAllowed(),
