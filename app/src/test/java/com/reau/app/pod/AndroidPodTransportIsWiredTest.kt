@@ -156,7 +156,7 @@ class AndroidPodTransportIsWiredTest {
         // Every call that needs the permission goes through secure(), on its own line or on the one before it (the two helpers that write are called through it).
         has("secure(\"write\") { writeFrame(g, c, kind, frame) }")
         has("secure(\"notify\") { writeDescriptor(g, next) }")
-        val android = Regex("""\.(startScan|stopScan|discoverServices|setCharacteristicNotification|openGattServer|addService|sendResponse|connectGatt|disconnect|close)\(""")
+        val android = Regex("""\.(startScan|stopScan|discoverServices|setCharacteristicNotification|openGattServer|addService|sendResponse|connectGatt|disconnect|close|readRemoteRssi|getConnectionState)\(""")
         val lines = source.lines()
         val offenders = lines.indices.filter { android.containsMatchIn(lines[it]) && !lines[it].trimStart().startsWith("*") }
             .filter { "secure(" !in lines[it] && "secure(" !in lines[it - 1] }.map { lines[it].trim() }
@@ -216,7 +216,7 @@ class AndroidPodTransportIsWiredTest {
 
     @Test
     fun `every call of the transport is posted to the handler, in order, and what the stack refuses to start comes back by onWritten`() {
-        for (call in listOf("startScan", "stopScan", "connect", "disconnect")) has("override fun $call() = post { do${call.replaceFirstChar { it.uppercase() }}() }")
+        for (call in listOf("startScan", "stopScan", "connect", "disconnect", "askSignal")) has("override fun $call() = post { do${call.replaceFirstChar { it.uppercase() }}() }")
         has("override fun onScanResult(callbackType: Int, result: ScanResult) = post { scanned(result) }")
         has("post { doWrite(copy) }")
         has("            writing = false\n            listener?.onWritten(false)")
@@ -224,6 +224,25 @@ class AndroidPodTransportIsWiredTest {
             assertTrue("$field is read from another thread: volatile", Regex("""@Volatile private var $field\b""").containsMatchIn(source))
         }
         has("Every other method here runs on the handler's thread only")
+    }
+
+    /** With nothing to show nothing is written, and the end of a link that Android does not tell of is found only by asking ([PodQuietLink]). */
+    @Test
+    fun `the strength of the link is asked of the phone's radio, only of one that is ready, and the answer of another link is nobody's`() {
+        val ask = source.substringAfter("private fun doAskSignal() {\n").substringBefore("\n    }\n").lines().map { it.trim() }
+        val lines = listOf(
+            "val g = gatt?.takeIf { ready } ?: return",
+            "if (secure(\"signal\") { g.readRemoteRssi() } == true) return",
+            "val manager = appContext.getSystemService(BluetoothManager::class.java)",
+            "val gone = secure(\"signal\") { manager?.getConnectionState(g.device, BluetoothProfile.GATT) } == BluetoothProfile.STATE_DISCONNECTED",
+            "listener?.onSignal(if (gone) PodSignal.NONE else PodSignal.NOT_ASKED)",
+        )
+        assertEquals("nothing is written to the pod, and a question not taken counts against the link only when Android has none", lines, ask)
+        has("override fun onReadRemoteRssi(g: BluetoothGatt, rssi: Int, status: Int) {\n            if (current(g)) listener?.onSignal(PodGatt.signal(status))\n        }")
+        fun users(word: String) = File("src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" && word in it.readText() }.map { it.name }.toSortedSet()
+        assertEquals("the quiet link alone asks: nothing of it is in the dash mode", setOf("AndroidPodTransport.kt", "PodQuietLink.kt"), users("askSignal()"))
+        assertEquals(setOf("AndroidPodTransport.kt"), users("readRemoteRssi"))
+        assertEquals(setOf("PodQuietLink.kt", "PodSession.kt"), users("PodQuietLink("))
     }
 
     @Test

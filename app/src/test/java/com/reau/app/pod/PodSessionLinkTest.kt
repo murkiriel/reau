@@ -117,6 +117,34 @@ class PodSessionLinkTest {
     }
 
     @Test
+    fun `a link the session ended itself after a long route has the whole half hour of the search`() {
+        val rig = showing()
+        rig.run(40 * 60_000L)
+        rig.pod.ackWrites = false
+        assertTrue(rig.runUntil(6_500) { rig.session.state == PodState.RETRY_WAIT })
+        val ended = rig.clock.nowMs
+        assertTrue(rig.runUntil(31 * 60_000L) { rig.session.state == PodState.GAVE_UP })
+        assertEquals(PodSession.SEARCH_LIMIT_MS, (rig.clock.nowMs - ended) / 100 * 100)
+    }
+
+    @Test
+    fun `writes that fail in the handshake are a failure like the others, with pauses that grow`() {
+        for (show in listOf(screen, PodScreen.Clock)) {
+            val rig = PodRig(paired = true)
+            rig.pod.failWrites = true
+            rig.session.show(show)
+            rig.session.start()
+            val pauses = List(5) { before ->
+                assertTrue(rig.runUntil { rig.pod.localDisconnects > before })
+                assertEquals("$show", PodState.RETRY_WAIT, rig.session.state)
+                rig.pod.ignition()
+                rig.session.nextWakeMs() - rig.clock.nowMs
+            }
+            assertEquals("$show", listOf(2_000L, 4_000L, 8_000L, 15_000L, 15_000L), pauses)
+        }
+    }
+
+    @Test
     fun `once found by the scan the pod is connected to straight after a drop, not scanned for`() {
         val rig = PodRig(paired = true)
         rig.pod.refuseConnect = true

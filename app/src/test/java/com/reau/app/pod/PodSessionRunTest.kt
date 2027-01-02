@@ -728,12 +728,13 @@ class PodSessionRunTest {
     // ---- The wake time ----
 
     @Test
-    fun `nothing is due when idle or ready on the clock, and on standby only the light scans`() {
+    fun `nothing is due when idle, ready on the clock only the question about the link, and on standby only the light scans`() {
         val rig = PodRig(paired = true)
         assertEquals(Long.MAX_VALUE, rig.session.nextWakeMs())
         assertTrue(rig.connect())
+        val ready = rig.clock.nowMs
         rig.run(100) // the serial request, written when the link became ready, is over
-        assertEquals("ready on the clock", Long.MAX_VALUE, rig.session.nextWakeMs())
+        assertEquals("ready on the clock", ready + PodQuietLink.EVERY_MS, rig.session.nextWakeMs())
         rig.pod.advertisesForMs = 0L
         assertTrue(rig.runUntil(8_000) { rig.session.state == PodState.STANDBY })
         for (wait in listOf(PodSession.RETRY_POD_MS, PodSession.SCAN_WINDOW_MS, PodSession.SCAN_PAUSE_MS, PodSession.SCAN_WINDOW_MS)) {

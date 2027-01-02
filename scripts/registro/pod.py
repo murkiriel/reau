@@ -11,7 +11,11 @@ O app escreve, na etiqueta `pod`, as linhas que este módulo lê (o texto é o d
     `back after N s with nothing to show (light scans: N)`: sem tela para mostrar o REau procura o Pod com uma busca leve e se liga a ele de novo, calado; o que some assim não é queda (não há
     rota, e a ignição desligada é isso mesmo), e enquanto está sumido não conta como pronto;
   - `lost, and no screen waits for it; still looked for, with nothing to show`: o Pod que caiu com tela (ou que uma rota ou chamada mandou procurar) e cuja tela acabou antes de ele voltar passa à
-    busca leve, sem fim; a queda, se houve, já foi contada, e ele segue sumido até ficar pronto;
+    busca leve, sem fim; a queda, se houve, já foi contada, e ele segue sumido até ficar pronto. Vem também antes de `state READY -> BLUETOOTH_OFF`, quando o Bluetooth do celular desliga sem tela
+    para mostrar: não é queda, e a busca leve começa quando ele voltar;
+  - `nothing to show, and the phone's radio says the link is up` (ou `has no answer about the link`, ou `could not be asked about the link`): sem tela para mostrar nada se escreve no Pod, e a
+    cada 2 min o REau pergunta ao rádio do celular se a ligação ainda está lá (uma linha por mudança de resposta). Duas perguntas seguidas sem resposta a encerram (`ending the link (no answer
+    about it, 2 times in a row)`), e ele volta ao relógio, procurado com a busca leve;
   - `the light scan could not look for it (refused, or the phone's Location is off)`: a janela da busca leve não podia achar nada, então o Pod segue contado como estava (uma linha por sumiço);
   - `summary: ready N time(s), lost N time(s), gave up none|MOTIVO, frames N, ready for N s, last state X`: a última linha do Pod na projeção (as builds de antes não traziam o fim: `gave up`,
     `frames` e `ready for`).
@@ -74,7 +78,7 @@ def _do_pod(bloco):
 
 def eventos(bloco):
     """{id da linha: [texto da linha do tempo, ...]} do Pod da projeção, em português; a versão só aparece quando muda (e na primeira vez)."""
-    saida, versao, sumido = {}, None, False
+    saida, versao, sumido, estado = {}, None, False, None
 
     def diz(x, texto):
         saida.setdefault(id(x), []).append(texto)
@@ -85,6 +89,7 @@ def eventos(bloco):
         sumido = bool(SUMIU.match(t)) or t.startswith(TELA_ACABOU) or sumido and not (m and m.group(2) == "READY")
         if m:
             antes, depois = m.groups()
+            estado = depois
             if depois == "SCANNING":
                 diz(x, "Pod: procurando o Pod" + (" de novo (depois da queda)" if antes == "RETRY_WAIT" else ""))
             elif depois == "CONNECTING":
@@ -124,7 +129,7 @@ def eventos(bloco):
             diz(x, f"Pod: sumiu sem tela para mostrar ({porque}); a busca leve continua")
             continue
         if t.startswith(TELA_ACABOU):
-            diz(x, "Pod: segue perdido, e nenhuma tela espera mais por ele; a busca leve continua")
+            diz(x, "Pod: perdido, sem tela que espere por ele; a busca leve continua" if estado == "READY" else "Pod: segue perdido, e nenhuma tela espera mais por ele; a busca leve continua")
             continue
         if t.startswith(BUSCA_CEGA):
             diz(x, "Pod: a busca leve não tinha como achá-lo (recusada, ou com a Localização do celular desligada); segue contado como estava")

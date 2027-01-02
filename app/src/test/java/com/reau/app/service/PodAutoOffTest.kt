@@ -93,6 +93,11 @@ class PodAutoOffTest {
             rig.pod.loseLink()
             rig.pod.advertising = false
         }
+
+        fun bluetoothOff() {
+            rig.pod.bluetoothOn = false
+            rig.session.bluetoothChanged(false)
+        }
     }
 
     private companion object {
@@ -163,6 +168,91 @@ class PodAutoOffTest {
             ride.run(3 * MINUTE)
             ride.assertStopped(60, gone)
         }
+    }
+
+    @Test
+    fun `a pod whose quiet link ends with nothing told is noticed in some four minutes, and the hour counts from there`() {
+        for (minutes in listOf(5, 20)) {
+            val ride = Ride(minutes)
+            ride.rig.pod.holdsIdleLink = true
+            ride.run(3 * 60 * MINUTE)
+            assertTrue("$minutes: connected, with no route", ride.running && ride.controller.state.podConnected)
+            val off = ride.rig.clock.nowMs
+            ride.rig.pod.silentLoss()
+            ride.rig.pod.ignitionOff()
+            ride.run(5 * MINUTE)
+            val noticed = checkNotNull(ride.controller.state.podUnlinkedAtMs)
+            assertTrue("$minutes: after ${noticed - off} ms", noticed - off in 2 * MINUTE..4 * MINUTE + 11_000L)
+            ride.run(noticed + 59 * MINUTE - ride.rig.clock.nowMs)
+            assertTrue("$minutes", ride.running)
+            ride.run(2 * MINUTE)
+            ride.assertStopped(60, noticed)
+        }
+    }
+
+    /** With nothing to show when the Bluetooth goes off, or a minute after it. */
+    private val nothingToShow = listOf<Pair<String, (Ride) -> Unit>>(
+        "no route since Ligar" to { ride -> ride.run(10 * MINUTE) },
+        "the quiet link of a pod that was switched off and on" to { ride ->
+            ride.linkWithScreen()
+            ride.rig.session.show(PodScreen.Clock)
+            ride.toTheClock()
+            ride.run(MINUTE)
+            ride.rig.pod.ignitionOff()
+            ride.run(5 * MINUTE)
+            ride.rig.pod.ignition()
+            ride.run(MINUTE)
+        },
+        "a route that ends with the Bluetooth off" to { ride -> ride.linkWithScreen() },
+    )
+
+    @Test
+    fun `the Bluetooth off with nothing to show leaves an hour, whatever shorter time was picked, and the pod is looked for when it is on again`() {
+        for (minutes in listOf(5, 10, 20)) for ((way, begin) in nothingToShow) {
+            val ride = Ride(minutes)
+            ride.rig.pod.holdsIdleLink = true
+            begin(ride)
+            assertTrue("$way, $minutes", ride.controller.state.podLinked)
+            ride.bluetoothOff()
+            val off = ride.rig.clock.nowMs
+            ride.run(MINUTE)
+            ride.rig.session.show(PodScreen.Clock)
+            ride.run(57 * MINUTE)
+            assertTrue("$way, $minutes", ride.running)
+            assertEquals(way, PodLink.BLUETOOTH_OFF, ride.controller.state.pod)
+            ride.run(3 * MINUTE)
+            ride.assertStopped(60, off)
+        }
+        for ((way, begin) in nothingToShow) {
+            val ride = Ride(minutes = 5)
+            ride.rig.pod.holdsIdleLink = true
+            begin(ride)
+            ride.bluetoothOff()
+            ride.run(MINUTE)
+            ride.rig.session.show(PodScreen.Clock)
+            ride.run(20 * MINUTE)
+            ride.rig.pod.bluetoothOn = true
+            ride.rig.session.bluetoothChanged(true)
+            ride.run(5_000L)
+            assertEquals("$way: silent since the phone ended its link, it is not told as on its clock", PodLink.SCANNING, ride.controller.state.pod)
+            ride.rig.pod.ignition()
+            ride.run(MINUTE)
+            assertTrue(way, ride.controller.state.podLinked)
+            ride.run(60 * MINUTE)
+            assertTrue("$way: and it holds the projection", ride.running)
+        }
+    }
+
+    @Test
+    fun `the Bluetooth off with a route on has the rider's own time, as any pod that is lost`() {
+        val ride = Ride(minutes = 5)
+        ride.linkWithScreen()
+        ride.bluetoothOff()
+        val off = ride.rig.clock.nowMs
+        ride.run(4 * MINUTE)
+        assertTrue(ride.running)
+        ride.run(2 * MINUTE)
+        ride.assertStopped(5, off)
     }
 
     @Test

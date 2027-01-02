@@ -190,7 +190,10 @@ data class Projection(
      * itself counts from it ([PodAway.unlinkedMs]). The tries to get a link back keep the first instant.
      */
     val podUnlinkedAtMs: Long? = null,
-    /** The Pod is looked for with nothing to show on it ([ProjectionEvent.PodChanged.goneAtRest]): it was on its clock when it went, or what it was to show when it was lost is over since. */
+    /**
+     * The Pod is looked for with nothing to show on it ([ProjectionEvent.PodChanged.goneAtRest]): it was on its clock when it went, what it was to show when it was lost is over since, or the phone's Bluetooth went
+     * off with nothing on its link.
+     */
     val podGoneAtRest: Boolean = false,
     /** Of [podGoneAtRest], the first: it was on its clock when it went. */
     val podGoneFromClock: Boolean = false,

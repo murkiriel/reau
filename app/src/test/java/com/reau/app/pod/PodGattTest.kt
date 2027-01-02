@@ -49,6 +49,12 @@ class PodGattTest {
     }
 
     @Test
+    fun `a strength the stack could measure is a link, and any other status of it is none`() {
+        assertEquals(PodSignal.HEARD, PodGatt.signal(BluetoothGatt.GATT_SUCCESS))
+        for (status in listOf(1, 8, 19, 22, 133, 257)) assertEquals("status $status", PodSignal.NONE, PodGatt.signal(status))
+    }
+
+    @Test
     fun `the only descriptor written is the standard one, and only when the characteristic has it`() {
         assertEquals(listOf(PodGatt.CLIENT_CONFIG_UUID), PodGatt.descriptorsToEnable(listOf(UUID.randomUUID(), PodGatt.CLIENT_CONFIG_UUID)))
         assertEquals(emptyList<UUID>(), PodGatt.descriptorsToEnable(emptyList()))

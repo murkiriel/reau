@@ -56,7 +56,7 @@ class PodRestTest {
         assertEquals("by one light scan", 1, rig.pod.quietScanAts.size)
         assertEquals("and no other", 0, rig.pod.scans)
         assertEquals("told as on its clock all along", listOf(PodRest.CLOCK), rig.recorder.rests)
-        assertEquals("and nothing is due on that link", Long.MAX_VALUE, rig.session.nextWakeMs())
+        assertEquals("and what is due on that link is the next question about it", rig.pod.signalAts.last() + 20L + PodQuietLink.EVERY_MS, rig.session.nextWakeMs())
     }
 
     @Test
@@ -607,14 +607,29 @@ class PodRestTest {
         rig.pod.holdsIdleLink = true
         assertTrue(rig.connect())
         rig.pod.ackWrites = false
-        assertTrue(rig.runUntil { rig.session.state == PodState.RETRY_WAIT })
+        assertTrue(rig.runUntil { rig.standing() })
         assertEquals(1, rig.pod.localDisconnects)
         rig.pod.ackWrites = true
-        assertTrue(rig.runUntil(5_000) { rig.standing() })
-        assertEquals(PodRest.GONE, rig.session.rest)
+        assertTrue(rig.runUntil(20_000) { rig.session.rest == PodRest.GONE })
+        assertFalse(PodState.RETRY_WAIT in rig.recorder.states)
         rig.run(40 * 60_000L)
         rig.pod.ignition()
         assertTrue(rig.runUntil(31_000) { rig.ready() })
+    }
+
+    @Test
+    fun `nor is a pod not known to be paired looked for then, to show its PIN again with nothing to show after it`() {
+        val rig = PodRig(paired = false)
+        rig.pod.answerPin = false
+        assertTrue(rig.connect(pin = "123456"))
+        rig.pod.ackWrites = false
+        assertTrue(rig.runUntil { rig.standing() })
+        assertEquals(1, rig.pod.localDisconnects)
+        rig.pod.ackWrites = true
+        rig.pod.ignition()
+        rig.run(60 * 60_000L)
+        assertEquals(PodState.STANDBY to PodRest.CLOCK, rig.session.state to rig.session.rest)
+        assertEquals("asked for once, by the rider's own Ligar", 1, rig.recorder.pinAsks.size)
     }
 
     // ── scans that cannot see ──────────────────────────────────────────────

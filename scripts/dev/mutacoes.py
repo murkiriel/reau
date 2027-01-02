@@ -14027,7 +14027,7 @@ MUTATIONS += [
     ("Pod E2: o despertar do vigia some", PODS,
      "        if (writer.inFlightSinceMs != NEVER) due += writer.inFlightSinceMs + WATCHDOG_MS\n", "", ["PodSessionRunTest"]),
     ("Pod E2: o despertar conta o que já passou", PODS,
-     "return due.filter { it > now }.minOrNull()?.let { it - offset } ?: Long.MAX_VALUE", "return due.filter { it >= 0 }.minOrNull()?.let { it - offset } ?: Long.MAX_VALUE", ["PodSessionRunTest"]),
+     "return due.filter { it > now }.minOrNull()?.let(time::raw) ?: Long.MAX_VALUE", "return due.filter { it >= 0 }.minOrNull()?.let(time::raw) ?: Long.MAX_VALUE", ["PodSessionRunTest"]),
     # Review of E0 to E2 (11/12/2026): a third NACK does not end the link, a silent PIN is not a pairing, the clock may be set back, a forgotten screen stays forgotten, the gap counts from the end of a write.
     ("Pod E2: o terceiro NACK corta o elo", PODS,
      '            log("pod: $MAX_NACKS 02s in a row, that frame is not sent again")\n            nackStreak = 0', '            dropLink(now, "NACKs")', ["PodSessionRunTest"]),
@@ -14050,7 +14050,7 @@ MUTATIONS += [
     ("Pod E2: o relógio que volta para a contagem", PODS,
      "else if (raw > lastRawMs) lastNowMs += raw - lastRawMs", "else if (raw > lastNowMs) lastNowMs = raw", ["PodSessionRunTest"]),
     ("Pod E2: o despertar fica na escala da contagem da sessão", PODS,
-     "?.let { it - offset } ?: Long.MAX_VALUE", " ?: Long.MAX_VALUE", ["PodSessionRunTest"]),
+     "?.let(time::raw) ?: Long.MAX_VALUE", " ?: Long.MAX_VALUE", ["PodSessionRunTest"]),
     ("Pod E2: a escrita que termina depois do esquecimento devolve a tela", PODW,
      "        inFlightForgotten = true\n", "", ["PodWriterTest"]),
     ("Pod E2: o fim de uma escrita não começa o intervalo", PODW,
@@ -26671,6 +26671,59 @@ MUTATIONS += [
     (_PC + "o que só é procurado vale como conectado", _PAM, "pod == PodLink.READY && podUnlinkedAtMs == null", "podUnlinkedAtMs == null", _PAO),
     (_PC + "parado ele ainda vale como conectado", _PAM, "get() = phase == Phase.RUNNING && podMode && pod == PodLink.READY && podUnlinkedAtMs == null", "get() = podMode && pod == PodLink.READY && podUnlinkedAtMs == null", _PAO),
     (_PC + "os Ajustes dizem outro prazo para o que some sem rota", "app/src/main/res/values-pt/strings.xml", "Ela espera pelo menos 60 min se o Pod some sem rota", "Ela espera pelo menos 30 min se o Pod some sem rota", ["TextsFollowTheCodeTest"]),
+]
+
+# O enlace calado (02/01/2027): sem tela para mostrar nada se escreve no Pod, e o fim que o Android não conta só aparece perguntando ao rádio do celular. E com o Bluetooth desligado o Pod sem tela
+# está sumido, com a hora inteira.
+_PQ = "Pod calado: "
+_PQL = POD + "PodQuietLink.kt"
+_PQT = ["PodQuietLinkTest"]
+MUTATIONS += [
+    (_PQ + "o enlace sem tela não é olhado", PODS, "        if (state == PodState.READY && !wantsLink()) quiet.begin(now) else quiet.end()\n", "", _PQT + _PAO),
+    (_PQ + "a tela que começa não esquece a pergunta", PODS, "if (state == PodState.READY && !wantsLink()) quiet.begin(now) else quiet.end()", "if (state == PodState.READY) quiet.begin(now) else quiet.end()", _PQT),
+    (_PQ + "com a tela a pergunta fica de pé", PODS, "!wantsLink()) quiet.begin(now) else quiet.end()", "!wantsLink()) quiet.begin(now)", _PQT),
+    (_PQ + "o enlace que acaba deixa a pergunta de pé", PODS, "        quiet.end()\n        writer.clear()\n", "        writer.clear()\n", _PQT),
+    (_PQ + "nada acorda a sessão para a pergunta", PODS, "wanted == PodScreen.Clock -> quiet.dueMs", "wanted == PodScreen.Clock -> NEVER", _PQT),
+    (_PQ + "a pergunta não espera a hora dela", PODS, "if (quiet.isDue(now)) lookAtQuietLink(now)", "lookAtQuietLink(now)", _PQT),
+    (_PQ + "o Bluetooth que desligou sem aviso não é visto no enlace calado", PODS, "if (!transport.bluetoothOn) bluetoothChanged(on = false) else if (quiet.tick(now)) dropLink(now, NO_SIGNAL)", "if (quiet.tick(now)) dropLink(now, NO_SIGNAL)", _PQT),
+    (_PQ + "o fim da espera não encerra nada", PODS, "else if (quiet.tick(now)) dropLink(now, NO_SIGNAL)", "else quiet.tick(now)", _PQT + _PAO),
+    (_PQ + "a resposta do rádio não encerra nada", PODS, "if (quiet.answered(signal, now)) dropLink(now, NO_SIGNAL)", "quiet.answered(signal, now)", _PQT),
+    (_PQ + "o enlace encerrado deste lado vira a procura de uma tela", PODS, "        lost(now, PodDropCause.LOCAL, wasReady = state == PodState.READY)\n", "        reset()\n        scheduleRetry(now, PodDropCause.LOCAL)\n", _PQT + _PRT),
+    (_PQ + "o encerrado deste lado antes de ficar pronto tem a pausa de um que já esteve", PODS, "lost(now, PodDropCause.LOCAL, wasReady = state == PodState.READY)", "lost(now, PodDropCause.LOCAL, wasReady = true)", PODSESS),
+    (_PQ + "o encerrado deste lado depois de pronto conta como falha", PODS, "lost(now, PodDropCause.LOCAL, wasReady = state == PodState.READY)", "lost(now, PodDropCause.LOCAL, wasReady = false)", PODSESS),
+    (_PQ + "cada passo adia a pergunta", _PQL, "if (dueMs == NEVER) dueMs = now + EVERY_MS", "dueMs = now + EVERY_MS", _PQT),
+    (_PQ + "o enlace seguinte herda a hora da pergunta", _PQL, "        dueMs = NEVER\n        waiting = false\n", "        waiting = false\n", _PQT),
+    (_PQ + "o enlace seguinte herda a espera", _PQL, "        dueMs = NEVER\n        waiting = false\n", "        dueMs = NEVER\n", _PQT),
+    (_PQ + "o enlace seguinte herda a falta", _PQL, "        misses = 0\n        said = null\n", "        said = null\n", _PQT),
+    (_PQ + "o enlace seguinte não diz a resposta no registro", _PQL, "        misses = 0\n        said = null\n", "        misses = 0\n", _PQT),
+    (_PQ + "sem enlace calado há o que perguntar", _PQL, "dueMs != NEVER && now >= dueMs", "now >= dueMs", _PQT),
+    (_PQ + "nada é perguntado ao rádio", _PQL, "        radio.askSignal()\n", "", _PQT),
+    (_PQ + "a espera da resposta dura o intervalo inteiro", _PQL, "dueMs = now + ANSWER_MS", "dueMs = now + EVERY_MS", _PQT),
+    (_PQ + "a resposta atrasada conta", _PQL, "        if (!waiting) return false\n", "", _PQT),
+    (_PQ + "a pergunta seguinte vem logo depois da resposta", _PQL, "        waiting = false\n        dueMs = now + EVERY_MS\n        when", "        waiting = false\n        when", _PQT),
+    (_PQ + "a resposta boa não zera a conta", _PQL, "PodSignal.HEARD -> misses = 0", "PodSignal.HEARD -> Unit", _PQT),
+    (_PQ + "a falta de resposta não conta", _PQL, "PodSignal.NONE -> misses++", "PodSignal.NONE -> Unit", _PQT + _PAO),
+    (_PQ + "a pergunta recusada conta como falta", _PQL, "PodSignal.NOT_ASKED -> Unit", "PodSignal.NOT_ASKED -> misses++", _PQT),
+    (_PQ + "a pergunta recusada zera a conta", _PQL, "PodSignal.NOT_ASKED -> Unit", "PodSignal.NOT_ASKED -> misses = 0", _PQT),
+    (_PQ + "uma falta só derruba um enlace bom", _PQL, "const val MISSES = 2", "const val MISSES = 1", _PQT),
+    (_PQ + "só a terceira falta encerra", _PQL, "const val MISSES = 2", "const val MISSES = 3", _PQT),
+    (_PQ + "a pergunta vem a cada dez minutos", _PQL, "const val EVERY_MS = 2 * 60_000L", "const val EVERY_MS = 10 * 60_000L", _PQT),
+    (_PQ + "a resposta tem um segundo só", _PQL, "const val ANSWER_MS = 5_000L", "const val ANSWER_MS = 1_000L", _PQT),
+    (_PQ + "uma linha no registro por pergunta", _PQL, "if (signal != said) log(", "log(", _PQT),
+    (_PQ + "a pergunta sai da fila do transporte", _PRN, "override fun askSignal() = post { doAskSignal() }", "override fun askSignal() = doAskSignal()", WIRED),
+    (_PQ + "pergunta de um enlace que não está pronto", _PRN, "val g = gatt?.takeIf { ready } ?: return\n        if (secure(\"signal\")", "val g = gatt ?: return\n        if (secure(\"signal\")", WIRED),
+    (_PQ + "a resposta de outra ligação vale", _PRN, "if (current(g)) listener?.onSignal(PodGatt.signal(status))", "listener?.onSignal(PodGatt.signal(status))", WIRED),
+    (_PQ + "toda recusa do Android vale como falta", _PRN, "listener?.onSignal(if (gone) PodSignal.NONE else PodSignal.NOT_ASKED)", "listener?.onSignal(PodSignal.NONE)", WIRED),
+    (_PQ + "a recusa de um enlace que o Android já não tem não é falta", _PRN, "listener?.onSignal(if (gone) PodSignal.NONE else PodSignal.NOT_ASKED)", "listener?.onSignal(PodSignal.NOT_ASKED)", WIRED),
+    (_PQ + "o sinal que não pôde ser medido vale como enlace", POD + "PodGatt.kt", "if (status == 0) PodSignal.HEARD else PodSignal.NONE", "PodSignal.HEARD", ["PodGattTest"]),
+    (_PQ + "o Bluetooth desligado sem tela tem o prazo curto", PODS, "            if (nobodyWaits()) rests.lost()\n            rests.hold()\n", "            rests.hold()\n", PBT_SESSION + _PAO),
+    (_PQ + "a tela que acaba com o Bluetooth desligado tem o prazo curto", PODS, "        if (nobodyWaits()) rests.lost()\n        if (now < bluetoothPollAtMs) return\n", "        if (now < bluetoothPollAtMs) return\n", PBT_SESSION + _PAO),
+    (_PQ + "o do relógio é dito sumido com o Bluetooth desligado", _PRR, "if (rest == PodRest.NONE) gone(\"lost, and", "gone(\"lost, and", PBT_SESSION),
+    (_PQ + "o que nunca se ligou é dito sumido com o Bluetooth desligado", PODS, "        if (nobodyWaits()) rests.lost()\n        if (now < bluetoothPollAtMs) return\n", "        if (!wantsLink()) rests.lost()\n        if (now < bluetoothPollAtMs) return\n", PBT_SESSION),
+    (_PQ + "o de PIN só presumido é dito sumido quando o Bluetooth desliga", PODS, "            if (nobodyWaits()) rests.lost()\n            rests.hold()\n", "            if (!wantsLink()) rests.lost()\n            rests.hold()\n", PBT_SESSION),
+    (_PQ + "o Bluetooth desligado é dito antes de o Pod ser dito sumido", PODS,
+     "            if (nobodyWaits()) rests.lost()\n            rests.hold()\n            transport.stopScan()\n            transport.disconnect()\n            reset()\n            log(\"pod: Bluetooth turned off\")\n            setState(PodState.BLUETOOTH_OFF)\n",
+     "            rests.hold()\n            transport.stopScan()\n            transport.disconnect()\n            reset()\n            log(\"pod: Bluetooth turned off\")\n            setState(PodState.BLUETOOTH_OFF)\n            if (nobodyWaits()) rests.lost()\n", PBT_SESSION),
 ]
 
 

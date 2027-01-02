@@ -8,7 +8,7 @@ enum class PodRest {
     /** On its clock, as far as can be told: its link ended with nothing to show and it is looked for, or the link is up again with nothing sent on it. */
     CLOCK,
 
-    /** Looked for and not there (the ignition is off, or the bike is far), at rest or since it had something to show that is over. It goes on being looked for. */
+    /** Not there (the ignition is off, the bike is far, or the phone's Bluetooth is off), at rest or since it had something to show that is over. It is looked for for as long as the Bluetooth is on. */
     GONE,
 }
 
@@ -80,8 +80,13 @@ internal class PodRestSearch(
         if (misses >= MAX_MISSES) gone("found and not linked to $misses times in a row") else if (rest == PodRest.NONE) rest = PodRest.CLOCK
     }
 
-    /** The pod has no link and no screen waits for one: what was to be shown is over, or there never was any. It is told as gone, and looked for from here on ([wait]). */
-    fun lost() = gone("lost, and no screen waits for it")
+    /**
+     * The pod has no link and no screen waits for one: what was to be shown is over, or there never was any. It is told as gone, unless it is at rest already, and looked for from here on ([wait]), or from when the
+     * Bluetooth is on.
+     */
+    fun lost() {
+        if (rest == PodRest.NONE) gone("lost, and no screen waits for it")
+    }
 
     fun tick(now: Long) {
         if (dueMs == NEVER || now < dueMs) return

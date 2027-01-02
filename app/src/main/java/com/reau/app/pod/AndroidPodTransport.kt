@@ -36,7 +36,7 @@ import java.util.UUID
  * come as notifications or as writes to the local server, and the listener does not know which ([Observer] does). Every callback is brought to one [handler]
  * before it reaches the listener, so the listener is called from one thread only and never from inside one of the calls it made.
  *
- * Threads: the calls of [PodTransport] ([startScan], [stopScan], [connect], [disconnect], [write]) may be made from any thread: each one is posted to [handler] and done there, in the
+ * Threads: the calls of [PodTransport] ([startScan], [stopScan], [connect], [disconnect], [write], [askSignal]) may be made from any thread: each one is posted to [handler] and done there, in the
  * order they were made (so `stopScan` then `connect` is that order), and what a [write] could not start is told by [PodTransport.Listener.onWritten] with false. What [hasKnownPod] reads is
  * written on one thread and read on another, so it is volatile. Every other method here runs on the handler's thread only.
  *
@@ -398,6 +398,10 @@ class AndroidPodTransport(
         override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) {
             if (current(g)) received(PodRxPath.NOTIFY, value)
         }
+
+        override fun onReadRemoteRssi(g: BluetoothGatt, rssi: Int, status: Int) {
+            if (current(g)) listener?.onSignal(PodGatt.signal(status))
+        }
     }
 
     /** The link ended (or never came up): [status] is the stack's. */
@@ -472,6 +476,22 @@ class AndroidPodTransport(
         ready = true
         say("link: ready")
         listener?.onConnected()
+    }
+
+    // ---- The link with nothing to show on it ----
+
+    override fun askSignal() = post { doAskSignal() }
+
+    /**
+     * The strength itself is of no use: what counts is that the radio has one. With no link here there is nothing to ask of, and no answer comes. A question Android did not take says nothing of the link, unless Android has no
+     * such connection either.
+     */
+    private fun doAskSignal() {
+        val g = gatt?.takeIf { ready } ?: return
+        if (secure("signal") { g.readRemoteRssi() } == true) return
+        val manager = appContext.getSystemService(BluetoothManager::class.java)
+        val gone = secure("signal") { manager?.getConnectionState(g.device, BluetoothProfile.GATT) } == BluetoothProfile.STATE_DISCONNECTED
+        listener?.onSignal(if (gone) PodSignal.NONE else PodSignal.NOT_ASKED)
     }
 
     // ---- Writing and hearing ----
