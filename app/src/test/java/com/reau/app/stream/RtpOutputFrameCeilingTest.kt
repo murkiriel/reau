@@ -286,21 +286,6 @@ class RtpOutputFrameCeilingTest {
     }
 
     @Test
-    fun `the loop restarts the software encoder from its poll, by name, and opens it first`() {
-        val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
-        val ask = loop.substringAfter("private fun askForSmallerKeyframe(").substringBefore("\n    }\n")
-        assertTrue(ask, "if (restartForBigFrames(out, g, nowMs)) return" in ask)
-        val restart = loop.substringAfter("private fun restartForBigFrames(").substringBefore("\n    }\n")
-        assertTrue(restart, "FrameCeiling.restartDue(held, running.softwareInUse, nowMs, lastCeilingRestartMs)" in restart)
-        assertTrue(restart, "lastCeilingRestartMs = nowMs" in restart)
-        assertTrue(restart, "rebuild(g.rebuildAction(), same = running.openedName)" in restart)
-        assertTrue("buildEncoder(out, wanted.fps, wanted.bitrateBps, wanted.encoderKeyframeSec, same)" in loop)
-        assertTrue("        created.openFirst = openFirst\n" in loop)
-        val encoder = File("src/main/java/com/reau/app/dash/video/DashEncoder.kt").readText()
-        assertTrue("val pick = encoderNames().let { it.copy(names = EncoderOrder.startingWith(openFirst, it.names)) }" in encoder)
-    }
-
-    @Test
     fun `while suspended nothing is held or asked`() {
         config()
         idr(3_000)

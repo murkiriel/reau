@@ -192,8 +192,14 @@ class DashEncoder(
     /** The name of the codec in use, once [prepare] has opened one. */
     val openedName: String? get() = codecName
 
-    /** A codec to try before the phone's order, by name: the one that was running, when it is built anew. Set before [prepare]. */
-    var openFirst: String? = null
+    /**
+     * The one codec to try, by name ([EncoderOrder.tries]), for an encoder that is to take the place of one that still runs: it has that place only from
+     * [tookOver] on. Null (the first encoder of a stream, or one built for an encoder that failed): the phone's order. Set before [prepare].
+     */
+    var onlyCodec: String? = null
+
+    // Open, and still without the place of the encoder that runs ([onlyCodec]): the guard stays that one's.
+    private var waiting = false
 
     // Android's software encoders of the phone's list (EncoderOrder.softwareNames), looked up with the order, to tell whether the one that opened is one of them.
     @Volatile private var softwareNames: List<String> = emptyList()
@@ -296,13 +302,15 @@ class DashEncoder(
         baseBps = bitrateBps
         refreshPeriodFrames = fpsHint
         openInfo = null
+        waiting = onlyCodec != null
         // A rebuilt encoder goes on from the factor the regulator holds (1.0 for the first one, and always with it off).
         val ask = Ask(fpsHint, keyframeCap.effective(bitrateBps), iFrameIntervalSec, frame)
         // Every AVC encoder that can take the size and Baseline, hardware first (a software fallback runs the CPU hot, which
         // is exactly what this whole project exists to avoid); the system's own pick is the last try. With the rider's experimental
-        // choice of Android's software encoder, that one goes first and the rest stay behind it (26/11/2026).
-        val pick = encoderNames().let { it.copy(names = EncoderOrder.startingWith(openFirst, it.names)) }
-        val names: List<String?> = pick.names + null
+        // choice of Android's software encoder, that one goes first and the rest stay behind it (26/11/2026). An encoder that is to take
+        // the place of one that still runs tries that one's codec and no other.
+        val pick = encoderNames()
+        val names: List<String?> = EncoderOrder.tries(pick.names, onlyCodec)
         val failures = mutableListOf<String>()
         for (name in names) {
             floorRefused = false
@@ -420,12 +428,25 @@ class DashEncoder(
         }.getOrThrow()
     }
 
-    /** The encoder is in: the guard hears of it, and the ride log says what the codec accepted and what each kind of transition gets from it (every build). */
+    /**
+     * The encoder is in: the guard hears of it, and the ride log says what the codec accepted and what each kind of transition gets from it (every build).
+     * One that is open but still waits for its place is not in yet ([tookOver]).
+     */
     private fun announceOpening(info: OpenInfo) {
+        if (waiting) return
         guardToken = transitions.opened(
             openingKind, if (info.floor) Containment.HARD_CAP else Containment.NONE, info.accepts, info.relaxed, SystemClock.elapsedRealtime(),
         )
         com.reau.app.data.RideDiagnostics.log("stream", TransitionPolicy.sessionLine(info.name, info.accepts, openingKind, info.echoed))
+    }
+
+    /**
+     * The place of the encoder that was running is this one's ([onlyCodec]), before any frame is drawn on it. Only now does the guard hear of it: one that
+     * opened and never got the place left the other's windows and its token as they were.
+     */
+    fun tookOver() {
+        waiting = false
+        openInfo?.let { announceOpening(it) }
     }
 
     /** Whether the encoder [name] offers the bitrate [mode]; null when that cannot be read (no name, no capabilities). */
@@ -497,6 +518,8 @@ class DashEncoder(
      * Change the target bitrate live, without rebuilding the encoder. MediaCodec applies
      * PARAMETER_KEY_VIDEO_BITRATE to the running session; no IDR or reconfigure needed. The stream
      * calls it with the governor's SetBitrate: once at the start, with the bitrate the encoder was built for, and at every change between profile A and B while it runs (512/256 kbps);
+     * and with the bitrate in force for an encoder that took the place of one that was running ([tookOver]): until it was gone, that one could still change
+     * the regulator's factor and tell only its own codec;
      * the keyframe's regulator multiplies what is given ([applyBitrate]). The dead poll-time path was cut on 26/11/2026.
      */
     fun requestBitrate(bps: Int) {

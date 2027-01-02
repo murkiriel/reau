@@ -234,19 +234,20 @@ class FrameCeilingTest {
     }
 
     @Test
-    fun `only a software encoder is built anew, with two held, and once a minute at most`() {
+    fun `only a software encoder is built anew, with two held, and every twenty seconds at most`() {
         assertTrue(FrameCeiling.restartDue(2, software = true, nowMs = 5, lastMs = null))
         assertFalse(FrameCeiling.restartDue(1, software = true, nowMs = 5, lastMs = null))
         assertFalse(FrameCeiling.restartDue(2, software = false, nowMs = 5, lastMs = null))
-        assertFalse(FrameCeiling.restartDue(9, software = true, nowMs = 60_004, lastMs = 5))
-        assertTrue(FrameCeiling.restartDue(2, software = true, nowMs = 60_005, lastMs = 5))
+        assertFalse(FrameCeiling.restartDue(9, software = true, nowMs = 20_004, lastMs = 5))
+        assertTrue(FrameCeiling.restartDue(2, software = true, nowMs = 20_005, lastMs = 5))
     }
 
     @Test
-    fun `the encoder that was running is opened first and the others stay behind it`() {
-        assertEquals(listOf("sw", "chip", "other"), EncoderOrder.startingWith("sw", listOf("chip", "sw", "other")))
-        assertEquals(listOf("chip", "sw"), EncoderOrder.startingWith(null, listOf("chip", "sw")))
-        assertEquals(listOf("gone", "chip"), EncoderOrder.startingWith("gone", listOf("chip")))
+    fun `an encoder that takes the place of one that runs tries that one's codec and nothing else, not even the system's pick`() {
+        assertEquals(listOf<String?>("sw"), EncoderOrder.tries(listOf("chip", "sw", "other"), only = "sw"))
+        assertEquals("nor when the list does not have it", listOf<String?>("gone"), EncoderOrder.tries(listOf("chip"), only = "gone"))
+        val any = EncoderOrder.tries(listOf("chip", "sw"), only = null)
+        assertEquals("any other: the whole order, and the system's pick last", listOf("chip", "sw", null), any)
     }
 
     /** With nothing over the ceiling the two regulators decide what they decided before: every frame goes and nothing is asked or restarted. */

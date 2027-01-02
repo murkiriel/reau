@@ -7556,7 +7556,7 @@ MUTATIONS += [
     ("revisao-tA/D4 Codificador: a linha encoder rate diz CBR -> CBR mesmo quando o último degrau abriu sem modo", MAIN + "dash/video/EncoderReport.kt",
      '${if (rate.constant != null && sentMode == null) "none (refused)" else rate.label}', "${rate.label}", ["EncoderSessionLinesTest"]),
     ("revisao-tA/S1 Vídeo: depois de uma falha do codificador de software a reconstrução volta a pedir o de software", MAIN + "stream/VideoLoop.kt",
-     "                stopAskingForSoftware()\n", "", ["VideoEncoderChoiceTest"]),
+     "                if (encoded.isFailure) stopAskingForSoftware()\n", "", ["VideoEncoderChoiceTest"]),
     ("revisao-tA/S1 Vídeo: a escolha de software não passa para a do celular depois da falha do de software", MAIN + "stream/VideoLoop.kt",
      "if (asked == VideoEncoder.SOFTWARE && softwareRan) VideoEncoder.PHONE else asked", "asked", ["VideoEncoderChoiceTest"]),
     # Revisão de 26/11/2026 do commit 862a664 (revisao-862): o leitor do codificador acompanha a taxa recusada e a troca do de software para o do celular.
@@ -25013,17 +25013,48 @@ MUTATIONS += [
 
 # 01/01/2027: o quadro gigante que continuava saindo com o mapa parado.
 _T60R = MAIN + 'dash/video/EncoderOrder.kt'
+_T60G = _T60T + ['CeilingRestartTest']
 MUTATIONS += [
     ('gigante: o descanso solta o que passa do segundo teto', _T60C, 'spent && !hard && held == 0 -> Verdict.SEND', 'spent && held == 0 -> Verdict.SEND', _T60T),
     ('gigante: o segundo teto não tem válvula', _T60C, '(spent && !hard) || stoppedMs >= HARD_WAIT_MS ->', '(spent && !hard) ->', _T60T),
     ('gigante: na parada longa o pedido sai a cada quadro', _T60C, 'if (held <= MAX_HELD) askDueMs.set(0L)', 'askDueMs.set(0L)', _T60T),
     ('gigante: o quadro menor conta como seguido', _T60C, 'hardHeld = if (hard) hardHeld + 1 else 0', 'hardHeld++', _T60T),
     ('gigante: reinicia o codificador do chip', _T60C, 'software && hardHeld >= RESTART_AFTER_HARD', 'hardHeld >= RESTART_AFTER_HARD', _T60T),
-    ('gigante: reinicia sem esperar um minuto', _T60C, 'nowMs - lastMs >= RESTART_EVERY_MS)', 'nowMs >= lastMs)', _T60T),
-    ('gigante: o laço não reinicia', _T60L, '        if (restartForBigFrames(out, g, nowMs)) return\n', '', _T60T),
-    ('gigante: a reconstrução tenta o chip antes', _T60L, '        created.openFirst = openFirst\n', '', _T60T),
+    ('gigante: reinicia sem esperar vinte segundos', _T60C, 'nowMs - lastMs >= RESTART_EVERY_MS)', 'nowMs >= lastMs)', _T60G),
+    ('gigante: entre dois reinícios volta a passar um minuto', _T60C, 'const val RESTART_EVERY_MS = 20_000L', 'const val RESTART_EVERY_MS = 60_000L', _T60G),
+    ('gigante: o laço não reinicia', _T60L, '        if (restartForBigFrames(out, g, nowMs)) return\n', '', _T60G),
+    ('gigante: o reinício abre o que o celular escolher', _T60L, '        created.onlyCodec = only\n', '', _T60G),
     ('gigante: o tempo parado não vai ao registro', _T60O, '            noteStopEnded()\n', '', _T60T),
     ('gigante: a suspensão conta como parada do teto', _T60O, '        // The video is held for the dash from here on: that is not time the ceiling stopped the picture.\n        stoppedSinceMs = NOT_STOPPED\n', '', _T60T),
+]
+
+# 02/01/2027, revisão do reinício: só o mesmo codificador, a superfície pronta antes da troca, a taxa em vigor no novo e a recusa do EGL com volta.
+_T60N = MAIN + 'stream/CeilingRestart.kt'
+_T60M, _T60MT = MAIN + 'video/MadeAhead.kt', ['MadeAheadTest']
+_T60D = MAIN + 'video/DashCompositor.kt'
+MUTATIONS += [
+    ('reinício: se o mesmo não abre, tenta o do sistema', _T60R, 'names + null else listOf(only)', 'names + null else listOf(only, null)', _T60G),
+    ('reinício: se o mesmo não abre, tenta os do celular', _T60R, 'names + null else listOf(only)', 'names + null else listOf(only) + names', _T60G),
+    ('reinício: troca sem saber se a superfície serve', _T60N, 'next.open(name)?.takeIf { next.offer(it) }', 'next.open(name)', _T60G),
+    ('reinício: o compositor desenha no novo antes de a saída o ouvir', _T60N, '            out.switchTo(fresh)\n            next.swap(fresh)\n', '            next.swap(fresh)\n            out.switchTo(fresh)\n', _T60G),
+    ('reinício: a taxa não é pedida ao novo', _T60N, '            next.askBitrate(fresh)\n', '', _T60G),
+    ('reinício: a taxa é pedida com o velho ainda vivo', _T60N, '            next.swap(fresh)\n            next.askBitrate(fresh)\n', '            next.askBitrate(fresh)\n            next.swap(fresh)\n', _T60G),
+    ('reinício: o laço não repassa a taxa', _T60L, 'override fun askBitrate(fresh: DashEncoder) = fresh.requestBitrate(wanted.bitrateBps)', 'override fun askBitrate(fresh: DashEncoder) = Unit', _T60G),
+    ('reinício: a tentativa não conta nos vinte segundos', _T60N, '        lastMs = nowMs\n', '', _T60G),
+    ('reinício: a tentativa que falhou passa por feita', _T60N, '        return fresh != null\n', '        return true\n', _T60G),
+    ('reinício: a parada não espera o reinício', _T60L, '    @Synchronized\n    fun stop() {\n', '    fun stop() {\n', _T60G),
+    ('reinício: a superfície feita antes vai a outro codificador', _T60M, 'kept?.takeIf { it.first === key }?.second', 'kept?.second', _T60MT),
+    ('reinício: a superfície entregue é solta também', _T60M, '?.second?.also { kept = null }', '?.second', _T60MT),
+    ('reinício: a superfície que ninguém pegou fica', _T60M, '        letGo(left.second)\n', '', _T60MT),
+    ('reinício: fazer outra deixa a de antes', _T60M, '        drop()\n        kept = key to make(key)\n', '        kept = key to make(key)\n', _T60MT),
+    ('reinício: o recusado é solto com a superfície na mão', _T60D, 'wait = false) { gl.dropReserved(encoderSurface) }', 'wait = false) { }', _T60MT),
+    ('reinício: a superfície não pega na troca fica', _T60D, '            gl.dropReserved(encoderSurface)\n', '', _T60MT),
+    ('reinício: a recusa do EGL não é dita', _T60D, '.onFailure { outputRefused = true }.getOrThrow()', '.getOrThrow()', _T60MT),
+    ('reinício: a recusa do EGL não refaz o codificador', _T60L, 'encoded.isFailure || compositor.outputRefused)', 'encoded.isFailure)', _T60G),
+    ('reinício: a recusa do EGL culpa o codificador', _T60L, 'if (encoded.isFailure) stopAskingForSoftware()\n', 'stopAskingForSoftware()\n', ['VideoEncoderChoiceTest']),
+    ('reinício: quem espera o lugar já conta como dentro', _T60E, '        if (waiting) return\n', '', ['TransitionIsWiredTest']),
+    ('reinício: quem toma o lugar não é dito à guarda', _T60E, '        waiting = false\n        openInfo?.let { announceOpening(it) }\n', '        waiting = false\n', ['TransitionIsWiredTest']),
+    ('reinício: o laço não diz que o novo tomou o lugar', _T60L, '                fresh.tookOver()\n', '', _T60G),
 ]
 
 # 30/12/2026: o aviso do codificador do celular em MediaTek.

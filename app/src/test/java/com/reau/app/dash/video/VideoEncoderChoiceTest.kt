@@ -81,7 +81,9 @@ class VideoEncoderChoiceTest {
         val encoder = File("src/main/java/com/reau/app/dash/video/DashEncoder.kt").readText()
         assertTrue(encoder.contains("var preference: VideoEncoder = VideoEncoder.PHONE"))
         assertTrue(encoder.contains("val pick = encoderNames()"))
-        assertTrue("the names tried are the pick's, the system's own pick last", encoder.contains("val names: List<String?> = pick.names + null"))
+        val tried = "val names: List<String?> = EncoderOrder.tries(pick.names, onlyCodec)"
+        assertTrue("the names tried are the pick's, the system's own pick last", encoder.contains(tried))
+        assertEquals(pick(VideoEncoder.PHONE, mediaTek).names + null, EncoderOrder.tries(pick(VideoEncoder.PHONE, mediaTek).names, only = null))
         assertTrue(encoder.contains("EncoderOrder.pick(preference, names(phone), softwareNames)"))
         assertTrue("the list of the phone is still looked up once per process, by the same key", encoder.contains("CodecNames.pick(\"dash encoders \${frame.width}x\${frame.height} baseline\")"))
         val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
@@ -116,6 +118,8 @@ class VideoEncoderChoiceTest {
         val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
         val failed = loop.substringAfter("if (rebuildDue(failedPolls)) {").substringBefore("val timed = ")
         assertTrue(failed, failed.indexOf("stopAskingForSoftware()") in 0 until failed.indexOf("rebuild(g.rebuildAction())"))
+        val onlyItsOwn = "if (encoded.isFailure) stopAskingForSoftware()\n" in failed
+        assertTrue("a surface that the compositor was refused is not the codec's failure: $failed", onlyItsOwn)
         assertEquals("only the failure path drops it, not the governor's rebuild", 1, Regex("""stopAskingForSoftware\(\)""").findAll(loop.substringBefore("private fun stopAskingForSoftware")).count())
         val drop = loop.substringAfter("private fun stopAskingForSoftware() {").substringBefore("private fun logThermal")
         assertTrue(drop, "encoderAfterFailure(settings.videoEncoder, encoder?.softwareInUse == true)" in drop)

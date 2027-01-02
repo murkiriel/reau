@@ -47,8 +47,11 @@ internal object EncoderOrder {
             .sortedBy { c -> ANDROID_SOFTWARE_PREFIXES.indexOfFirst { c.name.startsWith(it) } }
             .map { it.name }
 
-    /** [names] with [first] ahead of them all, when there is one: the rest keep their order, as the way down if it does not open. */
-    fun startingWith(first: String?, names: List<String>): List<String> = if (first == null) names else listOf(first) + names.filter { it != first }
+    /**
+     * What is tried, in order: [names] and then the system's own pick (null). With [only], that codec and nothing else, not even the system's pick: the
+     * encoder that runs is kept when it does not open, and another codec would be a worse answer than that.
+     */
+    fun tries(names: List<String>, only: String?): List<String?> = if (only == null) names + null else listOf(only)
 
     /**
      * The order for the rider's [preference] (26/11/2026), from [phone] (the order [names] gave) and [software] ([softwareNames]). [VideoEncoder.PHONE] is exactly

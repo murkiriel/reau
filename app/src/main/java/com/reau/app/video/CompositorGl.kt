@@ -50,6 +50,9 @@ internal class CompositorGl(
     private var previewSurface: EGLSurface = EGL14.EGL_NO_SURFACE // the phone's own screen, while it shows Android Auto
     private var webSurface: EGLSurface = EGL14.EGL_NO_SURFACE // the web viewers' encoder, while a browser watches
 
+    // The surface of the next output, made while the one that is there goes on ([reserveOutput]).
+    private val nextOutput = MadeAhead<Surface, EGLSurface>(::outputSurfaceOf) { EGL14.eglDestroySurface(eglDisplay, it) }
+
     private var program = 0
     private var textureId = 0
     private var surfaceTexture: SurfaceTexture? = null
@@ -549,13 +552,27 @@ internal class CompositorGl(
     /** Takes the newest picture into the texture. False if there was none to take or the surface is gone. */
     fun latch(): Boolean = runCatching { checkNotNull(surfaceTexture).updateTexImage() }.isSuccess
 
-    /** Makes [encoderSurface], whose buffers are [size] (the encoder's), the output, letting go of the previous one first. */
+    /**
+     * Makes [encoderSurface], whose buffers are [size] (the encoder's), the output, letting go of the previous one first. Throws when EGL refuses it, which
+     * can no longer happen to one that [reserveOutput] made ahead.
+     */
     fun attachOutput(encoderSurface: Surface, size: DashConfig.FrameSize = DashConfig.FULL_FRAME) {
         detachOutput()
         outputW = size.width
         outputH = size.height
-        windowSurface = EGL14.eglCreateWindowSurface(eglDisplay, eglConfig, encoderSurface, intArrayOf(EGL14.EGL_NONE), 0)
-        check(hasOutput) { "eglCreateWindowSurface failed: 0x${Integer.toHexString(EGL14.eglGetError())}" }
+        windowSurface = nextOutput.take(encoderSurface) ?: outputSurfaceOf(encoderSurface)
+    }
+
+    /** Makes the surface of the next output with the one that is there untouched, for [attachOutput] to take. Throws when EGL refuses it. */
+    fun reserveOutput(encoderSurface: Surface) = nextOutput.prepare(encoderSurface)
+
+    /** Lets go of what [reserveOutput] made for [encoderSurface], when no [attachOutput] took it. */
+    fun dropReserved(encoderSurface: Surface) = nextOutput.drop(encoderSurface)
+
+    private fun outputSurfaceOf(encoderSurface: Surface): EGLSurface {
+        val made = EGL14.eglCreateWindowSurface(eglDisplay, eglConfig, encoderSurface, intArrayOf(EGL14.EGL_NONE), 0)
+        check(made != EGL14.EGL_NO_SURFACE) { "eglCreateWindowSurface failed: 0x${Integer.toHexString(EGL14.eglGetError())}" }
+        return made
     }
 
     fun detachOutput() {
@@ -729,6 +746,7 @@ internal class CompositorGl(
         runCatching { detachWeb() }
         runCatching { detachPreview() }
         runCatching { detachOutput() }
+        runCatching { nextOutput.drop() }
         runCatching { inputSurface?.release() }
         inputSurface = null
         runCatching { surfaceTexture?.release() }

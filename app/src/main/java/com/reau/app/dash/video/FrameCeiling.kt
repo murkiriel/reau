@@ -144,7 +144,7 @@ class FrameCeiling(val limitBytes: Int = LIMIT_BYTES) {
         const val RESTART_AFTER_HARD = 2
 
         /** The least time between two of those restarts. */
-        const val RESTART_EVERY_MS = 60_000L
+        const val RESTART_EVERY_MS = 20_000L
 
         /** Whether the encoder in use is to be built anew at [nowMs]: only a software one ([software]), with [hardHeld] frames held, and not within [RESTART_EVERY_MS] of the last time ([lastMs], null: never). */
         fun restartDue(hardHeld: Int, software: Boolean, nowMs: Long, lastMs: Long?): Boolean =
