@@ -1984,4 +1984,76 @@
         <item quantity="other">Há %1$d trajetos sem moto em Dados da moto, em “Trocar de moto”.</item>
         <item quantity="many">Há %1$d trajetos sem moto em Dados da moto, em “Trocar de moto”.</item>
     </plurals>
+    <string name="backup_title">Backup</string>
+    <string name="backup_row">Salvar ou trazer tudo</string>
+    <string name="backup_row_sub">Ajustes, motos, trajetos e fotos em um arquivo</string>
+    <string name="backup_head">O seu REau em outro celular</string>
+    <string name="backup_save">Salvar</string>
+    <string name="backup_save_sub">em um arquivo</string>
+    <string name="backup_bring">Trazer</string>
+    <string name="backup_bring_sub">para este celular</string>
+    <string name="backup_keep_safe">O arquivo tem os seus trajetos e lugares. Guarde-o só onde você confia.</string>
+    <string name="backup_no_secrets">Senhas e pareamento não vão no arquivo.</string>
+    <string name="backup_off_first">Desligue o REau para salvar ou trazer um backup.</string>
+    <string name="backup_cut_save">O REau foi fechado antes de mostrar o fim. Salve de novo para ter certeza.</string>
+    <string name="backup_cut_read">O REau foi fechado antes de terminar. Escolha o arquivo de novo.</string>
+    <string name="backup_writing">Salvando o backup</string>
+    <string name="backup_reading">Lendo o arquivo</string>
+    <string name="backup_progress">Trajetos: %1$d de %2$d</string>
+    <string name="backup_saved">Backup salvo</string>
+    <string name="backup_found">O que há no arquivo</string>
+    <string name="backup_changes">Os ajustes deste celular são trocados pelos do arquivo. Trajetos, motos e fotos são somados aos daqui.</string>
+    <string name="backup_trips_on">O REau passa a gravar os seus trajetos neste celular.</string>
+    <string name="backup_applying">Trazendo o backup</string>
+    <string name="backup_applying_sub">Espere terminar para ligar o REau.</string>
+    <string name="backup_waits">Os ajustes já estão neste celular. Desligue o REau para os trajetos que faltam entrarem.</string>
+    <string name="backup_applied">Backup trazido</string>
+    <string name="backup_applied_part">Backup trazido em parte</string>
+    <string name="backup_part">Os ajustes já estão neste celular, mas faltam trajetos.</string>
+    <string name="backup_part_room">Libere espaço e traga o mesmo arquivo de novo.</string>
+    <string name="backup_part_limit">O arquivo tem mais trajetos do que o REau aceita.</string>
+    <string name="backup_part_newer">Atualize o REau e traga o mesmo arquivo de novo.</string>
+    <string name="backup_part_again">Traga o mesmo arquivo de novo.</string>
+    <string name="backup_permissions">Os ajustes do arquivo precisam de permissões neste celular.</string>
+    <string name="backup_allow">Permitir</string>
+    <string name="backup_failed">Não deu certo</string>
+    <string name="backup_projecting">Desligue o REau e tente de novo.</string>
+    <string name="backup_no_room">Falta espaço neste celular. Libere espaço e tente de novo.</string>
+    <string name="backup_not_saved">Não deu para salvar o arquivo nesse lugar. Escolha outro.</string>
+    <string name="backup_not_opened">Não deu para abrir o arquivo. Escolha-o de novo.</string>
+    <string name="backup_not_backup">Este arquivo não é um backup do REau.</string>
+    <string name="backup_newer">Este backup é de um REau mais novo. Atualize o REau neste celular.</string>
+    <string name="backup_broken">O arquivo está incompleto ou danificado. Use outro backup.</string>
+    <string name="backup_too_much">O arquivo é grande demais para ser um backup do REau.</string>
+    <string name="backup_not_applied">Não deu para trazer o backup. Os ajustes deste celular continuam como estavam.</string>
+    <plurals name="backup_trips">
+        <item quantity="one">%1$d trajeto</item>
+        <item quantity="other">%1$d trajetos</item>
+        <item quantity="many">%1$d trajetos</item>
+    </plurals>
+    <plurals name="backup_bikes">
+        <item quantity="one">%1$d moto</item>
+        <item quantity="other">%1$d motos</item>
+        <item quantity="many">%1$d motos</item>
+    </plurals>
+    <plurals name="backup_photos">
+        <item quantity="one">%1$d foto</item>
+        <item quantity="other">%1$d fotos</item>
+        <item quantity="many">%1$d fotos</item>
+    </plurals>
+    <plurals name="backup_photos_left">
+        <item quantity="one">%1$d foto não pôde ser lida e fica de fora.</item>
+        <item quantity="other">%1$d fotos não puderam ser lidas e ficam de fora.</item>
+        <item quantity="many">%1$d fotos não puderam ser lidas e ficam de fora.</item>
+    </plurals>
+    <plurals name="backup_added">
+        <item quantity="one">%1$d trajeto entrou.</item>
+        <item quantity="other">%1$d trajetos entraram.</item>
+        <item quantity="many">%1$d trajetos entraram.</item>
+    </plurals>
+    <plurals name="backup_had">
+        <item quantity="one">%1$d já estava neste celular.</item>
+        <item quantity="other">%1$d já estavam neste celular.</item>
+        <item quantity="many">%1$d já estavam neste celular.</item>
+    </plurals>
 </resources>

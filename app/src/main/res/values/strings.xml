@@ -2017,4 +2017,71 @@
         <item quantity="one">There is %1$d trip with no motorcycle in Bike data, under “Switch motorcycle”.</item>
         <item quantity="other">There are %1$d trips with no motorcycle in Bike data, under “Switch motorcycle”.</item>
     </plurals>
+    <!-- "Backup": all of REau in one file, and back from it. -->
+    <string name="backup_title">Backup</string>
+    <string name="backup_row">Save or bring everything</string>
+    <string name="backup_row_sub">Settings, motorcycles, trips and photos in one file</string>
+    <string name="backup_head">Your REau on another phone</string>
+    <string name="backup_save">Save</string>
+    <string name="backup_save_sub">to a file</string>
+    <string name="backup_bring">Bring</string>
+    <string name="backup_bring_sub">to this phone</string>
+    <string name="backup_keep_safe">The file has your trips and places. Keep it only where you trust.</string>
+    <string name="backup_no_secrets">Passwords and pairing do not go in the file.</string>
+    <string name="backup_off_first">Turn REau off to save or bring a backup.</string>
+    <string name="backup_cut_save">REau was closed before it could show the end. Save again to be sure.</string>
+    <string name="backup_cut_read">REau was closed before the end. Pick the file again.</string>
+    <string name="backup_writing">Saving the backup</string>
+    <string name="backup_reading">Reading the file</string>
+    <string name="backup_progress">Trips: %1$d of %2$d</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_found">What the file has</string>
+    <string name="backup_changes">The settings of this phone are replaced by the file’s. Trips, motorcycles and photos are added to the ones here.</string>
+    <string name="backup_trips_on">REau will record your trips on this phone.</string>
+    <string name="backup_applying">Bringing the backup</string>
+    <string name="backup_applying_sub">REau can be turned on once this is over.</string>
+    <string name="backup_waits">The settings are already on this phone. Turn REau off for the remaining trips to come in.</string>
+    <string name="backup_applied">Backup brought</string>
+    <string name="backup_applied_part">Backup brought in part</string>
+    <string name="backup_part">The settings are already on this phone, but some trips are missing.</string>
+    <string name="backup_part_room">Free up space and bring the same file again.</string>
+    <string name="backup_part_limit">The file has more trips than REau takes.</string>
+    <string name="backup_part_newer">Update REau and bring the same file again.</string>
+    <string name="backup_part_again">Bring the same file again.</string>
+    <string name="backup_permissions">The file’s settings need permissions on this phone.</string>
+    <string name="backup_allow">Allow</string>
+    <string name="backup_failed">It did not work</string>
+    <string name="backup_projecting">Turn REau off and try again.</string>
+    <string name="backup_no_room">This phone is out of space. Free some up and try again.</string>
+    <string name="backup_not_saved">The file could not be saved there. Pick another place.</string>
+    <string name="backup_not_opened">The file could not be opened. Pick it again.</string>
+    <string name="backup_not_backup">This file is not a REau backup.</string>
+    <string name="backup_newer">This backup is from a newer REau. Update REau on this phone.</string>
+    <string name="backup_broken">The file is incomplete or damaged. Use another backup.</string>
+    <string name="backup_too_much">The file is too large to be a REau backup.</string>
+    <string name="backup_not_applied">The backup could not be brought. The settings of this phone are as they were.</string>
+    <plurals name="backup_trips">
+        <item quantity="one">%1$d trip</item>
+        <item quantity="other">%1$d trips</item>
+    </plurals>
+    <plurals name="backup_bikes">
+        <item quantity="one">%1$d motorcycle</item>
+        <item quantity="other">%1$d motorcycles</item>
+    </plurals>
+    <plurals name="backup_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="backup_photos_left">
+        <item quantity="one">%1$d photo could not be read and stays out.</item>
+        <item quantity="other">%1$d photos could not be read and stay out.</item>
+    </plurals>
+    <plurals name="backup_added">
+        <item quantity="one">%1$d trip came in.</item>
+        <item quantity="other">%1$d trips came in.</item>
+    </plurals>
+    <plurals name="backup_had">
+        <item quantity="one">%1$d was already on this phone.</item>
+        <item quantity="other">%1$d were already on this phone.</item>
+    </plurals>
 </resources>

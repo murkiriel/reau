@@ -313,11 +313,13 @@ class ProjectionService : Service() {
             { context, report -> PodSides(context, report) }
 
         fun start(context: Context) {
+            if (com.reau.app.ui.LigarHold.now()) return
             context.startForegroundService(Intent(context, ProjectionService::class.java).setAction(ACTION_START))
         }
 
         /** Switches on the card mode: a still picture to the dash, no Android Auto. */
         fun startCard(context: Context) {
+            if (com.reau.app.ui.LigarHold.now()) return
             context.startForegroundService(Intent(context, ProjectionService::class.java).setAction(ACTION_START_CARD))
         }
 

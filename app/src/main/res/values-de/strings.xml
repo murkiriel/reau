@@ -1934,4 +1934,70 @@
         <item quantity="one">%1$d Fahrt ohne Motorrad findest du in Motorraddaten unter „Motorrad wechseln“.</item>
         <item quantity="other">%1$d Fahrten ohne Motorrad findest du in Motorraddaten unter „Motorrad wechseln“.</item>
     </plurals>
+    <string name="backup_title">Backup</string>
+    <string name="backup_row">Alles speichern oder holen</string>
+    <string name="backup_row_sub">Einstellungen, Motorräder, Fahrten und Fotos in einer Datei</string>
+    <string name="backup_head">Dein REau auf einem anderen Handy</string>
+    <string name="backup_save">Speichern</string>
+    <string name="backup_save_sub">in einer Datei</string>
+    <string name="backup_bring">Holen</string>
+    <string name="backup_bring_sub">auf dieses Handy</string>
+    <string name="backup_keep_safe">Die Datei enthält deine Fahrten und Orte. Bewahre sie nur an einem Ort auf, dem du vertraust.</string>
+    <string name="backup_no_secrets">Passwörter und Kopplung kommen nicht in die Datei.</string>
+    <string name="backup_off_first">Schalte REau aus, um ein Backup zu speichern oder zu holen.</string>
+    <string name="backup_cut_save">REau wurde geschlossen, bevor das Ende zu sehen war. Speichere sicherheitshalber noch einmal.</string>
+    <string name="backup_cut_read">REau wurde vor dem Ende geschlossen. Wähle die Datei noch einmal.</string>
+    <string name="backup_writing">Backup wird gespeichert</string>
+    <string name="backup_reading">Datei wird gelesen</string>
+    <string name="backup_progress">Fahrten: %1$d von %2$d</string>
+    <string name="backup_saved">Backup gespeichert</string>
+    <string name="backup_found">Das ist in der Datei</string>
+    <string name="backup_changes">Die Einstellungen dieses Handys werden durch die der Datei ersetzt. Fahrten, Motorräder und Fotos kommen zu denen hier dazu.</string>
+    <string name="backup_trips_on">REau zeichnet deine Fahrten dann auf diesem Handy auf.</string>
+    <string name="backup_applying">Backup wird geholt</string>
+    <string name="backup_applying_sub">Warte das Ende ab, um REau einzuschalten.</string>
+    <string name="backup_waits">Die Einstellungen sind schon auf diesem Handy. Schalte REau aus, damit die fehlenden Fahrten dazukommen.</string>
+    <string name="backup_applied">Backup geholt</string>
+    <string name="backup_applied_part">Backup teilweise geholt</string>
+    <string name="backup_part">Die Einstellungen sind schon auf diesem Handy, aber es fehlen Fahrten.</string>
+    <string name="backup_part_room">Gib Speicher frei und hole dieselbe Datei noch einmal.</string>
+    <string name="backup_part_limit">Die Datei enthält mehr Fahrten, als REau annimmt.</string>
+    <string name="backup_part_newer">Aktualisiere REau und hole dieselbe Datei noch einmal.</string>
+    <string name="backup_part_again">Hole dieselbe Datei noch einmal.</string>
+    <string name="backup_permissions">Die Einstellungen aus der Datei brauchen Berechtigungen auf diesem Handy.</string>
+    <string name="backup_allow">Erlauben</string>
+    <string name="backup_failed">Das hat nicht geklappt</string>
+    <string name="backup_projecting">Schalte REau aus und versuche es noch einmal.</string>
+    <string name="backup_no_room">Auf diesem Handy fehlt Speicher. Gib Speicher frei und versuche es noch einmal.</string>
+    <string name="backup_not_saved">Die Datei konnte dort nicht gespeichert werden. Wähle einen anderen Ort.</string>
+    <string name="backup_not_opened">Die Datei konnte nicht geöffnet werden. Wähle sie noch einmal.</string>
+    <string name="backup_not_backup">Diese Datei ist kein Backup von REau.</string>
+    <string name="backup_newer">Dieses Backup ist von einem neueren REau. Aktualisiere REau auf diesem Handy.</string>
+    <string name="backup_broken">Die Datei ist unvollständig oder beschädigt. Nimm ein anderes Backup.</string>
+    <string name="backup_too_much">Die Datei ist zu groß für ein Backup von REau.</string>
+    <string name="backup_not_applied">Das Backup konnte nicht geholt werden. Die Einstellungen dieses Handys sind unverändert.</string>
+    <plurals name="backup_trips">
+        <item quantity="one">%1$d Fahrt</item>
+        <item quantity="other">%1$d Fahrten</item>
+    </plurals>
+    <plurals name="backup_bikes">
+        <item quantity="one">%1$d Motorrad</item>
+        <item quantity="other">%1$d Motorräder</item>
+    </plurals>
+    <plurals name="backup_photos">
+        <item quantity="one">%1$d Foto</item>
+        <item quantity="other">%1$d Fotos</item>
+    </plurals>
+    <plurals name="backup_photos_left">
+        <item quantity="one">%1$d Foto ist nicht lesbar und bleibt draußen.</item>
+        <item quantity="other">%1$d Fotos sind nicht lesbar und bleiben draußen.</item>
+    </plurals>
+    <plurals name="backup_added">
+        <item quantity="one">%1$d Fahrt ist dazugekommen.</item>
+        <item quantity="other">%1$d Fahrten sind dazugekommen.</item>
+    </plurals>
+    <plurals name="backup_had">
+        <item quantity="one">%1$d war schon auf diesem Handy.</item>
+        <item quantity="other">%1$d waren schon auf diesem Handy.</item>
+    </plurals>
 </resources>

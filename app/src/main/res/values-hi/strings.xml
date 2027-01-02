@@ -1923,4 +1923,70 @@
         <item quantity="one">बाइक डेटा में “बाइक बदलें” के अंदर बिना बाइक वाला %1$d सफ़र है।</item>
         <item quantity="other">बाइक डेटा में “बाइक बदलें” के अंदर बिना बाइक वाले %1$d सफ़र हैं।</item>
     </plurals>
+    <string name="backup_title">बैकअप</string>
+    <string name="backup_row">सब कुछ सहेजें या लाएँ</string>
+    <string name="backup_row_sub">सेटिंग्स, बाइकें, सफ़र और तस्वीरें एक फ़ाइल में</string>
+    <string name="backup_head">आपका REau दूसरे फ़ोन पर</string>
+    <string name="backup_save">सहेजें</string>
+    <string name="backup_save_sub">एक फ़ाइल में</string>
+    <string name="backup_bring">लाएँ</string>
+    <string name="backup_bring_sub">इस फ़ोन पर</string>
+    <string name="backup_keep_safe">फ़ाइल में आपके सफ़र और जगहें हैं। इसे सिर्फ़ भरोसे की जगह पर रखें।</string>
+    <string name="backup_no_secrets">पासवर्ड और पेयरिंग फ़ाइल में नहीं जाते।</string>
+    <string name="backup_off_first">बैकअप सहेजने या लाने के लिए REau बंद करें।</string>
+    <string name="backup_cut_save">नतीजा दिखाने से पहले REau बंद हो गया। पक्का करने के लिए फिर से सहेजें।</string>
+    <string name="backup_cut_read">पूरा होने से पहले REau बंद हो गया। फ़ाइल फिर से चुनें।</string>
+    <string name="backup_writing">बैकअप सहेजा जा रहा है</string>
+    <string name="backup_reading">फ़ाइल पढ़ी जा रही है</string>
+    <string name="backup_progress">सफ़र: %2$d में से %1$d</string>
+    <string name="backup_saved">बैकअप सहेजा गया</string>
+    <string name="backup_found">फ़ाइल में क्या है</string>
+    <string name="backup_changes">इस फ़ोन की सेटिंग्स की जगह फ़ाइल की सेटिंग्स आ जाएँगी। सफ़र, बाइकें और तस्वीरें यहाँ वालों में जुड़ जाएँगी।</string>
+    <string name="backup_trips_on">REau इस फ़ोन पर आपके सफ़र रिकॉर्ड करने लगेगा।</string>
+    <string name="backup_applying">बैकअप लाया जा रहा है</string>
+    <string name="backup_applying_sub">REau चालू करने के लिए इसके पूरा होने का इंतज़ार करें।</string>
+    <string name="backup_waits">सेटिंग्स इस फ़ोन पर आ चुकी हैं। बाकी सफ़र लाने के लिए REau बंद करें।</string>
+    <string name="backup_applied">बैकअप आ गया</string>
+    <string name="backup_applied_part">बैकअप का कुछ हिस्सा आया</string>
+    <string name="backup_part">सेटिंग्स इस फ़ोन पर आ चुकी हैं, पर कुछ सफ़र नहीं आए।</string>
+    <string name="backup_part_room">जगह खाली करें और वही फ़ाइल फिर से लाएँ।</string>
+    <string name="backup_part_limit">फ़ाइल में उतने से ज़्यादा सफ़र हैं जितने REau ले सकता है।</string>
+    <string name="backup_part_newer">REau अपडेट करें और वही फ़ाइल फिर से लाएँ।</string>
+    <string name="backup_part_again">वही फ़ाइल फिर से लाएँ।</string>
+    <string name="backup_permissions">फ़ाइल की सेटिंग्स को इस फ़ोन पर अनुमतियाँ चाहिए।</string>
+    <string name="backup_allow">अनुमति दें</string>
+    <string name="backup_failed">यह नहीं हो पाया</string>
+    <string name="backup_projecting">REau बंद करें और फिर से कोशिश करें।</string>
+    <string name="backup_no_room">इस फ़ोन में जगह कम है। जगह खाली करें और फिर से कोशिश करें।</string>
+    <string name="backup_not_saved">फ़ाइल उस जगह सहेजी नहीं जा सकी। कोई और जगह चुनें।</string>
+    <string name="backup_not_opened">फ़ाइल खोली नहीं जा सकी। इसे फिर से चुनें।</string>
+    <string name="backup_not_backup">यह फ़ाइल REau का बैकअप नहीं है।</string>
+    <string name="backup_newer">यह बैकअप नए REau का है। इस फ़ोन पर REau अपडेट करें।</string>
+    <string name="backup_broken">फ़ाइल अधूरी या ख़राब है। कोई और बैकअप इस्तेमाल करें।</string>
+    <string name="backup_too_much">REau के बैकअप के लिए यह फ़ाइल बहुत बड़ी है।</string>
+    <string name="backup_not_applied">बैकअप नहीं लाया जा सका। इस फ़ोन की सेटिंग्स पहले जैसी ही हैं।</string>
+    <plurals name="backup_trips">
+        <item quantity="one">%1$d सफ़र</item>
+        <item quantity="other">%1$d सफ़र</item>
+    </plurals>
+    <plurals name="backup_bikes">
+        <item quantity="one">%1$d बाइक</item>
+        <item quantity="other">%1$d बाइकें</item>
+    </plurals>
+    <plurals name="backup_photos">
+        <item quantity="one">%1$d तस्वीर</item>
+        <item quantity="other">%1$d तस्वीरें</item>
+    </plurals>
+    <plurals name="backup_photos_left">
+        <item quantity="one">%1$d तस्वीर पढ़ी नहीं जा सकी और नहीं आएगी।</item>
+        <item quantity="other">%1$d तस्वीरें पढ़ी नहीं जा सकीं और नहीं आएँगी।</item>
+    </plurals>
+    <plurals name="backup_added">
+        <item quantity="one">%1$d सफ़र आया।</item>
+        <item quantity="other">%1$d सफ़र आए।</item>
+    </plurals>
+    <plurals name="backup_had">
+        <item quantity="one">%1$d पहले से इस फ़ोन पर था।</item>
+        <item quantity="other">%1$d पहले से इस फ़ोन पर थे।</item>
+    </plurals>
 </resources>

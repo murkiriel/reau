@@ -253,6 +253,8 @@ internal fun PanelAskHost(termsAccepted: Boolean, then: (startLigar: Boolean) ->
     LaunchedEffect(termsAccepted) { if (!termsAccepted) PanelDirect.readOpeningDue(context) }
     DisposableEffect(Unit) { onDispose { PanelDirect.forgetOpening() } }
     if (!PanelAsk.asking.value || !termsAccepted) return
+    // Its answer changes the settings: not under a backup that is putting others in place.
+    if (LigarHold.asks()) return
     com.reau.app.ui.theme.REauTheme(dark = com.reau.app.ui.theme.LocalREauNight.current) {
         PanelChoiceDialog({ PanelAsk.choose(context, it, then) }, asScreen = PanelDirect.coversScreen(termsAccepted)) { PanelAsk.dismiss(); then(false) }
     }

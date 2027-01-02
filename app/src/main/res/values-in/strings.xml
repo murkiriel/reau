@@ -1912,4 +1912,64 @@
     <plurals name="moto_empty_loose">
         <item quantity="other">Ada %1$d perjalanan tanpa motor di Data motor, di “Ganti motor”.</item>
     </plurals>
+    <string name="backup_title">Cadangan</string>
+    <string name="backup_row">Simpan atau ambil semuanya</string>
+    <string name="backup_row_sub">Setelan, motor, perjalanan, dan foto dalam satu file</string>
+    <string name="backup_head">REau Anda di ponsel lain</string>
+    <string name="backup_save">Simpan</string>
+    <string name="backup_save_sub">ke dalam file</string>
+    <string name="backup_bring">Ambil</string>
+    <string name="backup_bring_sub">ke ponsel ini</string>
+    <string name="backup_keep_safe">File ini berisi perjalanan dan tempat Anda. Simpan hanya di tempat yang Anda percayai.</string>
+    <string name="backup_no_secrets">Sandi dan pemasangan tidak ikut dalam file.</string>
+    <string name="backup_off_first">Matikan REau untuk menyimpan atau mengambil cadangan.</string>
+    <string name="backup_cut_save">REau tertutup sebelum menampilkan hasilnya. Simpan lagi agar yakin.</string>
+    <string name="backup_cut_read">REau tertutup sebelum selesai. Pilih file itu lagi.</string>
+    <string name="backup_writing">Menyimpan cadangan</string>
+    <string name="backup_reading">Membaca file</string>
+    <string name="backup_progress">Perjalanan: %1$d dari %2$d</string>
+    <string name="backup_saved">Cadangan tersimpan</string>
+    <string name="backup_found">Isi file</string>
+    <string name="backup_changes">Setelan ponsel ini diganti dengan setelan dari file. Perjalanan, motor, dan foto ditambahkan ke yang sudah ada di sini.</string>
+    <string name="backup_trips_on">REau akan merekam perjalanan Anda di ponsel ini.</string>
+    <string name="backup_applying">Mengambil cadangan</string>
+    <string name="backup_applying_sub">Tunggu sampai selesai untuk menyalakan REau.</string>
+    <string name="backup_waits">Setelan sudah ada di ponsel ini. Matikan REau agar perjalanan yang tersisa bisa masuk.</string>
+    <string name="backup_applied">Cadangan diambil</string>
+    <string name="backup_applied_part">Cadangan diambil sebagian</string>
+    <string name="backup_part">Setelan sudah ada di ponsel ini, tetapi ada perjalanan yang belum masuk.</string>
+    <string name="backup_part_room">Kosongkan ruang, lalu ambil file yang sama lagi.</string>
+    <string name="backup_part_limit">File ini berisi lebih banyak perjalanan daripada yang diterima REau.</string>
+    <string name="backup_part_newer">Perbarui REau, lalu ambil file yang sama lagi.</string>
+    <string name="backup_part_again">Ambil file yang sama lagi.</string>
+    <string name="backup_permissions">Setelan dari file memerlukan izin di ponsel ini.</string>
+    <string name="backup_allow">Izinkan</string>
+    <string name="backup_failed">Tidak berhasil</string>
+    <string name="backup_projecting">Matikan REau, lalu coba lagi.</string>
+    <string name="backup_no_room">Ruang di ponsel ini kurang. Kosongkan ruang, lalu coba lagi.</string>
+    <string name="backup_not_saved">File tidak bisa disimpan di tempat itu. Pilih tempat lain.</string>
+    <string name="backup_not_opened">File tidak bisa dibuka. Pilih lagi.</string>
+    <string name="backup_not_backup">File ini bukan cadangan REau.</string>
+    <string name="backup_newer">Cadangan ini dari REau yang lebih baru. Perbarui REau di ponsel ini.</string>
+    <string name="backup_broken">File tidak lengkap atau rusak. Gunakan cadangan lain.</string>
+    <string name="backup_too_much">File terlalu besar untuk sebuah cadangan REau.</string>
+    <string name="backup_not_applied">Cadangan tidak bisa diambil. Setelan ponsel ini tetap seperti semula.</string>
+    <plurals name="backup_trips">
+        <item quantity="other">%1$d perjalanan</item>
+    </plurals>
+    <plurals name="backup_bikes">
+        <item quantity="other">%1$d motor</item>
+    </plurals>
+    <plurals name="backup_photos">
+        <item quantity="other">%1$d foto</item>
+    </plurals>
+    <plurals name="backup_photos_left">
+        <item quantity="other">%1$d foto tidak bisa dibaca dan tidak ikut.</item>
+    </plurals>
+    <plurals name="backup_added">
+        <item quantity="other">%1$d perjalanan masuk.</item>
+    </plurals>
+    <plurals name="backup_had">
+        <item quantity="other">%1$d sudah ada di ponsel ini.</item>
+    </plurals>
 </resources>

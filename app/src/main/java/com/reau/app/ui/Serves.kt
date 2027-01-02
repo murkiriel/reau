@@ -40,6 +40,7 @@ internal enum class SettingsSection(val serves: Serves) {
     VIDEO_PROFILES(Serves.DASH),
     ADVANCED(Serves.BOTH),
     DEBUG(Serves.BOTH),
+    BACKUP(Serves.BOTH),
     UPDATE(Serves.BOTH);
 
     companion object {

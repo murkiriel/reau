@@ -72,6 +72,7 @@ fun SettingsScreen(
     projectionOn: Boolean = false,
     pod: Boolean = false,
     moto: PanelBike? = null,
+    onOpenBackup: () -> Unit = {},
 ) {
     val change: (REauSettings) -> Unit = { actions.onSettings(it.sanitized()) }
     val snackbar = remember { SnackbarHostState() }
@@ -105,6 +106,8 @@ fun SettingsScreen(
                                 // "Avançado", folded, the last group before the debug tools: the identity and the tests (a release has four of the seven keys).
                                 SettingsSection.ADVANCED -> AdvancedGroup(settings, change, pod = pod)
                                 SettingsSection.DEBUG -> DebugGroup(settings, change, actions, say, pod)
+                                // All of it to a file and back, after what is set here.
+                                SettingsSection.BACKUP -> BackupGroup(onOpenBackup)
                                 SettingsSection.UPDATE -> UpdateGroup(settings, change)
                             }
                         }

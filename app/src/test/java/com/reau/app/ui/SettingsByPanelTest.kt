@@ -29,6 +29,7 @@ class SettingsByPanelTest {
             listOf(
                 SettingsSection.NOW_STRIP, SettingsSection.PANEL_TYPE, SettingsSection.SCREEN_KEEP, SettingsSection.LANGUAGE, SettingsSection.MAP,
                 SettingsSection.HOME, SettingsSection.ON_DASH, SettingsSection.JOYSTICK, SettingsSection.VIDEO_PROFILES, SettingsSection.ADVANCED, SettingsSection.DEBUG,
+                SettingsSection.BACKUP,
                 SettingsSection.UPDATE,
             ),
             SettingsSection.of(pod = false),
@@ -40,7 +41,7 @@ class SettingsByPanelTest {
         assertEquals(
             listOf(
                 SettingsSection.NOW_STRIP, SettingsSection.PANEL_TYPE, SettingsSection.LANGUAGE, SettingsSection.MAP, SettingsSection.HOME, SettingsSection.ON_DASH,
-                SettingsSection.VOICE, SettingsSection.ADVANCED, SettingsSection.DEBUG, SettingsSection.UPDATE,
+                SettingsSection.VOICE, SettingsSection.ADVANCED, SettingsSection.DEBUG, SettingsSection.BACKUP, SettingsSection.UPDATE,
             ),
             SettingsSection.of(pod = true),
         )
@@ -64,7 +65,7 @@ class SettingsByPanelTest {
             "NowStrip(pod)", "PanelTypeGroup(settings, change, projectionOn, moto)", "ScreenKeepGroup(settings, change)",
             "LanguageGroup(actions.onLanguage)", "MapGroup(settings, change)", "HomeGroup(settings, change)", "OnDashGroup(settings, change, pod)", "JoystickGroup(settings, change, onOpenJoystick)",
             "VoiceGroup(settings, change)", "VideoProfilesGroup(settings, change)", "AdvancedGroup(settings, change, pod = pod)",
-            "DebugGroup(settings, change, actions, say, pod)", "UpdateGroup(settings, change)",
+            "DebugGroup(settings, change, actions, say, pod)", "BackupGroup(onOpenBackup)", "UpdateGroup(settings, change)",
         )
         val at = calls.map { screen.indexOf("-> $it") }
         assertTrue("every group is called, in the order of the sections: $at", at.all { it >= 0 } && at == at.sorted())

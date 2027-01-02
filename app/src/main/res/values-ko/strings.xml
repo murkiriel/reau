@@ -1912,4 +1912,64 @@
     <plurals name="moto_empty_loose">
         <item quantity="other">오토바이가 지정되지 않은 주행 %1$d개가 오토바이 정보의 “오토바이 바꾸기”에 있습니다.</item>
     </plurals>
+    <string name="backup_title">백업</string>
+    <string name="backup_row">모두 저장하거나 가져오기</string>
+    <string name="backup_row_sub">설정, 오토바이, 주행 기록, 사진을 파일 하나에</string>
+    <string name="backup_head">다른 휴대전화에서도 내 REau</string>
+    <string name="backup_save">저장</string>
+    <string name="backup_save_sub">파일로</string>
+    <string name="backup_bring">가져오기</string>
+    <string name="backup_bring_sub">이 휴대전화로</string>
+    <string name="backup_keep_safe">파일에는 내 주행 기록과 장소가 들어 있습니다. 믿을 수 있는 곳에만 보관하세요.</string>
+    <string name="backup_no_secrets">비밀번호와 페어링은 파일에 들어가지 않습니다.</string>
+    <string name="backup_off_first">백업을 저장하거나 가져오려면 REau를 끄세요.</string>
+    <string name="backup_cut_save">결과를 보여 주기 전에 REau가 닫혔습니다. 확실히 하려면 다시 저장하세요.</string>
+    <string name="backup_cut_read">끝나기 전에 REau가 닫혔습니다. 파일을 다시 선택하세요.</string>
+    <string name="backup_writing">백업 저장 중</string>
+    <string name="backup_reading">파일 읽는 중</string>
+    <string name="backup_progress">주행: %2$d개 중 %1$d개</string>
+    <string name="backup_saved">백업이 저장되었습니다</string>
+    <string name="backup_found">파일에 든 내용</string>
+    <string name="backup_changes">이 휴대전화의 설정이 파일의 설정으로 바뀝니다. 주행 기록, 오토바이, 사진은 여기 있는 것에 더해집니다.</string>
+    <string name="backup_trips_on">REau가 이 휴대전화에서 주행을 기록하기 시작합니다.</string>
+    <string name="backup_applying">백업 가져오는 중</string>
+    <string name="backup_applying_sub">REau를 켜려면 끝날 때까지 기다리세요.</string>
+    <string name="backup_waits">설정은 이미 이 휴대전화에 있습니다. 남은 주행 기록을 가져오려면 REau를 끄세요.</string>
+    <string name="backup_applied">백업을 가져왔습니다</string>
+    <string name="backup_applied_part">백업을 일부만 가져왔습니다</string>
+    <string name="backup_part">설정은 이미 이 휴대전화에 있지만 빠진 주행 기록이 있습니다.</string>
+    <string name="backup_part_room">공간을 비운 다음 같은 파일을 다시 가져오세요.</string>
+    <string name="backup_part_limit">파일의 주행 기록이 REau가 받을 수 있는 것보다 많습니다.</string>
+    <string name="backup_part_newer">REau를 업데이트한 다음 같은 파일을 다시 가져오세요.</string>
+    <string name="backup_part_again">같은 파일을 다시 가져오세요.</string>
+    <string name="backup_permissions">파일의 설정에는 이 휴대전화의 권한이 필요합니다.</string>
+    <string name="backup_allow">허용</string>
+    <string name="backup_failed">잘되지 않았습니다</string>
+    <string name="backup_projecting">REau를 끄고 다시 시도하세요.</string>
+    <string name="backup_no_room">이 휴대전화의 공간이 부족합니다. 공간을 비우고 다시 시도하세요.</string>
+    <string name="backup_not_saved">그곳에는 파일을 저장할 수 없습니다. 다른 곳을 선택하세요.</string>
+    <string name="backup_not_opened">파일을 열 수 없습니다. 다시 선택하세요.</string>
+    <string name="backup_not_backup">이 파일은 REau 백업이 아닙니다.</string>
+    <string name="backup_newer">더 새로운 REau의 백업입니다. 이 휴대전화의 REau를 업데이트하세요.</string>
+    <string name="backup_broken">파일이 불완전하거나 손상되었습니다. 다른 백업을 사용하세요.</string>
+    <string name="backup_too_much">REau 백업이라기에는 파일이 너무 큽니다.</string>
+    <string name="backup_not_applied">백업을 가져올 수 없습니다. 이 휴대전화의 설정은 그대로입니다.</string>
+    <plurals name="backup_trips">
+        <item quantity="other">%1$d 주행</item>
+    </plurals>
+    <plurals name="backup_bikes">
+        <item quantity="other">%1$d 오토바이</item>
+    </plurals>
+    <plurals name="backup_photos">
+        <item quantity="other">%1$d 사진</item>
+    </plurals>
+    <plurals name="backup_photos_left">
+        <item quantity="other">사진 %1$d장은 읽을 수 없어 빠집니다.</item>
+    </plurals>
+    <plurals name="backup_added">
+        <item quantity="other">주행 %1$d개를 추가했습니다.</item>
+    </plurals>
+    <plurals name="backup_had">
+        <item quantity="other">%1$d개는 이미 이 휴대전화에 있었습니다.</item>
+    </plurals>
 </resources>

@@ -1956,4 +1956,76 @@
         <item quantity="many">Ci sono %1$d di tragitti senza moto in Dati della moto, in “Cambia moto”.</item>
         <item quantity="other">Ci sono %1$d tragitti senza moto in Dati della moto, in “Cambia moto”.</item>
     </plurals>
+    <string name="backup_title">Backup</string>
+    <string name="backup_row">Salva o importa tutto</string>
+    <string name="backup_row_sub">Impostazioni, moto, tragitti e foto in un file</string>
+    <string name="backup_head">Il tuo REau su un altro telefono</string>
+    <string name="backup_save">Salva</string>
+    <string name="backup_save_sub">in un file</string>
+    <string name="backup_bring">Importa</string>
+    <string name="backup_bring_sub">su questo telefono</string>
+    <string name="backup_keep_safe">Il file contiene i tuoi tragitti e i tuoi luoghi. Conservalo solo dove ti fidi.</string>
+    <string name="backup_no_secrets">Le password e l\'abbinamento non vanno nel file.</string>
+    <string name="backup_off_first">Spegni REau per salvare o importare un backup.</string>
+    <string name="backup_cut_save">REau è stato chiuso prima di mostrare la fine. Salva di nuovo per sicurezza.</string>
+    <string name="backup_cut_read">REau è stato chiuso prima della fine. Scegli di nuovo il file.</string>
+    <string name="backup_writing">Salvataggio del backup</string>
+    <string name="backup_reading">Lettura del file</string>
+    <string name="backup_progress">Tragitti: %1$d di %2$d</string>
+    <string name="backup_saved">Backup salvato</string>
+    <string name="backup_found">Cosa c\'è nel file</string>
+    <string name="backup_changes">Le impostazioni di questo telefono vengono sostituite da quelle del file. Tragitti, moto e foto si aggiungono a quelli già qui.</string>
+    <string name="backup_trips_on">REau inizia a registrare i tuoi tragitti su questo telefono.</string>
+    <string name="backup_applying">Importazione del backup</string>
+    <string name="backup_applying_sub">Aspetta la fine per accendere REau.</string>
+    <string name="backup_waits">Le impostazioni sono già su questo telefono. Spegni REau per far entrare i tragitti che mancano.</string>
+    <string name="backup_applied">Backup importato</string>
+    <string name="backup_applied_part">Backup importato in parte</string>
+    <string name="backup_part">Le impostazioni sono già su questo telefono, ma mancano dei tragitti.</string>
+    <string name="backup_part_room">Libera spazio e importa di nuovo lo stesso file.</string>
+    <string name="backup_part_limit">Il file ha più tragitti di quanti REau ne accetta.</string>
+    <string name="backup_part_newer">Aggiorna REau e importa di nuovo lo stesso file.</string>
+    <string name="backup_part_again">Importa di nuovo lo stesso file.</string>
+    <string name="backup_permissions">Le impostazioni del file richiedono autorizzazioni su questo telefono.</string>
+    <string name="backup_allow">Consenti</string>
+    <string name="backup_failed">Non ha funzionato</string>
+    <string name="backup_projecting">Spegni REau e riprova.</string>
+    <string name="backup_no_room">Manca spazio su questo telefono. Libera spazio e riprova.</string>
+    <string name="backup_not_saved">Impossibile salvare il file in quel posto. Scegline un altro.</string>
+    <string name="backup_not_opened">Impossibile aprire il file. Sceglilo di nuovo.</string>
+    <string name="backup_not_backup">Questo file non è un backup di REau.</string>
+    <string name="backup_newer">Questo backup è di un REau più recente. Aggiorna REau su questo telefono.</string>
+    <string name="backup_broken">Il file è incompleto o danneggiato. Usa un altro backup.</string>
+    <string name="backup_too_much">Il file è troppo grande per essere un backup di REau.</string>
+    <string name="backup_not_applied">Impossibile importare il backup. Le impostazioni di questo telefono sono rimaste com\'erano.</string>
+    <plurals name="backup_trips">
+        <item quantity="one">%1$d tragitto</item>
+        <item quantity="other">%1$d tragitti</item>
+        <item quantity="many">%1$d tragitti</item>
+    </plurals>
+    <plurals name="backup_bikes">
+        <item quantity="one">%1$d moto</item>
+        <item quantity="other">%1$d moto</item>
+        <item quantity="many">%1$d moto</item>
+    </plurals>
+    <plurals name="backup_photos">
+        <item quantity="one">%1$d foto</item>
+        <item quantity="other">%1$d foto</item>
+        <item quantity="many">%1$d foto</item>
+    </plurals>
+    <plurals name="backup_photos_left">
+        <item quantity="one">%1$d foto non si può leggere e resta fuori.</item>
+        <item quantity="other">%1$d foto non si possono leggere e restano fuori.</item>
+        <item quantity="many">%1$d foto non si possono leggere e restano fuori.</item>
+    </plurals>
+    <plurals name="backup_added">
+        <item quantity="one">%1$d tragitto aggiunto.</item>
+        <item quantity="other">%1$d tragitti aggiunti.</item>
+        <item quantity="many">%1$d tragitti aggiunti.</item>
+    </plurals>
+    <plurals name="backup_had">
+        <item quantity="one">%1$d era già su questo telefono.</item>
+        <item quantity="other">%1$d erano già su questo telefono.</item>
+        <item quantity="many">%1$d erano già su questo telefono.</item>
+    </plurals>
 </resources>

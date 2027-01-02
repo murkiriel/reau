@@ -1893,4 +1893,64 @@
     <plurals name="moto_empty_loose">
         <item quantity="other">มีการเดินทางที่ไม่ระบุรถ %1$d ครั้ง ใน ข้อมูลมอเตอร์ไซค์ ที่ “เปลี่ยนรถ”</item>
     </plurals>
+    <string name="backup_title">ข้อมูลสำรอง</string>
+    <string name="backup_row">บันทึกหรือนำเข้าทั้งหมด</string>
+    <string name="backup_row_sub">การตั้งค่า รถ การเดินทาง และภาพในไฟล์เดียว</string>
+    <string name="backup_head">REau ของคุณในโทรศัพท์อีกเครื่อง</string>
+    <string name="backup_save">บันทึก</string>
+    <string name="backup_save_sub">ลงในไฟล์</string>
+    <string name="backup_bring">นำเข้า</string>
+    <string name="backup_bring_sub">มายังโทรศัพท์นี้</string>
+    <string name="backup_keep_safe">ไฟล์นี้มีการเดินทางและสถานที่ของคุณ เก็บไว้เฉพาะในที่ที่คุณไว้ใจ</string>
+    <string name="backup_no_secrets">รหัสผ่านและการจับคู่ไม่ได้อยู่ในไฟล์</string>
+    <string name="backup_off_first">ปิด REau ก่อนจึงจะบันทึกหรือนำเข้าข้อมูลสำรองได้</string>
+    <string name="backup_cut_save">REau ถูกปิดก่อนแสดงผลลัพธ์ บันทึกอีกครั้งเพื่อความแน่ใจ</string>
+    <string name="backup_cut_read">REau ถูกปิดก่อนจะเสร็จ เลือกไฟล์อีกครั้ง</string>
+    <string name="backup_writing">กำลังบันทึกข้อมูลสำรอง</string>
+    <string name="backup_reading">กำลังอ่านไฟล์</string>
+    <string name="backup_progress">การเดินทาง: %1$d จาก %2$d</string>
+    <string name="backup_saved">บันทึกข้อมูลสำรองแล้ว</string>
+    <string name="backup_found">สิ่งที่อยู่ในไฟล์</string>
+    <string name="backup_changes">การตั้งค่าของโทรศัพท์นี้จะถูกแทนที่ด้วยการตั้งค่าในไฟล์ ส่วนการเดินทาง รถ และภาพจะเพิ่มเข้ากับที่มีอยู่</string>
+    <string name="backup_trips_on">REau จะเริ่มบันทึกการเดินทางของคุณในโทรศัพท์นี้</string>
+    <string name="backup_applying">กำลังนำเข้าข้อมูลสำรอง</string>
+    <string name="backup_applying_sub">รอให้เสร็จก่อนจึงจะเปิด REau ได้</string>
+    <string name="backup_waits">การตั้งค่าอยู่ในโทรศัพท์นี้แล้ว ปิด REau เพื่อให้การเดินทางที่เหลือเข้ามา</string>
+    <string name="backup_applied">นำเข้าข้อมูลสำรองแล้ว</string>
+    <string name="backup_applied_part">นำเข้าข้อมูลสำรองได้บางส่วน</string>
+    <string name="backup_part">การตั้งค่าอยู่ในโทรศัพท์นี้แล้ว แต่การเดินทางบางส่วนยังขาดอยู่</string>
+    <string name="backup_part_room">เพิ่มพื้นที่ว่าง แล้วนำเข้าไฟล์เดิมอีกครั้ง</string>
+    <string name="backup_part_limit">ไฟล์นี้มีการเดินทางมากกว่าที่ REau รับได้</string>
+    <string name="backup_part_newer">อัปเดต REau แล้วนำเข้าไฟล์เดิมอีกครั้ง</string>
+    <string name="backup_part_again">นำเข้าไฟล์เดิมอีกครั้ง</string>
+    <string name="backup_permissions">การตั้งค่าในไฟล์ต้องใช้สิทธิ์ในโทรศัพท์นี้</string>
+    <string name="backup_allow">อนุญาต</string>
+    <string name="backup_failed">ทำไม่สำเร็จ</string>
+    <string name="backup_projecting">ปิด REau แล้วลองอีกครั้ง</string>
+    <string name="backup_no_room">พื้นที่ในโทรศัพท์นี้ไม่พอ เพิ่มพื้นที่ว่างแล้วลองอีกครั้ง</string>
+    <string name="backup_not_saved">บันทึกไฟล์ในที่นั้นไม่ได้ เลือกที่อื่น</string>
+    <string name="backup_not_opened">เปิดไฟล์ไม่ได้ เลือกไฟล์อีกครั้ง</string>
+    <string name="backup_not_backup">ไฟล์นี้ไม่ใช่ข้อมูลสำรองของ REau</string>
+    <string name="backup_newer">ข้อมูลสำรองนี้มาจาก REau ที่ใหม่กว่า อัปเดต REau ในโทรศัพท์นี้</string>
+    <string name="backup_broken">ไฟล์ไม่สมบูรณ์หรือเสียหาย ใช้ข้อมูลสำรองอื่น</string>
+    <string name="backup_too_much">ไฟล์ใหญ่เกินกว่าจะเป็นข้อมูลสำรองของ REau</string>
+    <string name="backup_not_applied">นำเข้าข้อมูลสำรองไม่ได้ การตั้งค่าของโทรศัพท์นี้ยังเหมือนเดิม</string>
+    <plurals name="backup_trips">
+        <item quantity="other">%1$d การเดินทาง</item>
+    </plurals>
+    <plurals name="backup_bikes">
+        <item quantity="other">%1$d คัน</item>
+    </plurals>
+    <plurals name="backup_photos">
+        <item quantity="other">%1$d ภาพ</item>
+    </plurals>
+    <plurals name="backup_photos_left">
+        <item quantity="other">อ่านภาพไม่ได้ %1$d ภาพ จึงไม่นำเข้า</item>
+    </plurals>
+    <plurals name="backup_added">
+        <item quantity="other">เพิ่มการเดินทางแล้ว %1$d รายการ</item>
+    </plurals>
+    <plurals name="backup_had">
+        <item quantity="other">มีอยู่ในโทรศัพท์นี้แล้ว %1$d รายการ</item>
+    </plurals>
 </resources>

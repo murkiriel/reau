@@ -22,7 +22,7 @@ import com.reau.app.ui.SettingsScreen
  * permissions page shows the rows read at the last onResume, read again whenever REau comes back to the front.
  */
 internal enum class SettingsPage {
-    NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, BIKES, WEATHER, TRIPS, SERVER, HELP, KEEP_ALIVE, WALLPAPER, WALLPAPER_EDITOR
+    NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, BIKES, WEATHER, TRIPS, SERVER, HELP, KEEP_ALIVE, WALLPAPER, WALLPAPER_EDITOR, BACKUP
 }
 
 /** The keys under which the main screen and the settings keep their place while another screen is over them. */
@@ -114,6 +114,7 @@ internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Compo
                 live.settings, live.actions, { nav.inJoystick = true }, projectionOn = live.projection.phase != com.reau.app.service.Phase.STOPPED,
                 pod = com.reau.app.ui.PodLook.podSide(live.projection, live.settings.tripperPodInUse()),
                 moto = com.reau.app.ui.panelBike { nav.page = SettingsPage.BIKES },
+                onOpenBackup = { nav.page = SettingsPage.BACKUP },
             )
         }
     } else {
@@ -158,6 +159,8 @@ private fun PageScreen(nav: Nav, live: Live) {
     } else if (page == SettingsPage.WALLPAPER) {
         BackHandler(onBack = nav::leaveWallpaper)
         nav.kept.SaveableStateProvider(WALLPAPER_SCREEN) { com.reau.app.ui.WallpaperScreen(settings, live.actions, nav::leaveWallpaper) }
+    } else if (page == SettingsPage.BACKUP) {
+        com.reau.app.ui.BackupPage(live) { nav.page = SettingsPage.NONE }
     } else if (page == SettingsPage.SERVER) {
         // The server's screen, from its icon on the main screen.
         BackHandler { nav.page = SettingsPage.NONE }

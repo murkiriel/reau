@@ -1956,4 +1956,76 @@
         <item quantity="many">Il y a %1$d de trajets sans moto dans Données de la moto, sous « Changer de moto ».</item>
         <item quantity="other">Il y a %1$d trajets sans moto dans Données de la moto, sous « Changer de moto ».</item>
     </plurals>
+    <string name="backup_title">Sauvegarde</string>
+    <string name="backup_row">Tout enregistrer ou tout récupérer</string>
+    <string name="backup_row_sub">Réglages, motos, trajets et photos dans un fichier</string>
+    <string name="backup_head">Votre REau sur un autre téléphone</string>
+    <string name="backup_save">Enregistrer</string>
+    <string name="backup_save_sub">dans un fichier</string>
+    <string name="backup_bring">Récupérer</string>
+    <string name="backup_bring_sub">sur ce téléphone</string>
+    <string name="backup_keep_safe">Le fichier contient vos trajets et vos lieux. Gardez-le seulement dans un endroit de confiance.</string>
+    <string name="backup_no_secrets">Les mots de passe et l\'association ne vont pas dans le fichier.</string>
+    <string name="backup_off_first">Éteignez REau pour enregistrer ou récupérer une sauvegarde.</string>
+    <string name="backup_cut_save">REau a été fermé avant d\'afficher la fin. Enregistrez de nouveau pour être sûr.</string>
+    <string name="backup_cut_read">REau a été fermé avant la fin. Choisissez de nouveau le fichier.</string>
+    <string name="backup_writing">Sauvegarde en cours</string>
+    <string name="backup_reading">Lecture du fichier</string>
+    <string name="backup_progress">Trajets : %1$d sur %2$d</string>
+    <string name="backup_saved">Sauvegarde enregistrée</string>
+    <string name="backup_found">Ce que contient le fichier</string>
+    <string name="backup_changes">Les réglages de ce téléphone sont remplacés par ceux du fichier. Les trajets, les motos et les photos s\'ajoutent à ceux d\'ici.</string>
+    <string name="backup_trips_on">REau va enregistrer vos trajets sur ce téléphone.</string>
+    <string name="backup_applying">Récupération de la sauvegarde</string>
+    <string name="backup_applying_sub">Attendez la fin pour allumer REau.</string>
+    <string name="backup_waits">Les réglages sont déjà sur ce téléphone. Éteignez REau pour que les trajets qui manquent arrivent.</string>
+    <string name="backup_applied">Sauvegarde récupérée</string>
+    <string name="backup_applied_part">Sauvegarde récupérée en partie</string>
+    <string name="backup_part">Les réglages sont déjà sur ce téléphone, mais il manque des trajets.</string>
+    <string name="backup_part_room">Libérez de l\'espace et récupérez de nouveau le même fichier.</string>
+    <string name="backup_part_limit">Le fichier contient plus de trajets que REau n\'en accepte.</string>
+    <string name="backup_part_newer">Mettez REau à jour et récupérez de nouveau le même fichier.</string>
+    <string name="backup_part_again">Récupérez de nouveau le même fichier.</string>
+    <string name="backup_permissions">Les réglages du fichier ont besoin d\'autorisations sur ce téléphone.</string>
+    <string name="backup_allow">Autoriser</string>
+    <string name="backup_failed">Cela n\'a pas marché</string>
+    <string name="backup_projecting">Éteignez REau et réessayez.</string>
+    <string name="backup_no_room">Ce téléphone manque d\'espace. Libérez de l\'espace et réessayez.</string>
+    <string name="backup_not_saved">Impossible d\'enregistrer le fichier à cet endroit. Choisissez-en un autre.</string>
+    <string name="backup_not_opened">Impossible d\'ouvrir le fichier. Choisissez-le de nouveau.</string>
+    <string name="backup_not_backup">Ce fichier n\'est pas une sauvegarde de REau.</string>
+    <string name="backup_newer">Cette sauvegarde vient d\'un REau plus récent. Mettez REau à jour sur ce téléphone.</string>
+    <string name="backup_broken">Le fichier est incomplet ou endommagé. Utilisez une autre sauvegarde.</string>
+    <string name="backup_too_much">Le fichier est trop gros pour être une sauvegarde de REau.</string>
+    <string name="backup_not_applied">Impossible de récupérer la sauvegarde. Les réglages de ce téléphone sont restés tels quels.</string>
+    <plurals name="backup_trips">
+        <item quantity="one">%1$d trajet</item>
+        <item quantity="other">%1$d trajets</item>
+        <item quantity="many">%1$d trajets</item>
+    </plurals>
+    <plurals name="backup_bikes">
+        <item quantity="one">%1$d moto</item>
+        <item quantity="other">%1$d motos</item>
+        <item quantity="many">%1$d motos</item>
+    </plurals>
+    <plurals name="backup_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+        <item quantity="many">%1$d photos</item>
+    </plurals>
+    <plurals name="backup_photos_left">
+        <item quantity="one">%1$d photo est illisible et reste de côté.</item>
+        <item quantity="other">%1$d photos sont illisibles et restent de côté.</item>
+        <item quantity="many">%1$d photos sont illisibles et restent de côté.</item>
+    </plurals>
+    <plurals name="backup_added">
+        <item quantity="one">%1$d trajet ajouté.</item>
+        <item quantity="other">%1$d trajets ajoutés.</item>
+        <item quantity="many">%1$d trajets ajoutés.</item>
+    </plurals>
+    <plurals name="backup_had">
+        <item quantity="one">%1$d était déjà sur ce téléphone.</item>
+        <item quantity="other">%1$d étaient déjà sur ce téléphone.</item>
+        <item quantity="many">%1$d étaient déjà sur ce téléphone.</item>
+    </plurals>
 </resources>

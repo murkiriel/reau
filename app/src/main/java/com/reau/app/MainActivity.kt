@@ -334,7 +334,7 @@ class MainActivity : ComponentActivity() {
             LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { nav.page = SettingsPage.KEEP_ALIVE }
             if (!termsAccepted) {
                 com.reau.app.ui.TermsScreen(
-                    gate = true,
+                    gate = true, onBack = {},
                     onAccept = {
                         // The terms are kept and the question of the opening, when due, goes up in this very frame (the main screen is not drawn in between, see below): see [PanelDirect.accept].
                         com.reau.app.ui.PanelDirect.accept(termsStore)
@@ -347,12 +347,14 @@ class MainActivity : ComponentActivity() {
                         RideDiagnostics.log("ui", "the rider did not accept the terms of use")
                         finish()
                     },
-                    onBack = {},
                 )
             } else if (!com.reau.app.ui.PanelDirect.coversScreen(termsAccepted)) {
                 // Not while the question that came right after the terms is the screen's content (PanelAskHost, below): the rider goes from the terms to the question, and the main screen shows after it.
                 // A GPX file that was opened takes the screen, once read, with the terms accepted and REau off.
-                com.reau.app.ui.TripOpenOver(termsAccepted, projection, settings, nav, ::finish) { Screens(nav, live) { MainRoute(nav, live, homeUi) } }
+                // While a backup is being put in place it is all there is on the screen.
+                com.reau.app.ui.BackupOver(live, { permissionRows = PermissionRows.read(this) }) {
+                    com.reau.app.ui.TripOpenOver(termsAccepted, projection, settings, nav, ::finish) { Screens(nav, live) { MainRoute(nav, live, homeUi) } }
+                }
             }
             // The question of the panel's type (Dev build only), after the terms of a clean install or at the first Ligar; the Wi-Fi search, held back meanwhile, goes on when it is answered or closed.
             com.reau.app.ui.PanelAskHost(termsAccepted) { startLigar -> settingsVersion++; if (startLigar) start(card = false) else dashSearch.onResume(this) }
@@ -631,7 +633,7 @@ class MainActivity : ComponentActivity() {
     private fun LockNoticeHost(shown: Boolean, turnOn: () -> Unit, openSteps: () -> Unit) {
         // No early return here either (see ScreenLockScreen): the dialog is one branch of an `if`, composed or not.
         val pending by com.reau.app.data.LockModeNotice.pending.collectAsStateWithLifecycle()
-        val kind = pending
+        val kind = pending.takeUnless { com.reau.app.ui.LigarHold.asks() }
         // A notice on the screen holds the idle count (30/11/2026): were it to run out under the dialog, REau's lock would take the screen and the dialog would stay over the black.
         val open = shown && kind != null
         androidx.compose.runtime.DisposableEffect(open) {
@@ -688,8 +690,8 @@ class MainActivity : ComponentActivity() {
 
     /** Saves [after], reads it back and lets everything that follows a change know; the settings now. */
     private fun saved(store: SettingsStore, before: com.reau.app.settings.REauSettings, after: com.reau.app.settings.REauSettings) =
-        // Not over the ones of a backup put since this screen read its own: it is given those, to show.
-        backup.unlessPut(store::load) {
+        // Not while a backup is being put in place, nor over the ones of one put since this screen read its own: it is given those, to show.
+        if (com.reau.app.backup.Backups.busy.value) store.load() else backup.unlessPut(store::load) {
             store.run {
                 save(com.reau.app.ui.keepPodOrientation(before, after, ProjectionService.projection.value.phase != Phase.STOPPED))
                 load().also { com.reau.app.bikes.BikeWatch.panelChosen(this@MainActivity, before, it) }
@@ -883,7 +885,7 @@ class MainActivity : ComponentActivity() {
 
     /** Switches the projection (or the card) on; whether the dash's name is known is read off the main thread first (the pairing is under a Keystore key), the rest follows on it. */
     private fun start(card: Boolean, ran: () -> Unit = {}) =
-        com.reau.app.ui.PanelAsk.start(this, lifecycleScope, card, ran) { nameKnown -> start(card, nameKnown) }
+        if (com.reau.app.ui.LigarHold.now()) ran() else com.reau.app.ui.PanelAsk.start(this, lifecycleScope, card, ran) { nameKnown -> start(card, nameKnown) }
 
     private fun start(card: Boolean, nameKnown: Boolean) {
         fun granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
