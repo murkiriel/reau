@@ -676,10 +676,10 @@ class WifiDashLinkUpFirstJoinTest {
 
     @Test
     fun `once the Wi-Fi came the unlocking is over, a reconnection that is late has no window to come`() {
-        val ride = askedAsThePhoneWasUnlocked(waitMs = 300)
+        val ride = askedAsThePhoneWasUnlocked(waitMs = 1_000)
         wifi.value = WifiState(WifiConnStatus.CONNECTED, ssid = "RE_AB12_345678")
         ride.retry(then = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_AB12_345678", cause = "the dash is away"))
-        Thread.sleep(1_000)
+        Thread.sleep(2_500)
         assertEquals(false, ride.windowLater)
     }
 

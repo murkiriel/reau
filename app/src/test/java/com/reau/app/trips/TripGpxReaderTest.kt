@@ -70,6 +70,19 @@ class TripGpxReaderTest {
     }
 
     @Test
+    fun `a speed that no bike has is not taken, even where the way would have room for it`() {
+        fun fast(said: Int): Set<Int?> {
+            tracks.clear()
+            read(gpx(track((0 until 60).joinToString("") { s ->
+                """<trkpt lat="${10 + s * 0.000594}" lon="20"><time>${Instant.ofEpochMilli(START + s * 1_000L)}</time><speed>$said</speed></trkpt>"""
+            })))
+            return pointsOf(tracks.single()).map { it.speedCms }.toSet()
+        }
+        assertEquals(setOf(6_900), fast(69))
+        assertEquals(setOf(null), fast(72))
+    }
+
+    @Test
     fun `a point that goes back in time is left out`() {
         read(gpx(track(points(5) + points(1, fromS = 2) + points(2, fromS = 5))))
         assertEquals(listOf(0, 1_000, 2_000, 3_000, 4_000, 5_000, 6_000), pointsOf(tracks.single()).map { it.tMs })

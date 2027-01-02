@@ -86,11 +86,12 @@ internal data class AddPin(val triesLeft: Int? = null, val help: Int? = R.string
 
 /**
  * The words under the PIN's step. A Pod is only to be found for some 30 s after its ignition comes on: after that no PIN ever shows, and nothing else says why. Once the session gave up the ignition
- * does nothing any more, and it is what made it give up that is said.
+ * does nothing any more, and it is what made it give up that is said; but not with the addition's time [over], when trying again is of no use: the next Ligar is of the motorcycle of before.
  */
-internal fun addPin(projection: Projection, triesLeft: Int?) = AddPin(
+internal fun addPin(projection: Projection, triesLeft: Int?, over: Boolean = false) = AddPin(
     triesLeft,
     when {
+        projection.pod == PodLink.GAVE_UP && over -> R.string.moto_add_over
         projection.pod == PodLink.GAVE_UP -> when (projection.podFailure) {
             PodFailure.NOT_FOUND -> R.string.sub_pod_not_found
             PodFailure.PIN_REFUSED -> R.string.sub_pod_pin_refused
@@ -152,8 +153,9 @@ internal fun BikeAddRoute(bikes: BikesShown, host: BikeAddHost, onStop: () -> Un
     var byHand by rememberSaveable { mutableStateOf("") }
     val typed = host.dash.name.takeIf { found && (it == byHand || it == DashSighting.enteredName) }
     val now = host.projection
+    val pin = addPin(now, host.pinTriesLeft, over = minutes == 0)
     BikeAddScreen(
-        BikeAddUi(type, minutes, found, now.phase != Phase.STOPPED, now.stopping, addPin(now, host.pinTriesLeft), typed?.let(SsidMask::of)),
+        BikeAddUi(type, minutes, found, now.phase != Phase.STOPPED, now.stopping, pin, typed?.let(SsidMask::of)),
         BikeAddActions(onStop, host.onToggle, host.onBack, onName = { byHand = it; host.dash.onName(it) }),
     ) { host.troubles(type, found) }
 }

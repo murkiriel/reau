@@ -219,7 +219,7 @@ private fun LocationOff() {
     )
 }
 
-/** Asks before forgetting the dash while the projection runs: the projection is switched off first and Android's approval is asked again. */
+/** Asks before forgetting the dash while the projection runs: the projection is switched off first, and Android may ask for its approval again. */
 @Composable
 private fun ForgetDashDialog(onCancel: () -> Unit, onForget: () -> Unit) {
     val colors = MaterialTheme.colorScheme

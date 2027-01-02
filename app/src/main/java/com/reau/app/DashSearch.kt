@@ -91,7 +91,7 @@ internal class DashSearch(
     /** The screen is on, between [onResume] and [onPause]. Main thread only. */
     private var resumed = false
 
-    /** The dash's name was known when last looked at ([decideThen]) or typed ([afterName]). Main thread only. */
+    /** The dash's name was known when last looked at ([decideThen], and each turn of the scans) or typed ([afterName]). Main thread only. */
     private var named = false
 
     /** The parent of the decisions waiting for a read; it exists while the screen is on, and [onPause] ends it with whatever still waits. Main thread only. */

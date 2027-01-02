@@ -33,6 +33,8 @@ class BikeAddTroublesTest {
         val why = (PodFailure.entries + null).map { addPin(on.copy(pod = PodLink.GAVE_UP, podFailure = it), null).help }
         val said = listOf(PodFailure.NOT_FOUND to R.string.sub_pod_not_found, PodFailure.PIN_REFUSED to R.string.sub_pod_pin_refused, PodFailure.PIN_TIMEOUT to R.string.sub_pod_pin_timeout)
         assertEquals((PodFailure.entries.map { f -> said.single { it.first == f }.second } + R.string.sub_pod_gave_up), why)
+        for (f in PodFailure.entries + null) assertEquals("no trying again once the time is over", R.string.moto_add_over, addPin(on.copy(pod = PodLink.GAVE_UP, podFailure = f), null, over = true).help)
+        assertEquals("one still asked for goes on", AddPin(3, null), addPin(on.copy(pod = PodLink.PIN_NEEDED), 3, over = true))
     }
 
     @Test
