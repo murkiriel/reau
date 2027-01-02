@@ -1,5 +1,6 @@
 package com.reau.app.bikes
 
+import com.reau.app.dash.DashName
 import com.reau.app.dash.DashPairing
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
@@ -95,7 +96,7 @@ internal class BikeTurns(private val phone: Phone, val asked: LigarAsked = Ligar
     /** The screen's search, which began with no name known, found the dash's whole [name]: it does not go over the one of a motorcycle chosen meanwhile. */
     @Synchronized
     fun learned(pairing: DashPairing, name: String) {
-        if (!phone.on() || pairing.ssid.isBlank()) pairing.ssid = name
+        if (!phone.on() || !DashName.isDashName(pairing.ssid)) pairing.ssid = name
     }
 
     /** What a search with no name passes over: the motorcycles already paired, while one is being added. Nothing is opened for it after the first time; when that fails the search goes on without it. */

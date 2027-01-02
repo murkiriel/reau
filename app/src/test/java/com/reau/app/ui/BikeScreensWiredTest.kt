@@ -188,6 +188,7 @@ class BikeScreensWiredTest {
         assertTrue("val typed = host.dashName.takeIf { found && (it == byHand || it == DashSighting.enteredName) }" in route)
         assertTrue("ui.typed != null -> stringResource(R.string.pairing_known_title) to ui.typed" in route)
         assertTrue("typed?.let(SsidMask::of))," in route)
+        assertTrue("val found = type == PanelType.DASH && DashName.isDashName(host.dashName)\n" in route)
         val wifi = source("ui/DashNameField.kt")
         val typing = source("ui/WifiScreen.kt") + wifi
         assertEquals("one field, for both places", 2, Regex("""\sDashNameField\(\s*typed,""").findAll(typing).count())

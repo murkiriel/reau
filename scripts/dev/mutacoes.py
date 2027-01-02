@@ -26326,6 +26326,8 @@ MUTATIONS += [
     ('Adicionar moto: o relogio que acordou cedo nao e armado de novo', MAIN + 'bikes/BikeLinkSteps.kt', '        BikeWatch.change(app) { armAddEnd(app) }\n', '', ['BikeScreensWiredTest']),
     ('Adicionar moto: o app reaberto nao arma o relogio', MAIN + 'bikes/BikeWatch.kt', '            runCatching { armAddEnd(app) }\n', '', ['BikeScreensWiredTest']),
     ('Adicionar moto: a pagina nao diz que ignora as outras', MAIN + 'ui/BikeAddScreen.kt', ' + " " + stringResource(R.string.moto_add_others_wait)', '', ['BikeScreensWiredTest']),
+    ('Adicionar moto: um nome pela metade impede a busca', MAIN + 'bikes/BikeTurns.kt', '|| !DashName.isDashName(pairing.ssid)) pairing.ssid = name', '|| pairing.ssid.isBlank()) pairing.ssid = name', ['BikeAddTest']),
+    ('Adicionar moto: um nome pela metade marca a moto achada', MAIN + 'ui/BikeAddScreen.kt', 'DashName.isDashName(host.dashName)', 'host.dashName.isNotBlank()', ['BikeScreensWiredTest']),
 ]
 
 

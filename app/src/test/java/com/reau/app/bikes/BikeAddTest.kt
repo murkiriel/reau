@@ -309,6 +309,21 @@ class BikeAddTest {
     }
 
     @Test
+    fun `a name not whole left in the field does not keep the search from filling it in, and a whole one stays`() {
+        asBefore(first)
+        updates()
+        turns.add(PanelType.DASH)
+        projection = Projection(phase = Phase.RUNNING)
+        for (partial in listOf("", "R", "RE", "RE_")) {
+            phone.dash.ssid = partial
+            turns.learned(phone.dash, second)
+            assertEquals("'$partial'", second, phone.dash.ssid)
+        }
+        turns.learned(phone.dash, first)
+        assertEquals(second, phone.dash.ssid)
+    }
+
+    @Test
     fun `the first step is the new dash's Wi-Fi seen, and for the Pod the projection on`() {
         val (done, now, todo) = Triple(AddStep.DONE, AddStep.NOW, AddStep.TODO)
         assertEquals(listOf(now, todo, todo), addSteps(PanelType.DASH, found = false, on = false))

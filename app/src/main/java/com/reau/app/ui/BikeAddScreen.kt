@@ -54,6 +54,7 @@ import com.reau.app.bikes.BikeAddition
 import com.reau.app.bikes.BikesShown
 import com.reau.app.bikes.endLateBikeAdd
 import com.reau.app.bikes.heardBikeAddOver
+import com.reau.app.dash.DashName
 import com.reau.app.dash.DashSighting
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
@@ -119,7 +120,7 @@ internal fun BikeAddRoute(bikes: BikesShown, host: BikeAddHost, onStop: () -> Un
     val stopped = host.projection.phase == Phase.STOPPED && !host.projection.stopping
     // The time ran out with this page open and nothing on: what was in use before comes back now.
     LaunchedEffect(minutes == 0, stopped) { if (minutes == 0 && stopped) endLateBikeAdd(context) }
-    val found = type == PanelType.DASH && host.dashName.isNotBlank()
+    val found = type == PanelType.DASH && DashName.isDashName(host.dashName)
     // A name typed by hand says nothing of the ignition. The one typed here is kept; [DashSighting] has it too once this page was left and come back to.
     var byHand by rememberSaveable { mutableStateOf("") }
     val typed = host.dashName.takeIf { found && (it == byHand || it == DashSighting.enteredName) }
