@@ -14,9 +14,9 @@ import kotlinx.coroutines.launch
 
 /**
  * The files on their way out of REau, at the rider's tap, in [dir]: a folder of the cache of its own, from which another app is handed the one it was given and no other. Each is in a folder with a name that says nothing,
- * under the name that the other app sees. They do not stay: once [KEEP_MS] old they are taken away, and all of them when a trip is erased.
+ * under the name that the other app sees. They do not stay: once [KEEP_MS] old they are taken away, and all of them when a trip is erased, with what is in the folder [beside], where a backup, which has the trips too, is made.
  */
-internal class TripPost(private val dir: File, private val clock: () -> Long = System::currentTimeMillis) {
+internal class TripPost(private val dir: File, private val beside: File? = null, private val clock: () -> Long = System::currentTimeMillis) {
     /** A new file with what [write] writes, called by it when it is done; null when there is nothing to send, or it could not be written. */
     fun put(write: (OutputStream) -> String?): File? = putFile { whole -> whole.outputStream().buffered().use(write) }
 
@@ -35,6 +35,9 @@ internal class TripPost(private val dir: File, private val clock: () -> Long = S
         return file
     }
 
+    /** Whether there is anything to tidy. */
+    val isThere: Boolean get() = dir.exists()
+
     /** The file at [path], if it is still one of these. */
     fun find(path: String): File? = File(path).takeIf { it.isFile && it.parentFile?.parentFile == dir }
 
@@ -45,7 +48,8 @@ internal class TripPost(private val dir: File, private val clock: () -> Long = S
     fun tidy(all: Boolean = false): Boolean {
         val now = clock()
         val gone = dir.listFiles().orEmpty().filter { all || now - it.lastModified() !in -AHEAD_MS..<KEEP_MS || isLeft(it) }
-        return gone.map { it.deleteRecursively() }.all { it }
+        val none = !all || beside?.deleteRecursively() != false
+        return gone.map { it.deleteRecursively() }.all { it } && none
     }
 
     private fun isLeft(own: File) = own.path !in writing && File(own, WHOLE).exists()
@@ -77,7 +81,12 @@ internal class TripPost(private val dir: File, private val clock: () -> Long = S
         /** The folder that REau's provider of files may hand from (file_paths.xml). */
         const val FOLDER = "trips"
 
-        fun of(context: Context): TripPost = TripPost(File(context.cacheDir, FOLDER))
+        /** Where a backup is made before it goes to where the rider picked: no other app is handed it from there. */
+        private const val BACKUP = "backup"
+
+        fun of(context: Context): TripPost = TripPost(File(context.cacheDir, FOLDER), beside = File(context.cacheDir, BACKUP))
+
+        fun ofBackup(context: Context): TripPost = TripPost(File(context.cacheDir, BACKUP))
 
         /** Takes away one that nobody waits for any more. */
         fun drop(file: File) {

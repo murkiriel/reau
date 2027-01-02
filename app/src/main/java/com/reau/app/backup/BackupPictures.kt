@@ -11,9 +11,9 @@ import java.io.InputStream
 /** What tells a picture that came in a file from anything else before the ride reads it: [photo], a picture no larger than REau keeps, and [frame], one of a movement, of the size of the dash's video. */
 internal class PictureLook(val photo: (File) -> Boolean, val frame: (ByteArray) -> Boolean)
 
-/** The name that each picture of a file has here, kept beside them in [folder], under a name that no file of a backup has. */
-private class PictureNames(folder: File) {
-    private val file = File(folder, "pictures.here")
+/** The name that each picture of a file has here, kept beside them in [folder], under a [name] that no file of a backup has. */
+private class PictureNames(folder: File, name: String) {
+    private val file = File(folder, name)
 
     fun read(): Map<String, String>? = file.takeIf { it.isFile }?.readLines()?.associate { it.substringBefore(' ') to it.substringAfter(' ') }
 
@@ -28,9 +28,6 @@ private class PictureNames(folder: File) {
 internal class BackupPictures(
     private val gallery: WallpaperGallery, private val examples: List<String>, private val look: PictureLook, private val storeOf: (File) -> WallpaperStore,
 ) {
-    /** How many pictures of a file are good, and how many of it are not and stay out. */
-    class Found(val good: Int, val left: Int)
-
     fun entries(): List<BackupEntry> {
         val state = gallery.state()
         val there = state.users + examples.filter { stillOf(gallery.dirOf(it)) != null }
@@ -48,12 +45,19 @@ internal class BackupPictures(
         )
     }
 
-    /** Looks at the pictures of a file, unpacked in [folder], draws the finished frame of each, and throws away there what is no picture. Nothing of the gallery changes. */
-    fun prepare(folder: File): Found {
+    /**
+     * Looks at the pictures of a file, unpacked in [folder], draws the finished frame of each, throws away there what is no picture, and writes down which are here already: that reads them whole, and is not for [place],
+     * which may come on the main thread. Nothing of the gallery changes.
+     */
+    fun prepare(folder: File): BackupSummary.Pictures {
         val listed = theirs(folder)?.let { it.users + examples }.orEmpty().filter { dirIn(folder, it).isDirectory }
         val good = listed.filter { runCatching { isGood(dirIn(folder, it)) }.getOrDefault(false) }
         File(folder, BackupNames.PICTURES).listFiles().orEmpty().filter { it.name !in good }.forEach { it.deleteRecursively() }
-        return Found(good.size, listed.size - good.size)
+        val mine = gallery.state().users
+        val own = good.filterNot { WallpaperGalleryState.isExample(it) }
+        val twins = own.associateWith { id -> mine.firstOrNull { isSame(dirIn(folder, id), gallery.dirOf(it)) } }
+        PictureNames(folder, TWINS).keep(twins.mapNotNull { (their, our) -> our?.let { their to it } }.toMap())
+        return BackupSummary.Pictures(good.size, listed.size - good.size)
     }
 
     private fun isGood(dir: File): Boolean {
@@ -67,8 +71,12 @@ internal class BackupPictures(
         return store.rebuildFrame()
     }
 
-    /** The gallery as it is, for [undo]. */
-    fun before(): WallpaperGalleryState = gallery.state()
+    /** Writes the gallery as it is in the folder [before], for [undo]. */
+    fun keepBefore(before: File) {
+        check(File(before, BackupNames.GALLERY).writeWhole { it.write(gallery.state().serialized().toByteArray()) })
+        val touched = examples.filter { stillOf(gallery.dirOf(it)) != null }
+        check(File(before, TOUCHED).writeWhole { it.write(touched.joinToString("\n").toByteArray()) })
+    }
 
     /**
      * Moves the prepared pictures of [folder] into the gallery, and then says so in it. Which name each has here is written down before the first is moved: done again after REau ended in the middle, it goes on from there
@@ -77,7 +85,7 @@ internal class BackupPictures(
     fun place(folder: File): Boolean {
         val theirs = theirs(folder)
         if (theirs != null) {
-            val names = PictureNames(folder).let { kept -> kept.read() ?: named(folder, theirs).also(kept::keep) }
+            val names = PictureNames(folder, HERE).let { kept -> kept.read() ?: named(folder, theirs).also(kept::keep) }
             for ((their, our) in names) move(dirIn(folder, their), gallery.dirOf(our))
             val marks = theirs.marked.mapNotNull(names::get).toSet()
             gallery.update { here ->
@@ -90,10 +98,12 @@ internal class BackupPictures(
         return gallery.playlist().isNotEmpty()
     }
 
-    /** The gallery is as [before] says, with none of the pictures that came. */
-    fun undo(folder: File, before: WallpaperGalleryState) {
-        gallery.update { before.copy(nextUser = it.nextUser) }
-        PictureNames(folder).read().orEmpty().values.filter { WallpaperGalleryState.isUserId(it) && it !in before.users }.forEach(gallery::discard)
+    /** The gallery is as the folder [before] says, with none of the pictures that came. */
+    fun undo(folder: File, before: File) {
+        val was = File(before, BackupNames.GALLERY).takeIf { it.isFile }?.let { WallpaperGalleryState.parse(it.readText()).checked(examples) } ?: return
+        gallery.update { was.copy(nextUser = it.nextUser) }
+        val there = was.users + File(before, TOUCHED).readLines()
+        PictureNames(folder, HERE).read().orEmpty().values.filter { it !in there }.forEach(gallery::discard)
     }
 
     private fun theirs(folder: File): WallpaperGalleryState? =
@@ -101,9 +111,10 @@ internal class BackupPictures(
 
     private fun named(folder: File, theirs: WallpaperGalleryState): Map<String, String> {
         val mine = gallery.state().users
+        val twins = PictureNames(folder, TWINS).read().orEmpty()
         return (theirs.users + examples).filter { dirIn(folder, it).isDirectory }.associateWith { id ->
-            val dir = dirIn(folder, id)
-            if (WallpaperGalleryState.isExample(id)) id else mine.firstOrNull { isSame(dir, gallery.dirOf(it)) } ?: gallery.reserve()
+            // One that went from here since it was looked at is taken as new.
+            if (WallpaperGalleryState.isExample(id)) id else twins[id]?.takeIf { it in mine } ?: gallery.reserve()
         }
     }
 
@@ -116,6 +127,10 @@ internal class BackupPictures(
     }
 
     private companion object {
+        const val HERE = "pictures.here"
+        const val TWINS = "pictures.twins"
+        const val TOUCHED = "examples.txt"
+
         fun dirIn(folder: File, id: String) = File(File(folder, BackupNames.PICTURES), id)
 
         /** The picture as it was taken, or, of one that lost it, the finished frame; null with neither. */

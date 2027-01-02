@@ -33,7 +33,7 @@ class BackupPicturesTest {
     fun `they come with their framing and their movement, and the ones that are here stay`() {
         phone.picture("picture mine")
         val said = phone.take(filled().export())
-        assertEquals(2 to 0, said.pictures to said.picturesLeft)
+        assertEquals(BackupSummary.Pictures(2, 0), said.pictures)
         assertEquals("looking changes nothing", listOf("picture mine"), phone.pictures)
         phone.desk().choose()
         assertEquals(listOf("picture two", "picture one", "picture mine"), phone.pictures)
@@ -75,7 +75,7 @@ class BackupPicturesTest {
         phone.picture("picture mine")
         val bad = parts + ("pictures/u1/original.jpg" to "a program".toByteArray()) + ("pictures/u2/motion.frames" to "no pack".toByteArray())
         val said = phone.take(zipped(bad))
-        assertEquals(0 to 2, said.pictures to said.picturesLeft)
+        assertEquals(BackupSummary.Pictures(0, 2), said.pictures)
         phone.desk().choose()
         assertEquals("with none of those shown there, the one of here goes on", listOf("picture mine"), phone.pictures)
         assertEquals(listOf("picture mine"), phone.shown)
@@ -84,7 +84,7 @@ class BackupPicturesTest {
     @Test
     fun `a movement with a picture of another size stays out`() {
         filled().move("u2", "frame 1", "huge")
-        assertEquals(1 to 1, phone.take(from.export()).let { it.pictures to it.picturesLeft })
+        assertEquals(BackupSummary.Pictures(1, 1), phone.take(from.export()).pictures)
     }
 
     @Test
@@ -104,5 +104,41 @@ class BackupPicturesTest {
         phone.bring(from.export())
         assertEquals(listOf("picture mine"), phone.pictures)
         assertEquals(emptyList<String>(), phone.shown)
+    }
+
+    @Test
+    fun `which are here already is known from the looking, and not worked out again as they are put in place`() {
+        val bytes = filled().export()
+        phone.bring(bytes)
+        phone.take(bytes)
+        // Not read any more: it is no longer the same, and it is still known for it.
+        phone.gallery.store(phone.gallery.state().users.first()).originalFile.writeText("picture changed")
+        phone.desk().choose()
+        assertEquals(listOf("picture changed", "picture one"), phone.pictures)
+    }
+
+    @Test
+    fun `one that went from here since it was looked at comes as a new one`() {
+        val bytes = filled().export()
+        phone.bring(bytes)
+        phone.take(bytes)
+        for (id in phone.gallery.state().users) phone.gallery.discard(id)
+        phone.gallery.update { it.copy(users = emptyList(), marked = emptySet(), focus = null) }
+        phone.desk().choose()
+        assertEquals(listOf("picture two", "picture one"), phone.pictures)
+    }
+
+    @Test
+    fun `an example that came goes back with the rest, and one that was here stays`() {
+        val (came, here) = BackupRig.EXAMPLES
+        for (id in BackupRig.EXAMPLES) from.gallery.store(id).import({ "picture $id".byteInputStream() })
+        phone.gallery.store(here).import({ "picture mine".byteInputStream() })
+        filled().kept["one"] = "theirs"
+        phone.take(from.export())
+        phone.meanwhile = { error("it does not go") }
+        assertEquals(BackupProblem.NOT_APPLIED, phone.problemOf { phone.desk().choose() })
+        assertFalse(phone.gallery.store(came).hasPicture())
+        assertEquals("picture mine", phone.gallery.store(here).originalFile.readText())
+        assertEquals(emptyList<String>(), phone.pictures)
     }
 }

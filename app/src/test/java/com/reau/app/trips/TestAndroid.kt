@@ -25,6 +25,8 @@ internal class TestAndroid(files: File) {
 
         override fun checkSelfPermission(permission: String) = if (permission in granted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
 
+        override fun getApplicationContext(): Context = this
+
         override fun getNoBackupFilesDir(): File = files
 
         override fun getCacheDir(): File = File(files, "cache")

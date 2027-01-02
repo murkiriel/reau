@@ -185,6 +185,9 @@ class PanelQuestionStore(private val prefs: SharedPreferences) {
         if (question() != PanelChoice.Question.DONE) prefs.edit { putString(KEY, PanelChoice.Question.DONE.name) }
     }
 
+    /** What a backup that did not go through had answered is as it [was] again. */
+    internal fun putBack(was: PanelChoice.Question) = prefs.edit { if (was == PanelChoice.Question.UNSEEN) remove(KEY) else putString(KEY, was.name) }
+
     companion object {
         const val FILE = "reau_panel"
         private const val KEY = "question"

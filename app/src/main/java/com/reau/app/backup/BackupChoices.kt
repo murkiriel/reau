@@ -1,12 +1,23 @@
 package com.reau.app.backup
 
+import com.reau.app.settings.PanelChoice
+import com.reau.app.settings.PanelQuestionStore
+import com.reau.app.trips.TripChoices
 import kotlin.reflect.KMutableProperty0
 
 /**
  * One choice of the rider's that is kept apart from the settings: its [name] in the file, and how it is read and put here; what [set] is given may be of any type, and it
- * says whether the screens are to be made again for it. [devOnly]: a release does not have it. [last]: it is put after all the rest, for that reason (the language).
+ * says whether the screens are to be made again for it. [devOnly]: a release does not have it. [last]: it is put after all the rest, for that reason (the language). [kept] is all that is to be known of it to have it as it
+ * was, by [back], when a backup does not go through: for most, what goes in the file.
  */
-internal class BackupChoice(val name: String, val devOnly: Boolean = false, val last: Boolean = false, val get: () -> Any?, val set: (Any) -> Boolean) {
+internal class BackupChoice(
+    val name: String, val devOnly: Boolean = false, val last: Boolean = false,
+    val get: () -> Any?, val kept: () -> Any? = get, private val back: ((Any) -> Unit)? = null, val set: (Any) -> Boolean,
+) {
+    fun putBack(was: Any) {
+        if (back == null) set(was) else back.invoke(was)
+    }
+
     companion object {
         private const val MOST_WORDS = 50
 
@@ -35,4 +46,35 @@ internal class BackupChoices(all: List<BackupChoice>, dev: Boolean) {
     /** Puts those of [values] that are to be put now: the [last] ones, or the others. True when the screens are to be made again. */
     fun write(values: Map<String, Any>, last: Boolean = false): Boolean =
         here.filter { it.last == last }.map { choice -> values[choice.name]?.let(choice.set) == true }.any { it }
+
+    /** As they are, for [putBack]. The [BackupChoice.last] ones are not in it: they are put only when nothing is to go back any more. */
+    fun kept(): Map<String, Any> = buildMap { for (choice in here) if (!choice.last) choice.kept()?.let { put(choice.name, it) } }
+
+    /** Each is done, whatever the others said. */
+    fun putBack(before: Map<String, Any>) {
+        for (choice in here) before[choice.name]?.let { was -> runCatching { choice.putBack(was) } }
+    }
+}
+
+/** How the trips are shown, as [trips] keeps it. */
+internal fun choicesOf(trips: TripChoices): List<BackupChoice> = listOf(
+    BackupChoice.flag("trips_solid", trips::solid),
+    BackupChoice.flag("trips_moving", trips::moving),
+    BackupChoice.flag("trips_full_hd", trips::fullHd),
+    BackupChoice.flag("trips_places", trips::places),
+    BackupChoice.flag("trips_signs", trips::signs, devOnly = true),
+    BackupChoice.flag("trips_light", trips::light),
+    BackupChoice.words("trips_picture_numbers", trips::pictureNumbers),
+    BackupChoice.words("trips_video_numbers", trips::videoNumbers),
+)
+
+/** Whether the question of the panel was answered: only that goes, and one that is still to be asked is asked. */
+internal fun choiceOf(question: PanelQuestionStore): BackupChoice = BackupChoice(
+    "panel_answered",
+    get = { true.takeIf { question.question() == PanelChoice.Question.DONE } },
+    kept = { question.question().name },
+    back = { was -> PanelChoice.Question.entries.firstOrNull { it.name == was }?.let(question::putBack) },
+) {
+    if (it == true) question.answered()
+    false
 }

@@ -2,7 +2,6 @@ package com.reau.app.backup
 
 import com.reau.app.dash.DashTrial
 import com.reau.app.settings.Advanced
-import com.reau.app.settings.REauSettings
 
 /**
  * Every setting that [com.reau.app.settings.SettingsStore] keeps, by the type of its value: [INTS], [FLAGS] and [TEXTS] go in a backup, and [STAYS] do not. A new setting is in one of the four, or BackupKeysTest fails.
@@ -18,7 +17,7 @@ internal object BackupKeys {
     val INTS: Set<String> = setOf(
         "density", "pod_density", "pod_resolution", "pod_orientation", "margin_w", "margin_h",
         "crop_percent", "crop_x", "crop_y", "move_x", "move_y", "crop_center_x", "crop_center_y", "menu_crop_center_x", "menu_crop_center_y",
-        "clock_slow_percent", "keyframe_sec", "log_keep_days", "no_dash_stop_minutes", "fps_test_card_fps", "info_ring_data", "info_ring_seconds",
+        "clock_slow_percent", "keyframe_sec", "no_dash_stop_minutes", "fps_test_card_fps", "info_ring_data", "info_ring_seconds",
     ) + fit("apps") + ownFit("menu") + ownFit("nav") + overlay("stats") + overlay("button") + overlay("ms_clock")
 
     val TEXTS: Set<String> = setOf(
@@ -40,8 +39,11 @@ internal object BackupKeys {
         "lock_mode_on", "update_notice", Advanced.GOOGLE_HEAD_UNIT, Advanced.RESUME_AFTER_KILL,
     ) + DashTrial.entries.map { it.key }
 
-    /** What is of one phone: what was asked of its Android, and the browser's server, which is off at each start of REau and is not to be turned on by a file. */
-    val STAYS: Set<String> = setOf("notifications_asked_20261124", "start_app_page_opened_20261124", "web_view")
+    /**
+     * What is of one phone: what was asked of its Android; the browser's server, which is off at each start of REau and is not to be turned on by a file; and for how many days the logs and the recordings stay, since a
+     * shorter time would take away what this phone has of them.
+     */
+    val STAYS: Set<String> = setOf("notifications_asked_20261124", "start_app_page_opened_20261124", "web_view", "log_keep_days")
 
     val ALL: Set<String> = INTS + TEXTS + FLAGS
 
@@ -56,8 +58,7 @@ internal object BackupKeys {
      * only another one does.
      */
     fun byBuild(dev: Boolean): Map<String, Any> = mapOf(
-        "record_video" to dev, "record_sessions" to dev, "detailed_log" to dev,
-        Advanced.GOOGLE_HEAD_UNIT to dev, "log_keep_days" to REauSettings.defaultLogKeepDays(dev),
+        "record_video" to dev, "record_sessions" to dev, "detailed_log" to dev, Advanced.GOOGLE_HEAD_UNIT to dev,
     )
 
     /** With a fit go the places of its crop, also the one that is not there: that is a crop in the centre. */
@@ -76,4 +77,18 @@ internal object BackupKeys {
         is String -> name in TEXTS
         else -> false
     }
+}
+
+/** What [BackupKeys] has and does not go for now, until the owner decides: this is the one place to change, and all of a backup asks it. */
+internal object BackupTravel {
+    /** The lock mode. Every save writes it, also when it was turned on by itself, so that nothing tells a choice of the rider's from it: it neither leaves nor is taken in. */
+    private val STAY = setOf("lock_mode_on", "lock_mode_on_0_3_100")
+
+    /** The video's encoder: on a phone with a MediaTek processor, where the default is Android's software one, what another phone uses may not work. It leaves every phone, and such a one does not take it in. */
+    private val NOT_TO_MEDIATEK = setOf("video_encoder", "video_encoder_chosen", "video_encoder_default_0_4_1")
+
+    fun leaves(name: String): Boolean = name !in STAY
+
+    /** [mediaTek]: the phone that it comes to has such a processor. */
+    fun comesIn(name: String, mediaTek: () -> Boolean): Boolean = name !in STAY && (name !in NOT_TO_MEDIATEK || !mediaTek())
 }

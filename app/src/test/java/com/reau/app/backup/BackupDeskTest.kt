@@ -52,10 +52,10 @@ class BackupDeskTest {
     fun `all of it goes to another phone, from the Dev to the release`() {
         val bytes = filled().export()
         val said = phone.take(bytes)
-        assertEquals(BackupSummary(BackupRig.NOW, "0.6.0", dev = true, trips = 2, bikes = 2, pictures = 1, picturesLeft = 0), said)
+        assertEquals(BackupSummary(BackupRig.NOW, "0.6.0", dev = true, trips = 2, bikes = 2, BackupSummary.Pictures(1, 0), turnsTripsOn = false), said)
         phone.desk().choose()
         assertEquals("the trips are not of that step", 0, phone.store.ids().size)
-        assertEquals(BackupResult(added = 2, had = 0, tripsLeft = null, remake = true), phone.desk().finish(places = true))
+        assertEquals(BackupResult(added = 2, had = 0, tripsLeft = null, remake = true), phone.desk().finish(places = true).result)
         val now = phone.settings.load()
         assertEquals(listOf(200, !REauSettings().dashMusic, REauSettings.OWN_CARD), listOf(now.density, now.dashMusic, now.cardImage))
         assertEquals("a choice of the Dev's alone stays out", mapOf<String, Any>("one" to "theirs", "language" to "de"), phone.kept)
@@ -110,8 +110,13 @@ class BackupDeskTest {
         phone.take(bytes)
         phone.projecting = true
         val before = phone.facts()
-        for (step in listOf<() -> Unit>({ phone.desk().choose() }, { phone.take(bytes) }, { phone.export() })) assertEquals(BackupProblem.PROJECTING, phone.problemOf(step))
+        for (step in listOf<() -> Unit>({ phone.desk().choose() }, { phone.take(bytes) }, { phone.export() })) {
+            assertEquals(BackupProblem.PROJECTING, phone.problemOf(step))
+        }
         assertEquals(before, phone.facts())
+        phone.projecting = false
+        phone.desk().choose()
+        assertEquals("what was looked at is still there to be put in place", 200, phone.settings.load().density)
     }
 
     @Test
@@ -126,42 +131,143 @@ class BackupDeskTest {
         assertEquals(BackupProblem.NOT_APPLIED, phone.problemOf { phone.desk().choose() })
         assertEquals(before, phone.facts())
         assertFalse(phone.staging.exists())
-        assertEquals("nor is there anything to go on with", false, phone.desk().resume())
+        assertEquals("nor is there anything to go on with", BackupStart.NOTHING, phone.desk().resume())
         assertEquals("the picture that came is gone", 1, File(folder.root, "phone/wallpaper/img").list().orEmpty().size)
+    }
+
+    private fun mine() = phone.apply {
+        save { it.copy(density = 220) }
+        kept += mapOf("one" to "mine", "language" to "pt")
+        ways.fullHd = true
+        picture("picture mine")
     }
 
     @Test
     fun `REau ended in the middle goes on at its next start, and nothing is there twice`() {
-        val bytes = filled().export()
-        phone.save { it }
-        phone.take(bytes)
-        File(phone.staging, "going").writeText("0")
-        // It ends with the picture in place and the settings not.
-        phone.prefs.left = 0
-        assertFalse(phone.desk().resume())
-        phone.prefs.restart()
-        phone.prefs.left = Int.MAX_VALUE
-        assertEquals(180, phone.settings.load().density)
-        assertTrue(phone.desk().resume())
+        mine().take(filled().export())
+        phone.endInTheMiddle()
+        val pictures = File(folder.root, "phone/wallpaper/img").list().orEmpty().size
+        assertEquals("the settings are not there yet, and the picture is", 220 to 2, phone.settings.load().density to pictures)
+        assertEquals(BackupStart.GOES_ON, phone.desk().resume())
         assertEquals(200, phone.settings.load().density)
-        assertEquals(1, phone.gallery.state().users.size)
+        assertEquals(2, phone.gallery.state().users.size)
         // And again before the trips.
-        assertTrue(phone.desk().resume())
-        assertEquals(2, phone.desk().finish(places = true).added)
-        assertFalse(phone.desk().resume())
+        assertEquals(BackupStart.GOES_ON, phone.desk().resume())
+        assertEquals(2, phone.desk().finish(places = true).result.added)
+        assertEquals(BackupStart.NOTHING, phone.desk().resume())
         assertFalse(phone.staging.exists())
     }
 
     @Test
-    fun `one that ends REau at each start is given up, and one only looked at goes`() {
+    fun `one that ends REau at each start before its settings are in place is given up, and all is as it was before it`() {
+        val before = mine().facts() to phone.ways.fullHd
+        phone.take(filled().apply { ways.light = true }.export())
+        phone.endInTheMiddle()
+        phone.ways.fullHd = false
+        // Each start writes down that it began, and none of these got any further.
+        File(phone.staging, "going").writeText("${BackupDesk.MOST_STARTS} 0")
+        assertEquals(BackupStart.UNDONE, phone.desk().resume())
+        assertEquals(before, phone.facts() to phone.ways.fullHd)
+        assertFalse(phone.ways.light)
+        assertEquals("the picture that came is gone", 1, File(folder.root, "phone/wallpaper/img").list().orEmpty().size)
+        assertEquals("and it is not begun again", BackupStart.NOTHING, phone.desk().resume())
+        phone.desk().drop()
+        assertFalse(phone.staging.exists())
+    }
+
+    @Test
+    fun `one that does not go at the next start is undone there and then`() {
+        val before = mine().facts()
+        phone.take(filled().export())
+        phone.endInTheMiddle()
+        phone.meanwhile = { error("it does not go") }
+        assertEquals(BackupStart.UNDONE, phone.desk().resume())
+        phone.meanwhile = null
+        assertEquals(before, phone.facts())
+    }
+
+    @Test
+    fun `one that ends REau at each start with its settings in place is given up in part, unless more of it came each time`() {
         val bytes = filled().export()
         phone.take(bytes)
         phone.desk().choose()
-        assertEquals(listOf(true, true, true, false), List(4) { phone.desk().resume() })
+        val on = BackupStart.GOES_ON
+        assertEquals(listOf(on, on, on), List(3) { phone.desk().resume() })
+        // A trip more, and it has all its starts again.
+        phone.ride(90)
+        assertEquals(listOf(on, on, on, BackupStart.PARTLY, BackupStart.NOTHING), List(5) { phone.desk().resume() })
+        assertEquals("the settings stay", 200, phone.settings.load().density)
+        phone.desk().drop()
+        assertFalse(phone.staging.exists())
+    }
+
+    @Test
+    fun `one only looked at is not gone on with, and one being put in place is not dropped`() {
+        val bytes = filled().export()
+        phone.take(bytes)
+        assertEquals(BackupStart.NOTHING, phone.desk().resume())
+        phone.desk().drop()
         assertFalse(phone.staging.exists())
         phone.take(bytes)
-        assertFalse(phone.desk().resume())
-        assertFalse(phone.staging.exists())
+        phone.desk().choose()
+        phone.desk().drop()
+        assertEquals(2, phone.desk().finish(places = true).result.added)
+    }
+
+    @Test
+    fun `the projection that comes on in the middle stops it, and nothing is lost`() {
+        phone.take(filled().export())
+        phone.desk().choose()
+        phone.idle = { phone.store.ids().isEmpty() }
+        val first = phone.desk().finish(places = true)
+        assertEquals(true to 1, first.waits to first.result.added)
+        assertEquals("no place nor motorcycle of none comes meanwhile", null, phone.store.parked.read())
+        phone.idle = { true }
+        val then = phone.desk().finish(places = true)
+        assertEquals(false to BackupResult(added = 1, had = 1, tripsLeft = null, remake = true), then.waits to then.result)
+        assertEquals(5_000L, phone.store.parked.read()?.atMs)
+        assertEquals("Volta da serra", phone.store.entries().first().note.name)
+    }
+
+    @Test
+    fun `the place of no motorcycle goes as the one of the only one that it is shown as`() {
+        from.ride(90)
+        val bike = checkNotNull(from.book.connectedDash(name, 1)).number
+        from.store.parked.keep(spot(5_000))
+        phone.bring(from.export())
+        assertEquals(null, phone.store.parked.read())
+        assertEquals(5_000L, phone.store.bikeSpots.of(phone.book.all().single().number).read()?.atMs)
+        assertEquals("where it is from nothing moves", null, from.store.bikeSpots.of(bike).read())
+    }
+
+    @Test
+    fun `the place of no motorcycle is not taken where it would be shown as the one of a motorcycle of here`() {
+        phone.book.connectedDash("RE_ZZ99_000222", 1)
+        from.store.parked.keep(spot(5_000))
+        from.store.parkedPod.keep(spot(7_000))
+        phone.bring(from.export())
+        val (dash, pod) = listOf(phone.store.parked, phone.store.parkedPod).map { it.read()?.atMs }
+        assertEquals("one with the Dash is paired here, and none with the Pod", null to 7_000L, dash to pod)
+    }
+
+    @Test
+    fun `it is said before the yes that the trips would be recorded here`() {
+        fun trips(rig: BackupRig, on: Boolean) = rig.save { it.copy(tripHistory = on, tripHistoryAnswered = true) }
+        for ((there, here, told) in listOf(Triple(true, false, true), Triple(true, true, false), Triple(false, false, false), Triple(false, true, false))) {
+            trips(from, there)
+            trips(phone, here)
+            assertEquals("$there $here", told, phone.take(from.export()).turnsTripsOn)
+            assertEquals("and nothing changed", here, phone.settings.load().recordsTrips)
+        }
+    }
+
+    @Test
+    fun `one large picture is not let fill the phone`() {
+        from.picture("picture" + "x".repeat(3_500_000))
+        val out = ByteArrayOutputStream()
+        from.room = { if (out.size() > 1_500_000) 0 else Long.MAX_VALUE / 2 }
+        assertEquals(BackupProblem.NO_ROOM, from.problemOf { from.desk().write(out) })
+        assertTrue("${out.size()}", out.size() < 3_000_000)
     }
 
     @Test
@@ -170,7 +276,7 @@ class BackupDeskTest {
         phone.take(bytes)
         phone.desk().choose()
         assertEquals(BackupProblem.NOT_APPLIED, phone.refusal(bytes))
-        assertEquals(2, phone.desk().finish(places = true).added)
+        assertEquals(2, phone.desk().finish(places = true).result.added)
     }
 
     @Test
@@ -179,7 +285,7 @@ class BackupDeskTest {
         phone.take(bytes)
         phone.desk().choose()
         phone.free = 0
-        val back = phone.desk().finish(places = true)
+        val back = phone.desk().finish(places = true).result
         assertEquals(0 to BackupProblem.NO_ROOM, back.added to back.tripsLeft)
         assertEquals(200, phone.settings.load().density)
         phone.free = Long.MAX_VALUE / 2
@@ -189,10 +295,11 @@ class BackupDeskTest {
     @Test
     fun `no secret of a motorcycle is in the file, nor is there a place for one`() {
         val parts = unzipped(filled().export())
-        val all = (parts + unzipped(parts.getValue("trips.zip"))).values.map { it.decodeToString() }
+        val trips = unzipped(parts.getValue("trips.zip"))
+        val all = (parts + trips).values.map { it.decodeToString() }
         for (secret in listOf(name, serial, testAddress(), "000111")) assertFalse(all.any { secret in it })
         assertEquals(null, BackupSecrets.entry())
-        assertEquals("the copy of the trips has no GPX file", emptyList<String>(), unzipped(parts.getValue("trips.zip")).keys.filterNot { it.startsWith("reau/") })
+        assertEquals("the copy of the trips has no GPX file", emptyList<String>(), trips.keys.filterNot { it.startsWith("reau/") })
     }
 
     @Test
@@ -201,7 +308,8 @@ class BackupDeskTest {
         filled().desk().write(ByteArrayOutputStream()) { told += it }
         assertEquals(listOf(1, 2), told)
         var times = 0
-        val ended = runCatching { from.desk().write(ByteArrayOutputStream(), { if (++times == 3) throw java.util.concurrent.CancellationException() }) }
+        val giveUp = { if (++times == 3) throw java.util.concurrent.CancellationException() }
+        val ended = runCatching { from.desk().write(ByteArrayOutputStream(), giveUp) }
         assertTrue(ended.exceptionOrNull() is java.util.concurrent.CancellationException)
     }
 
@@ -210,6 +318,7 @@ class BackupDeskTest {
         filled().export()
         from.said.clear()
         phone.bring(from.export())
-        for (line in from.said + phone.said) for (told in listOf("Serra", "Volta", "picture one", "u1", folder.root.path)) assertFalse(line, told in line)
+        val secrets = listOf("Serra", "Volta", "picture one", "u1", folder.root.path)
+        for (line in from.said + phone.said) for (told in secrets) assertFalse(line, told in line)
     }
 }

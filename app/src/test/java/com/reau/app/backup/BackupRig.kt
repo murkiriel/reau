@@ -9,6 +9,7 @@ import com.reau.app.card.motion.MotionPack
 import com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
+import com.reau.app.trips.TripChoices
 import com.reau.app.trips.TripFiles
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -18,12 +19,14 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /** The settings as [prefs] has them, by the rules of the app, on a phone of no list and with no MediaTek processor. */
-internal fun settingsOver(prefs: android.content.SharedPreferences, dev: Boolean) =
-    SettingsStore(prefs, lockListed = { false }, mediaTek = { false }, debugBuild = dev)
+internal fun settingsOver(prefs: android.content.SharedPreferences, dev: Boolean, mediaTek: Boolean = false) =
+    SettingsStore(prefs, lockListed = { false }, mediaTek = { mediaTek }, debugBuild = dev)
 
 /** What a zip has, by name, in its order. */
-internal fun unzipped(bytes: ByteArray): LinkedHashMap<String, ByteArray> = LinkedHashMap<String, ByteArray>().also { all ->
+internal fun unzipped(bytes: ByteArray): LinkedHashMap<String, ByteArray> {
+    val all = LinkedHashMap<String, ByteArray>()
     ZipInputStream(ByteArrayInputStream(bytes)).use { zip -> for (entry in generateSequence { zip.nextEntry }) all[entry.name] = zip.readBytes() }
+    return all
 }
 
 internal fun zipped(files: Map<String, ByteArray>): ByteArray = ByteArrayOutputStream().also { out ->
@@ -44,7 +47,13 @@ internal class BackupRig(private val root: File, private val dev: Boolean = true
     val staging = File(root, "backup")
     val kept = HashMap<String, Any>()
     var projecting = false
+    var idle = { !projecting }
     var free = Long.MAX_VALUE / 2
+    var room = { free }
+
+    /** What happens as the choice "one" is put, after the pictures and before the settings. */
+    var meanwhile: (() -> Unit)? = null
+    val ways = TripChoices(File(root, "trips"))
     val said = ArrayList<String>()
 
     private val imaging = object : WallpaperStore.Imaging {
@@ -63,6 +72,7 @@ internal class BackupRig(private val root: File, private val dev: Boolean = true
     fun save(change: (REauSettings) -> REauSettings) = settings.run { save(change(load())) }
 
     private fun choice(name: String, devOnly: Boolean = false, last: Boolean = false) = BackupChoice(name, devOnly, last, { kept[name] }) {
+        if (name == "one") meanwhile?.invoke()
         kept[name] = it
         last
     }
@@ -74,10 +84,10 @@ internal class BackupRig(private val root: File, private val dev: Boolean = true
         staging,
         BackupParts(
             BackupSettings(prefs, dev) { settingsOver(it, dev) },
-            BackupChoices(listOf(choice("one"), choice("trial", devOnly = true), choice("language", last = true)), dev),
+            BackupChoices(listOf(choice("one"), choice("trial", devOnly = true), choice("language", last = true)) + choicesOf(ways), dev),
             BackupPictures(gallery, EXAMPLES, look, storeOf), BackupTrips(store) { NOW },
         ),
-        BackupPhone("0.6.0", dev, { !projecting }, { free }) { NOW },
+        BackupPhone("0.6.0", dev, { idle() }, { room() }) { NOW },
     )
 
     fun export(): ByteArray = ByteArrayOutputStream().also { desk().write(it) }.toByteArray()
@@ -89,8 +99,21 @@ internal class BackupRig(private val root: File, private val dev: Boolean = true
         take(bytes)
         return desk().run {
             choose()
-            finish(places)
+            finish(places).result
         }
+    }
+
+    /** REau ends while what was taken is being put in place, with the pictures there and the settings not: the files are as they were at that moment. */
+    fun endInTheMiddle() {
+        val then = File(root.parentFile, "${root.name}.then")
+        meanwhile = {
+            root.copyRecursively(then)
+            error("it ends")
+        }
+        check(problemOf { desk().choose() } == BackupProblem.NOT_APPLIED)
+        meanwhile = null
+        check(root.deleteRecursively() && then.renameTo(root))
+        kept["one"] = "theirs"
     }
 
     /** Why [bytes] is not taken; null when it is. */

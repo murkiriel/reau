@@ -33,8 +33,9 @@ class BackupFormatTest {
         assertEquals(File("/folder/settings.txt"), BackupNames.placeOf("settings.txt", folder))
         assertEquals(File("/folder/pictures/u12/original.jpg"), BackupNames.placeOf("pictures/u12/original.jpg", folder))
         val bad = listOf(
-            "../settings.txt", "/settings.txt", "a/settings.txt", "going", "chosen", "bikes.theirs", "pictures.here", "pictures/../original.jpg", "pictures/u1/../original.jpg", "pictures/u1/frame.png",
-            "pictures/U1/original.jpg", "pictures/u1/original.jpg/", "pictures//original.jpg", "pictures/u1/original.jpg\n", "pictures\\u1\\original.jpg", "backup.txt", "",
+            "../settings.txt", "/settings.txt", "a/settings.txt", "going", "chosen", "before/settings.txt", "bikes.theirs", "pictures.here", "pictures.twins",
+            "pictures/../original.jpg", "pictures/u1/../original.jpg", "pictures/u1/frame.png", "pictures/U1/original.jpg", "pictures/u1/original.jpg/",
+            "pictures//original.jpg", "pictures/u1/original.jpg\n", "pictures\\u1\\original.jpg", "backup.txt", "",
         )
         for (name in bad) assertNull(name, BackupNames.placeOf(name, folder))
     }

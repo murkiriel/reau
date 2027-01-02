@@ -15,7 +15,7 @@ import com.reau.app.service.PrefsRingStep
 import com.reau.app.service.PrefsZoom
 import com.reau.app.settings.AppLanguage
 import com.reau.app.settings.AppLanguages
-import com.reau.app.settings.PanelChoice
+import com.reau.app.settings.MediaTekPhone
 import com.reau.app.settings.PanelQuestionStore
 import com.reau.app.settings.SettingsStore
 import com.reau.app.trips.TripWatch
@@ -30,40 +30,26 @@ internal object BackupAndroid {
 
     fun deskOf(app: Context): BackupDesk {
         val dev = BuildConfig.DEBUG
-        val settings = BackupSettings(app.getSharedPreferences(SettingsStore.FILE, Context.MODE_PRIVATE), dev) { SettingsStore.over(app, it) }
+        val settings = BackupSettings(app.getSharedPreferences(SettingsStore.FILE, Context.MODE_PRIVATE), dev, { MediaTekPhone.currentKept(app) }) {
+            SettingsStore.over(app, it)
+        }
         val look = PictureLook(::isPhoto, ::isFrame)
         // A folder of pictures that is not the gallery's: it says nothing in the log.
         val pictures = BackupPictures(WallpaperImaging.galleryOf(app), WallpaperExamples.entryIds, look) {
             WallpaperStore(it, WallpaperImaging, decoder = MotionReaders)
         }
-        val parts = BackupParts(settings, BackupChoices(choicesOf(app), dev), pictures, BackupTrips(TripWatch.store(app)))
+        val parts = BackupParts(settings, BackupChoices(allChoices(app), dev), pictures, BackupTrips(TripWatch.store(app)))
         return BackupDesk(folderOf(app), parts, BackupPhone(BuildConfig.VERSION_NAME, dev, { projectionOff(app) }, { freeOn(app) }))
     }
 
-    private fun choicesOf(app: Context): List<BackupChoice> {
-        val trips = TripWatch.store(app).choices
-        val panel = PanelQuestionStore.open(app)
-        return listOf(
-            BackupChoice.number("joystick_zoom", PrefsZoom(app)::percent),
-            BackupChoice.number("ring_step", PrefsRingStep(app)::step),
-            // Only that it was answered: a question that is still to be asked is asked.
-            BackupChoice("panel_answered", get = { true.takeIf { panel.question() == PanelChoice.Question.DONE } }) {
-                if (it == true) panel.answered()
-                false
-            },
-            BackupChoice.flag("trips_solid", trips::solid),
-            BackupChoice.flag("trips_moving", trips::moving),
-            BackupChoice.flag("trips_full_hd", trips::fullHd),
-            BackupChoice.flag("trips_places", trips::places),
-            BackupChoice.flag("trips_signs", trips::signs, devOnly = true),
-            BackupChoice.flag("trips_light", trips::light),
-            BackupChoice.words("trips_picture_numbers", trips::pictureNumbers),
-            BackupChoice.words("trips_video_numbers", trips::videoNumbers),
-            BackupChoice("language", last = true, get = { AppLanguages.current(app).tag }) {
-                it is String && AppLanguages.keep(app, AppLanguage.fromTag(it))
-            },
-        )
-    }
+    private fun allChoices(app: Context): List<BackupChoice> = listOf(
+        BackupChoice.number("joystick_zoom", PrefsZoom(app)::percent),
+        BackupChoice.number("ring_step", PrefsRingStep(app)::step),
+        choiceOf(PanelQuestionStore.open(app)),
+        BackupChoice("language", last = true, get = { AppLanguages.current(app).tag }) {
+            it is String && AppLanguages.keep(app, AppLanguage.fromTag(it))
+        },
+    ) + choicesOf(TripWatch.store(app).choices)
 
     private fun freeOn(app: Context): Long = StatFs(app.filesDir.path).availableBytes
 

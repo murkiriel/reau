@@ -51,13 +51,13 @@ internal class TripChoices(private val dir: File) {
 
     private fun list(name: String, tags: List<String>) {
         val file = File(dir, name)
-        if (tags.isEmpty()) file.vanish() else runCatching { file.writeText(tags.joinToString("\n")) }
+        if (tags.isEmpty()) file.vanish() else runCatching { dir.mkdirs(); file.writeText(tags.joinToString("\n")) }
     }
 
-    /** A choice is a file that is there or not: with no room for it, or no folder, the next page opens as the first one did. */
+    /** A choice is a file that is there or not: with no room for it, the next page opens as the first one did. A backup may bring one before there is any trip, and so before the folder is there. */
     private fun keep(name: String, on: Boolean) {
         val file = File(dir, name)
-        if (on) runCatching { file.createNewFile() } else file.vanish()
+        if (on) runCatching { dir.mkdirs(); file.createNewFile() } else file.vanish()
     }
 
     /** Takes away the file of a choice that REau no longer has, the trip put on the main screen, which a phone may still have. The trip and its name stay. */

@@ -58,7 +58,7 @@ class REauApp : Application() {
         com.reau.app.dash.PictureCloser.shared.attach(getSharedPreferences(com.reau.app.dash.PictureCloser.FILE, MODE_PRIVATE))
         // No projection at a process's start: a mode of the panel that waited for one to stop is changed before the settings are read.
         runCatching { com.reau.app.bikes.PanelWait.apply(this) }
-        // A backup that was being put in place when REau ended goes on, before the settings that it changes are read. The main process only.
+        // A backup that was being put in place when REau ended goes on, or is undone, before the settings that it changes are read. The main process only.
         if (Application.getProcessName() == packageName) runCatching { com.reau.app.backup.Backups.atStart(this) }
         var settings = SettingsStore.open(this).load()
         // The log as the rider left it (on by default; off, nothing is written).
@@ -118,6 +118,8 @@ class REauApp : Application() {
         if (!com.reau.app.service.SidesChoice.podMode(card = false) { settings }) DashWifiSuggestions.syncSoon(this)
         // The motorcycles: what an earlier version kept is given to them, and the connection is followed to know which one is connected. The main process only; on its own thread.
         if (Application.getProcessName() == packageName) com.reau.app.bikes.BikeWatch.start(this, settings)
+        // And what a backup still has to bring, which waits for the motorcycles to be read.
+        if (Application.getProcessName() == packageName) runCatching { com.reau.app.backup.Backups.goOn(this) }
         // The trip history, for whoever turned it on (off by default): it waits for the projection, and with the switch off nothing of it exists.
         if (settings.recordsTrips) com.reau.app.trips.TripWatch.follow(this, settings)
         // The daily check for a newer version, in step with its switch (scheduled once, cancelled when off); the job is not kept across a reboot, so every start puts it back.

@@ -8,29 +8,42 @@ import com.reau.app.settings.SettingsStore
 
 /**
  * The settings in a backup: what is stored in [prefs], by the names of [BackupKeys], and back by way of the [SettingsStore] that [open] gives over preferences in memory, so that what comes from a file is read, brought up
- * to date and put within its limits as what this phone stores is. [dev]: this is the Dev build.
+ * to date and put within its limits as what this phone stores is. [dev]: this is the Dev build. [mediaTek] as in [BackupTravel].
  */
-internal class BackupSettings(private val prefs: SharedPreferences, private val dev: Boolean, private val open: (SharedPreferences) -> SettingsStore) {
+internal class BackupSettings(
+    private val prefs: SharedPreferences, private val dev: Boolean, private val mediaTek: () -> Boolean = { false },
+    private val open: (SharedPreferences) -> SettingsStore,
+) {
     /** What goes in a backup. The address of a picture that a version of before kept is of this phone, and may say a name: it stays. */
-    fun read(): Map<String, Any> = kept().filterNot(::isAddress)
+    fun read(): Map<String, Any> = kept().filterKeys(BackupTravel::leaves).filterNot(::isAddress)
 
     /** As they are, for [putBack]. */
     fun kept(): Map<String, Any> = stored(prefs)
 
     /**
      * Puts the settings of a file, [theirs], in place of this phone's, in one writing; one that the file does not have stays as it is here. [fromDev]: the Dev build made the file. [pictures]: there is a picture of the
-     * rider's marked here, without which the wallpaper is the default one. False when it did not go to the disk.
+     * rider's marked here, without which the wallpaper is the default one. [places]: where a motorcycle was left is kept here, which only this phone's own settings may have forgotten: with a file that would, whether the
+     * trips and the places are kept stays as it is here. False when it did not go to the disk.
      */
-    fun write(theirs: Map<String, Any>, fromDev: Boolean, pictures: Boolean): Boolean {
+    fun write(theirs: Map<String, Any>, fromDev: Boolean, pictures: Boolean, places: Boolean): Boolean {
         val new = usable(theirs, fromDev)
-        if (new.isEmpty()) return true
-        val places = BackupKeys.PLACES.filterKeys { it in new }.values.flatten().toSet()
-        val memory = MapPrefs(kept().filterKeys { it !in places } + new)
+        val forgets = places && !open(merged(new)).load().keepsParked
+        val memory = merged(if (forgets) new - OF_PLACES else new)
         val store = open(memory)
         store.save(store.load())
         val now = stored(memory)
         val lost = now[BackupKeys.CARD] == REauSettings.OWN_CARD && !pictures
         return put(if (lost) now + (BackupKeys.CARD to REauSettings.DEFAULT_CARD) else now)
+    }
+
+    /** Whether the trips are not recorded here, and would be with the settings of a file. Nothing changes. */
+    fun turnsTripsOn(theirs: Map<String, Any>, fromDev: Boolean): Boolean =
+        open(merged(usable(theirs, fromDev))).load().recordsTrips && !open(MapPrefs(kept())).load().recordsTrips
+
+    /** This phone's settings in memory, with the [new] ones over them. */
+    private fun merged(new: Map<String, Any>): MapPrefs {
+        val crops = BackupKeys.PLACES.filterKeys { it in new }.values.flatten().toSet()
+        return MapPrefs(kept().filterKeys { it !in crops } + new)
     }
 
     /** After a writing that failed: what was there ([before]) is there again, and in force. */
@@ -43,7 +56,8 @@ internal class BackupSettings(private val prefs: SharedPreferences, private val 
     private fun usable(theirs: Map<String, Any>, fromDev: Boolean): Map<String, Any> {
         val unsaid = if (fromDev == dev) emptyMap() else BackupKeys.byBuild(fromDev)
         return theirs.filter { (name, value) ->
-            BackupKeys.fits(name, value) && (dev && fromDev || name !in BackupKeys.DEV_ONLY) && unsaid[name] != value
+            BackupKeys.fits(name, value) && (dev && fromDev || name !in BackupKeys.DEV_ONLY) && unsaid[name] != value &&
+                BackupTravel.comesIn(name, mediaTek)
         }.filterNot(::isAddress)
     }
 
@@ -70,5 +84,8 @@ internal class BackupSettings(private val prefs: SharedPreferences, private val 
     private companion object {
         /** The rider's own picture, the default one, and the legibility card. */
         val CARDS = setOf<Any>(REauSettings.OWN_CARD, REauSettings.DEFAULT_CARD, "")
+
+        /** What says whether the places are kept. */
+        val OF_PLACES = setOf("trip_history", "trip_history_answered", "parked_place")
     }
 }

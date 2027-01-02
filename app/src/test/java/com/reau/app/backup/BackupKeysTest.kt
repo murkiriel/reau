@@ -9,20 +9,27 @@ import com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs
 import com.reau.app.settings.DrivingSideMode
 import com.reau.app.settings.Fit
 import com.reau.app.settings.MapTheme
+import com.reau.app.settings.PanelChoice
+import com.reau.app.settings.PanelQuestionStore
 import com.reau.app.settings.PodDistanceUnit
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.VideoPace
 import com.reau.app.settings.WebAudioMode
+import com.reau.app.trips.TripChoices
 import com.reau.app.video.PodLandscapeSize
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /** Every setting goes in a backup and comes back, and one that is made later cannot be forgotten. */
 class BackupKeysTest {
+    @get:Rule val tmp = TemporaryFolder()
+
     @After
     fun noTrials() = DashTrials.apply(emptySet(), NoTimeTrial.AS_NOW, debugBuild = true)
 
@@ -35,14 +42,18 @@ class BackupKeysTest {
 
     /** What a save always writes the same, or takes away: there is no other value to bring. */
     private val fixed = setOf(
-        "clock_slow_percent", "bitrate_mode", "keyframe_sec", "phone_touch", "maneuver_data", "clear_aa_focus", "aa_new_protocol", "maneuver_fps_profile", "speed_fps_profile", "nav_profile_mode",
+        "clock_slow_percent", "bitrate_mode", "keyframe_sec", "phone_touch", "maneuver_data", "clear_aa_focus", "aa_new_protocol",
+        "maneuver_fps_profile", "speed_fps_profile", "nav_profile_mode",
         "conservative_video_20261010", "info_ring_cards_20261112", "joystick_one_tap", "lock_mode_on_0_3_100", "video_encoder_default_0_4_1",
         "crop_center_x", "crop_center_y", "menu_crop_center_x", "menu_crop_center_y",
     )
 
+    /** What goes from a phone to another as it is. */
+    private val goes = BackupKeys.ALL.filter(BackupTravel::leaves).toSet() - fixed
+
     private val words = listOf(
-        PodLandscapeSize.entries, PodDistanceUnit.entries, Fit.entries, MapTheme.entries, DrivingSideMode.entries, VideoPace.entries, VideoEncoder.entries, AaVehicle.entries, WebAudioMode.entries,
-        JoystickProfile.entries,
+        PodLandscapeSize.entries, PodDistanceUnit.entries, Fit.entries, MapTheme.entries, DrivingSideMode.entries, VideoPace.entries,
+        VideoEncoder.entries, AaVehicle.entries, WebAudioMode.entries, JoystickProfile.entries,
     ).flatten().map { it.name } + NoTimeTrial.entries.map { it.key } + "media.up.once=HOME" + ""
 
     /** What a setting needs beside it to be another than it is from the factory. */
@@ -61,7 +72,7 @@ class BackupKeysTest {
 
     private fun bring(from: Map<String, Any>, fromDev: Boolean, to: FakePrefs, dev: Boolean): Boolean {
         val theirs = BackupSettings(FakePrefs().apply { map.putAll(from) }, fromDev) { settingsOver(it, fromDev) }.read()
-        return BackupSettings(to, dev) { settingsOver(it, dev) }.write(BackupText.read(BackupText.write(theirs)), fromDev, pictures = true)
+        return BackupSettings(to, dev) { settingsOver(it, dev) }.write(BackupText.read(BackupText.write(theirs)), fromDev, pictures = true, places = false)
     }
 
     private fun goesAndComesBack(from: Boolean, to: Boolean, names: Set<String>) {
@@ -76,14 +87,14 @@ class BackupKeysTest {
     }
 
     @Test
-    fun `every setting goes to another Dev and is there as it was`() = goesAndComesBack(from = true, to = true, BackupKeys.ALL - fixed)
+    fun `every setting goes to another Dev and is there as it was`() = goesAndComesBack(from = true, to = true, goes)
 
     @Test
-    fun `and to another release`() = goesAndComesBack(from = false, to = false, BackupKeys.ALL - fixed - BackupKeys.DEV_ONLY)
+    fun `and to another release`() = goesAndComesBack(from = false, to = false, goes - BackupKeys.DEV_ONLY)
 
     @Test
     fun `and from either of them to the other`() {
-        val both = BackupKeys.ALL - fixed - BackupKeys.DEV_ONLY - BackupKeys.byBuild(true).keys
+        val both = goes - BackupKeys.DEV_ONLY - BackupKeys.byBuild(true).keys
         goesAndComesBack(from = true, to = false, both)
         goesAndComesBack(from = false, to = true, both)
     }
@@ -107,7 +118,8 @@ class BackupKeysTest {
     fun `the lists say nothing twice, and nothing that is not stored`() {
         assertEquals(BackupKeys.INTS.size + BackupKeys.FLAGS.size + BackupKeys.TEXTS.size, BackupKeys.ALL.size)
         assertEquals(emptySet<String>(), BackupKeys.ALL intersect BackupKeys.STAYS)
-        assertEquals(emptySet<String>(), (BackupKeys.DEV_ONLY + BackupKeys.byBuild(true).keys + BackupKeys.PLACES.flatMap { it.value + it.key }) - BackupKeys.ALL)
+        val ofPlaces = BackupKeys.PLACES.flatMap { it.value + it.key }
+        assertEquals(emptySet<String>(), (BackupKeys.DEV_ONLY + BackupKeys.byBuild(true).keys + ofPlaces) - BackupKeys.ALL)
         val marks = setOf("nav_fit_left_hand_checked_20261216", "crop_center_x", "crop_center_y", "menu_crop_center_x", "menu_crop_center_y")
         val places = BackupKeys.PLACES.values.flatten().toSet()
         assertEquals("each is a setting of today", emptySet<String>(), BackupKeys.ALL - stored(emptyMap(), true).keys - marks - places)
@@ -115,12 +127,13 @@ class BackupKeysTest {
 
     @Test
     fun `no experiment of the Dev build reaches a release, nor one that a file made up says`() {
-        val dev = stored(emptyMap(), true) + BackupKeys.DEV_ONLY.filter { it in BackupKeys.FLAGS }.associateWith { true } + ("trial_no_time" to "dashes") + ("stats_x" to 7)
+        val flags = BackupKeys.DEV_ONLY.filter { it in BackupKeys.FLAGS }.associateWith { true }
+        val dev = stored(emptyMap(), true) + flags + ("trial_no_time" to "dashes") + ("stats_x" to 7)
         val before = stored(emptyMap(), false)
         for (said in listOf(true, false)) {
             val phone = FakePrefs().apply { map.putAll(before) }
             val settings = BackupSettings(phone, dev = false) { settingsOver(it, false) }
-            assertTrue(settings.write(dev, fromDev = said, pictures = true))
+            assertTrue(settings.write(dev, fromDev = said, pictures = true, places = false))
             for (name in BackupKeys.DEV_ONLY) assertEquals(name, before[name], phone.map[name])
             val now = settingsOver(phone, false).load()
             assertTrue(now.dashTrials.on.isEmpty() && now.noTimeTrial == NoTimeTrial.AS_NOW)
@@ -137,9 +150,11 @@ class BackupKeysTest {
 
     @Test
     fun `what the other build starts with is no choice, and what was chosen there is`() {
-        fun on(dev: Boolean, theirs: Map<String, Any>): Map<String, Any?> = FakePrefs().apply { map.putAll(stored(BackupKeys.byBuild(dev), dev)) }.also {
-            assertTrue(BackupSettings(it, dev) { prefs -> settingsOver(prefs, dev) }.write(theirs, fromDev = !dev, pictures = true))
-        }.map
+        fun on(dev: Boolean, theirs: Map<String, Any>, own: Map<String, Any> = BackupKeys.byBuild(dev)): Map<String, Any?> {
+            val phone = FakePrefs().apply { map.putAll(stored(own, dev)) }
+            assertTrue(BackupSettings(phone, dev) { settingsOver(it, dev) }.write(theirs, fromDev = !dev, pictures = true, places = false))
+            return phone.map
+        }
         for (dev in listOf(true, false)) {
             val own = BackupKeys.byBuild(dev)
             val theirs = BackupKeys.byBuild(!dev)
@@ -147,16 +162,18 @@ class BackupKeysTest {
             val kept = on(dev, theirs)
             for ((name, value) in own) assertEquals(name, value, kept[name])
         }
-        assertEquals("seven days, chosen in the Dev", 7, on(false, mapOf("log_keep_days" to 7))["log_keep_days"])
-        assertEquals("and fourteen, chosen in the release", 14, on(true, mapOf("log_keep_days" to 14))["log_keep_days"])
+        assertEquals("off, chosen in the Dev", false, on(false, mapOf("record_video" to false), mapOf("record_video" to true))["record_video"])
+        assertEquals("and on, chosen in the release", true, on(true, mapOf("record_video" to true), mapOf("record_video" to false))["record_video"])
     }
 
     @Test
     fun `a file of anybody's goes through the rules of the settings`() {
         val phone = FakePrefs().apply { map.putAll(stored(mapOf("density" to 200), true)) }
         val before = phone.map.toMap()
-        val text = "i density 99999\ni dash_music 1\nb crop_percent true\ns margin_w 5\ni nobody 5\nb web_view true\nq\nb gemini maybe\ni zoom\ns card_image content%3A%2F%2Fsecret\ns map_theme %zz\n"
-        assertTrue(BackupSettings(phone, true) { settingsOver(it, true) }.write(BackupText.read(text), fromDev = true, pictures = true))
+        val text = "i density 99999\ni dash_music 1\nb crop_percent true\ns margin_w 5\ni nobody 5\nb web_view true\nq\nb gemini maybe\ni zoom\n" +
+            "s card_image content%3A%2F%2Fsecret\ns map_theme %zz\n"
+        val settings = BackupSettings(phone, true) { settingsOver(it, true) }
+        assertTrue(settings.write(BackupText.read(text), fromDev = true, pictures = true, places = false))
         assertEquals("one that is not offered is the factory's, and the rest is as it was", before + ("density" to 180), phone.map.toMap())
     }
 
@@ -175,14 +192,99 @@ class BackupKeysTest {
         for (pictures in listOf(true, false)) {
             val phone = FakePrefs().apply { map.putAll(stored(emptyMap(), true)) }
             val own = mapOf("card_image" to REauSettings.OWN_CARD)
-            assertTrue(BackupSettings(phone, true) { settingsOver(it, true) }.write(own, fromDev = true, pictures))
+            assertTrue(BackupSettings(phone, true) { settingsOver(it, true) }.write(own, fromDev = true, pictures, places = false))
             assertEquals(if (pictures) REauSettings.OWN_CARD else REauSettings.DEFAULT_CARD, phone.map["card_image"])
         }
+        // Also when it is this phone that says so, and the file has nothing for it: its pictures may be marked no more.
+        val phone = FakePrefs().apply { map.putAll(stored(mapOf("card_image" to REauSettings.OWN_CARD), true)) }
+        assertTrue(BackupSettings(phone, true) { settingsOver(it, true) }.write(emptyMap(), fromDev = true, pictures = false, places = false))
+        assertEquals(REauSettings.DEFAULT_CARD, phone.map["card_image"])
     }
 
     @Test
     fun `the address of a picture that an earlier version kept does not leave`() {
         val settings = BackupSettings(FakePrefs().apply { map["card_image"] = "content://media/secret" }, true) { settingsOver(it, true) }
         assertFalse("card_image" in settings.read())
+    }
+
+    private val recording = mapOf("trip_history" to true, "trip_history_answered" to true, "parked_place" to true)
+
+    @Test
+    fun `with a place kept here no file turns off what keeps it, and with none it does`() {
+        for (off in recording.keys) for (places in listOf(true, false)) {
+            val phone = FakePrefs().apply { map.putAll(stored(recording, true)) }
+            val settings = BackupSettings(phone, true) { settingsOver(it, true) }
+            assertTrue(settings.write(recording + (off to false) + ("density" to 200), fromDev = true, pictures = true, places))
+            assertEquals("$off $places", places, settingsOver(phone, true).load().keepsParked)
+            assertEquals("the rest comes", 200, phone.map["density"])
+        }
+    }
+
+    @Test
+    fun `for how long the logs and the recordings stay is this phone's own`() {
+        val phone = FakePrefs().apply { map.putAll(stored(mapOf("log_keep_days" to 14), true)) }
+        val theirs = stored(mapOf("log_keep_days" to 7), true)
+        assertTrue(bring(theirs, fromDev = true, phone, dev = true))
+        // Nor by a file that somebody wrote.
+        assertTrue(BackupSettings(phone, true) { settingsOver(it, true) }.write(mapOf("log_keep_days" to 1), fromDev = true, pictures = true, places = false))
+        assertEquals(14, phone.map["log_keep_days"])
+    }
+
+    @Test
+    fun `the lock mode neither leaves nor is taken in`() {
+        val base = stored(emptyMap(), true)
+        val here = base["lock_mode_on"] as Boolean
+        val settings = BackupSettings(FakePrefs().apply { map.putAll(base) }, true) { settingsOver(it, true) }
+        assertEquals(emptyList<String>(), settings.read().keys.filter { "lock_mode" in it })
+        val phone = FakePrefs().apply { map.putAll(base) }
+        val said = mapOf("lock_mode_on" to !here)
+        assertTrue(BackupSettings(phone, true) { settingsOver(it, true) }.write(said, fromDev = true, pictures = true, places = false))
+        assertEquals(here, phone.map["lock_mode_on"])
+    }
+
+    @Test
+    fun `the encoder of another phone is not taken in where the default is the software one`() {
+        val theirs = mapOf("video_encoder" to VideoEncoder.PHONE.name, "video_encoder_chosen" to true, "density" to 200)
+        for (mediaTek in listOf(true, false)) {
+            val phone = FakePrefs()
+            settingsOver(phone, true, mediaTek).run { save(load().copy(videoEncoder = VideoEncoder.SOFTWARE)) }
+            val settings = BackupSettings(phone, true, { mediaTek }) { settingsOver(it, true, mediaTek) }
+            assertTrue(settings.write(theirs, fromDev = true, pictures = true, places = false))
+            assertEquals(if (mediaTek) VideoEncoder.SOFTWARE.name else VideoEncoder.PHONE.name, phone.map["video_encoder"])
+            assertEquals(200, phone.map["density"])
+        }
+    }
+
+    @Test
+    fun `how the trips are shown is kept also where there was never a trip`() {
+        val folder = tmp.root.resolve("none/trips")
+        val here = BackupChoices(choicesOf(TripChoices(folder)), dev = true)
+        val theirs = here.read() + mapOf(
+            "trips_solid" to true, "trips_moving" to false, "trips_full_hd" to true, "trips_places" to false, "trips_signs" to true, "trips_light" to true,
+            "trips_picture_numbers" to "a\nb", "trips_video_numbers" to "c",
+        )
+        here.write(theirs)
+        assertEquals(theirs, BackupChoices(choicesOf(TripChoices(folder)), dev = true).read())
+        assertEquals("the whole of it", 8, theirs.size)
+    }
+
+    @Test
+    fun `numbers alone make the folder too`() {
+        val folder = tmp.root.resolve("other/trips")
+        TripChoices(folder).pictureNumbers = listOf("a")
+        assertEquals(listOf("a"), TripChoices(folder).pictureNumbers)
+    }
+
+    @Test
+    fun `the question of the panel goes back to what it was`() {
+        for (was in PanelChoice.Question.entries) {
+            val question = PanelQuestionStore(FakePrefs()).apply { putBack(was) }
+            val choices = BackupChoices(listOf(choiceOf(question)), dev = true)
+            val before = BackupText.read(BackupText.write(choices.kept()))
+            choices.write(mapOf("panel_answered" to true))
+            assertEquals(PanelChoice.Question.DONE, question.question())
+            choices.putBack(before)
+            assertEquals(was, question.question())
+        }
     }
 }

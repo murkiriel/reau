@@ -102,6 +102,9 @@ internal object BackupText {
         }
     }.joinToString("")
 
+    /** What the file [name] of the folder [from] says; null when it is not there. */
+    fun of(from: File, name: String): Map<String, Any>? = File(from, name).takeIf { it.isFile }?.let { read(it.readText()) }
+
     fun read(text: String): Map<String, Any> = text.lineSequence().take(MOST_LINES).mapNotNull(::one).toMap()
 
     private fun one(line: String): Pair<String, Any>? {

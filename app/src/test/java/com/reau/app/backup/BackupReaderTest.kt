@@ -54,6 +54,8 @@ class BackupReaderTest {
         refused(BackupProblem.NOT_A_BACKUP, "a letter".toByteArray())
         refused(BackupProblem.NOT_A_BACKUP, zipped(mapOf("photo.jpg" to ByteArray(9))))
         refused(BackupProblem.NOT_A_BACKUP, zipped(mapOf("backup.txt" to "something else".toByteArray())))
+        val named = linkedMapOf("other.txt" to parts.getValue("backup.txt")) + (parts - "backup.txt")
+        refused(BackupProblem.NOT_A_BACKUP, zipped(named))
         refused(BackupProblem.NOT_A_BACKUP, ByteArrayOutputStream().also { TripCopy(from.store).write(it) }.toByteArray())
     }
 
@@ -75,8 +77,10 @@ class BackupReaderTest {
     }
 
     @Test
-    fun `one of a later format is said to be that`() =
-        refused(BackupProblem.NEWER, with("backup.txt" to parts.getValue("backup.txt").decodeToString().replaceFirst("reau-backup 1", "reau-backup 2").toByteArray()))
+    fun `one of a later format is said to be that`() {
+        val said = parts.getValue("backup.txt").decodeToString()
+        refused(BackupProblem.NEWER, with("backup.txt" to said.replaceFirst("reau-backup 1", "reau-backup 2").toByteArray()))
+    }
 
     @Test
     fun `one cut short, wherever it is`() {
@@ -88,18 +92,21 @@ class BackupReaderTest {
 
     @Test
     fun `two files of one name`() {
-        val twin = with("settings.txs" to "i density 220\n".toByteArray()).toString(Charsets.ISO_8859_1).replace("settings.txs", "settings.txt").toByteArray(Charsets.ISO_8859_1)
-        refused(BackupProblem.BROKEN, twin)
+        val latin = Charsets.ISO_8859_1
+        val twin = with("settings.txs" to "i density 220\n".toByteArray()).toString(latin).replace("settings.txs", "settings.txt")
+        refused(BackupProblem.BROKEN, twin.toByteArray(latin))
     }
 
     @Test
     fun `names that point elsewhere write nothing`() {
-        val names = listOf("../evil", "../../evil", "/evil", "pictures/../evil", "pictures/u1/../../../evil", "in/evil", "going", "../going", "../chosen", "evil/")
+        val names = listOf("../evil", "../../evil", "/evil", "pictures/../evil", "pictures/u1/../../../evil", "in/evil", "evil/") +
+            listOf("going", "../going", "../chosen", "../before/settings.txt", "before/settings.txt")
         val before = phone.all()
         val said = phone.take(with(*names.map { it to ByteArray(3) }.toTypedArray()))
         assertEquals("the rest of it is good", 1, said.trips)
         assertEquals(before, phone.all())
-        assertEquals(emptyList<String>(), folder.root.walkTopDown().filter { it.name == "evil" || it.name == "going" || it.name == "chosen" }.map { it.path }.toList())
+        val evil = setOf("evil", "going", "chosen", "before")
+        assertEquals(emptyList<String>(), folder.root.walkTopDown().filter { it.name in evil }.map { it.path }.toList())
     }
 
     @Test
@@ -119,9 +126,22 @@ class BackupReaderTest {
     }
 
     @Test
+    fun `a phone whose room ends in the middle of one large file`() {
+        val large = "picture".toByteArray() + ByteArray(3_500_000)
+        val bytes = with("pictures/u1/original.jpg" to large)
+        val coming = File(phone.staging, "in/pictures/u1/original.jpg")
+        // Only while that file is half here: before it, and after, there is room.
+        phone.room = { if (coming.length() in 1 until large.size) 0 else Long.MAX_VALUE / 2 }
+        refused(BackupProblem.NO_ROOM, bytes)
+        phone.room = { Long.MAX_VALUE / 2 }
+        assertEquals(null, phone.refusal(bytes))
+    }
+
+    @Test
     fun `whoever gives it up has nothing of it left, and hears no problem`() {
         var times = 0
-        assertThrows(CancellationException::class.java) { phone.desk().take({ ByteArrayInputStream(good) }) { if (++times == 3) throw CancellationException() } }
+        val giveUp = { if (++times == 3) throw CancellationException() }
+        assertThrows(CancellationException::class.java) { phone.desk().take({ ByteArrayInputStream(good) }, giveUp) }
         assertFalse(phone.staging.exists())
     }
 }

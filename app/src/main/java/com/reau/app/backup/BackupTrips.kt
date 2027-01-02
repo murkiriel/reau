@@ -2,6 +2,7 @@ package com.reau.app.backup
 
 import com.reau.app.bikes.BikeCopy
 import com.reau.app.bikes.BikeReturn
+import com.reau.app.settings.PanelType
 import com.reau.app.trips.TripCopy
 import com.reau.app.trips.TripParked
 import com.reau.app.trips.TripParkedFile
@@ -9,7 +10,9 @@ import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripsBack
 import com.reau.app.trips.TripsLack
 import com.reau.app.trips.TripsTooMuch
+import com.reau.app.trips.anyParked
 import com.reau.app.trips.eachEntry
+import com.reau.app.trips.parkedLoose
 import java.io.File
 import java.io.FilterOutputStream
 import java.io.InputStream
@@ -20,6 +23,12 @@ import java.io.OutputStream
  * added: nothing that is here is touched or comes twice, and of each place the newer one stays. [now] is the phone's clock.
  */
 internal class BackupTrips(private val store: TripStore, private val now: () -> Long = System::currentTimeMillis) {
+    /** How many trips are here. */
+    val count: Int get() = store.ids().size
+
+    /** Whether it is kept here where any motorcycle was left. */
+    val anyPlace: Boolean get() = store.anyParked()
+
     /** What is in a copy: how many [trips] and [bikes], and the [bytes] that they take once out of it. */
     class Found(val trips: Int, val bikes: Int, val bytes: Long)
 
@@ -29,9 +38,14 @@ internal class BackupTrips(private val store: TripStore, private val now: () -> 
         BackupEntry(BackupNames.TRIPS, packed = true) { out -> TripCopy(store, goOn).write(Unclosed(out), gpx = false, done = done) },
     )
 
+    /** A place kept for none that is shown here as the one of a motorcycle ([com.reau.app.trips.parkedOf]) goes as that one's: where the file goes, another may be alone. */
     private fun spots(): String {
-        val loose = listOf(DASH to store.parked, POD to store.parkedPod)
-        val own = store.book?.all().orEmpty().map { "${it.number}" to store.bikeSpots.of(it.number) }
+        val bikes = store.book?.all().orEmpty()
+        val own = bikes.map { "${it.number}" to store.bikeSpots.of(it.number) }
+        val loose = listOf(DASH to PanelType.DASH, POD to PanelType.POD).map { (name, type) ->
+            val alone = bikes.singleOrNull { it.type == type && it.here }?.takeIf { store.bikeSpots.of(it.number).read() == null }
+            (alone?.let { "${it.number}" } ?: name) to store.parkedLoose(type == PanelType.POD)
+        }
         return (loose + own).mapNotNull { (whose, file) -> file.read()?.let { "$whose ${it.line()}" } }.joinToString("")
     }
 
@@ -58,24 +72,28 @@ internal class BackupTrips(private val store: TripStore, private val now: () -> 
         return Found(trips, bikes, bytes)
     }
 
-    /**
-     * Adds what the copy in [folder] has. The trips come before the motorcycles that no trip is of: whose the trips of none are is told by the book as it was. [places]: where the motorcycle was left is kept on this phone.
-     * Done again after REau ended in the middle, it adds only what is lacking.
-     */
-    fun bring(folder: File, places: Boolean, goOn: () -> Unit, done: (Int) -> Unit): TripsBack {
+    /** Adds the trips of the copy in [folder], until [goOn] throws. Done again after that, or after REau ended in the middle, it adds only what is lacking. */
+    fun bring(folder: File, goOn: () -> Unit, done: (Int) -> Unit): TripsBack {
         val copy = File(folder, BackupNames.TRIPS).takeIf { it.isFile } ?: return TripsBack(0, 0, lacking = false)
-        val back = TripCopy(store, goOn).read({ copy.inputStream().buffered() }, done = done)
+        return TripCopy(store, goOn).read({ copy.inputStream().buffered() }, done = done)
+    }
+
+    /** Adds the motorcycles that no trip is of, after the trips: whose the trips of none are is told by the book as it was. [places]: where a motorcycle was left is kept on this phone. */
+    fun bringBikes(folder: File, places: Boolean) {
         val theirs = File(folder, HERE).takeIf { it.isFile }?.let { BikeCopy.read(it.readBytes()) }.orEmpty()
         val ours = store.book?.let { book -> BikeReturn(book, theirs).let { bikes -> theirs.associate { it.number to bikes.local(it.number) } } }.orEmpty()
         if (places) File(folder, BackupNames.SPOTS).takeIf { it.isFile }?.useLines { lines -> lines.take(MOST_SPOTS).forEach { bringSpot(it, ours) } }
-        return back
     }
+
+    /** The place of no motorcycle, unless one that is paired here would be shown as left there. */
+    private fun looseOf(type: PanelType): TripParkedFile? =
+        store.parkedLoose(type == PanelType.POD).takeIf { store.book?.all().orEmpty().none { it.type == type && it.here } }
 
     private fun bringSpot(line: String, ours: Map<Int, Int?>) {
         val theirs = TripParked.read("${line.substringAfter(' ')}\n")?.takeIf { it.atMs <= now() + AHEAD_MS } ?: return
-        val file: TripParkedFile = when (val whose = line.substringBefore(' ')) {
-            DASH -> store.parked
-            POD -> store.parkedPod
+        val file = when (val whose = line.substringBefore(' ')) {
+            DASH -> looseOf(PanelType.DASH)
+            POD -> looseOf(PanelType.POD)
             else -> whose.toIntOrNull()?.let { ours[it] }?.let(store.bikeSpots::of)
         } ?: return
         if (theirs.atMs > (file.read()?.atMs ?: Long.MIN_VALUE)) file.keep(theirs)
