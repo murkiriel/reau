@@ -197,6 +197,15 @@ internal class AapControlSensor(private val aapTransport: AapTransport) : AapCon
     }
 }
 
+/**
+ * The answer to Android Auto's [ping], on the channel it came by: the ping's own time goes back as it came. It is how whoever asked tells which ping was answered, and REau's clock
+ * may count from another moment.
+ */
+internal fun pingAnswer(ping: AapMessage): AapMessage {
+    val asked = ping.parse(Control.PingRequest.newBuilder()).build()
+    return AapMessage(ping.channel, Control.ControlMsgType.MESSAGE_PING_RESPONSE_VALUE, Control.PingResponse.newBuilder().setTimestamp(asked.timestamp).build())
+}
+
 internal class AapControlService(private val aapTransport: AapTransport, private val config: AaConfig) : AapControl {
 
     override fun execute(message: AapMessage): Int {
@@ -206,8 +215,7 @@ internal class AapControlService(private val aapTransport: AapTransport, private
                 return serviceDiscoveryRequest(request)
             }
             Control.ControlMsgType.MESSAGE_PING_REQUEST_VALUE -> {
-                message.parse(Control.PingRequest.newBuilder()).build() // parsed only to validate the payload
-                return pingRequest(message.channel)
+                return pingRequest(message)
             }
             // The answer to REau's own ping (AapTransport.pinger); arriving is all it has to do.
             Control.ControlMsgType.MESSAGE_PING_RESPONSE_VALUE -> return 0
@@ -260,9 +268,8 @@ internal class AapControlService(private val aapTransport: AapTransport, private
         return 0
     }
 
-    private fun pingRequest(channel: Int): Int {
-        val response = Control.PingResponse.newBuilder().setTimestamp(System.nanoTime()).build()
-        aapTransport.send(AapMessage(channel, Control.ControlMsgType.MESSAGE_PING_RESPONSE_VALUE, response))
+    private fun pingRequest(message: AapMessage): Int {
+        aapTransport.send(pingAnswer(message))
         return 0
     }
 
