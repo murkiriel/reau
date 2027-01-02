@@ -539,6 +539,79 @@ class DashCompositorTest {
         }
     }
 
+    // ── an encoder's surface that EGL refuses ──────────────────────────────────────────────────────────────
+
+    /** The new encoder's surface is in another producer's hands, so EGL refuses it: the running one must not notice. */
+    @Test
+    fun aSurfaceRefusedWhenItIsOfferedLeavesTheRunningEncoderDrawnOnAndLetsTheNewOneGo() {
+        val c = running()
+        assertTrue("only ${submitted.size} frames", awaitTrue { submitted.size >= 2 })
+        val surface = checkNotNull(newEncoder(CopyOnWriteArrayList()).inputSurface)
+        val painter = EglPainter(surface)
+        val letGo = CountDownLatch(1)
+        try {
+            assertFalse("the surface is taken: $log", c.offerOutput(surface) { letGo.countDown() })
+            assertTrue("the new encoder must be let go", letGo.await(3, TimeUnit.SECONDS))
+            assertTrue("the refusal is in the log: $log", log.any { "the output stays as it is" in it })
+            assertFalse("the output in use was not refused", c.outputRefused)
+            val before = submitted.size
+            assertTrue("the running encoder goes on being drawn on", awaitTrue(4_000) { submitted.size >= before + 4 })
+            assertEquals("and at the same pace, got $submitted", setOf(248L), submitted.toList().zipWithNext { a, b -> b - a }.toSet())
+        } finally {
+            painter.release()
+        }
+    }
+
+    /** What the loop does for an encoder built anew for big frames: its surface is made first, and only then does it take the output. */
+    @Test
+    fun aSurfaceOfferedFirstTakesTheOutputAndTheOldEncoderIsLetGo() {
+        val c = running()
+        Thread.sleep(SETTLE_MS)
+        val fromNew = CopyOnWriteArrayList<Out>()
+        val toNew = CopyOnWriteArrayList<Long>()
+        val fresh = newEncoder(fromNew)
+        val surface = checkNotNull(fresh.inputSurface)
+        val refused = CountDownLatch(1)
+        assertTrue("the surface was refused: $log", c.offerOutput(surface) { refused.countDown() })
+        val before = submitted.size
+        assertTrue("until the swap the running encoder is drawn on", awaitTrue { submitted.size > before })
+        assertTrue(toNew.isEmpty())
+
+        val letGo = CountDownLatch(1)
+        c.swapOutputThen(surface, onFrameSubmitted = { pts -> toNew += pts; fresh.frameSubmitted(pts) }) { letGo.countDown() }
+        assertEquals("the old encoder is let go by the time the swap returns", 0L, letGo.count)
+        val ofOld = submitted.size
+        assertTrue("only ${toNew.size} frames on the new encoder in 4 s: $log", awaitTrue(4_000) { toNew.size >= 5 })
+        assertEquals("nothing more is handed to the old one", ofOld, submitted.size)
+        assertFalse(c.outputRefused)
+        assertEquals("taken, so nobody let it go", 1L, refused.count)
+        assertTrue("the new encoder gave nothing out", awaitTrue { frames(fromNew).isNotEmpty() })
+        assertTrue("the new encoder opens with a keyframe", frames(fromNew).first().isKey)
+        c.clearOutput()
+    }
+
+    /** With nothing to go back to, the refusal is told ([DashCompositor.outputRefused]) until another encoder takes the output. */
+    @Test
+    fun anOutputThatIsRefusedIsToldUntilAnotherEncoderTakesIt() {
+        val c = running()
+        assertFalse(c.outputRefused)
+        val held = newEncoder(CopyOnWriteArrayList())
+        val surface = checkNotNull(held.inputSurface)
+        val painter = EglPainter(surface)
+        try {
+            c.setOutput(surface, onFrameSubmitted = held::frameSubmitted)
+            assertTrue("the loop reads it to build another: $log", c.outputRefused)
+        } finally {
+            painter.release()
+        }
+        val fresh = newEncoder()
+        val toNew = CopyOnWriteArrayList<Long>()
+        c.setOutput(checkNotNull(fresh.inputSurface)) { pts -> toNew += pts; fresh.frameSubmitted(pts) }
+        assertFalse("$log", c.outputRefused)
+        assertTrue("the video is back", awaitTrue(4_000) { toNew.size >= 2 })
+        c.clearOutput()
+    }
+
     // ── the rider's input: the answer is drawn at once ─────────────────────────────────────────────────────
 
     /** A slow compositor (a tick a second) just after a tick, with a new picture: the time of each frame the encoder was handed. */

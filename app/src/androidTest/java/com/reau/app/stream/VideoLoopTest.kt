@@ -1,10 +1,13 @@
 package com.reau.app.stream
 
 import android.graphics.Color
+import android.media.MediaCodecList
+import android.media.MediaFormat
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.dash.video.EncoderOutputPump
+import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.data.RideLogProbe
 import com.reau.app.video.DashCompositor
 import com.reau.app.video.TestPattern
@@ -12,6 +15,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CopyOnWriteArrayList
@@ -445,6 +449,76 @@ class VideoLoopTest {
 
         assertTrue("the failure must reach the log, got $log", log.any { "encoder output failing" in it && "the dash socket is gone" in it })
         assertTrue("frames must keep going out after a failed send", dash.packets.size > sent)
+    }
+
+    // ── the software encoder built anew for frames far over the ceiling ────────────────────────────────────
+
+    /** The settings of these tests, on Android's own software encoder: the only one that is built anew. A device without one skips the test. */
+    private fun onTheSoftwareEncoder(): VideoLoop.Settings {
+        val there = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
+            info.isEncoder && info.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_AVC, true) } &&
+                listOf("c2.android.", "OMX.google.").any { info.name.startsWith(it) }
+        }
+        assumeTrue("no software encoder of Android's on this device (skipped, not passed)", there)
+        return VideoLoop.Settings(ceilingFps = 4, videoEncoder = VideoEncoder.SOFTWARE)
+    }
+
+    /** Hands the output two keyframes far over the ceiling, made by hand, as if the encoder had made them. Returns how many packets had gone out before. */
+    private fun twoGiants(l: VideoLoop): Int {
+        val out = checkNotNull(l.outputForTest)
+        val byHand = Any()
+        out.switchTo(byHand)
+        val before = dash.packets.size
+        val giant = byteArrayOf(0, 0, 0, 1, 0x65) + ByteArray(70_000) { 0x11 }
+        repeat(2) { out.onEncoded(byHand, giant, true, 0) }
+        return before
+    }
+
+    private fun restarts() = log.count { "restarting the software encoder" in it }
+
+    private fun outputThreads() = Thread.getAllStackTraces().keys.count { it.name == EncoderOutputPump.THREAD_NAME && it.isAlive }
+
+    @Test
+    fun twoFramesFarOverTheCeilingBuildTheSoftwareEncoderAnewAndThePictureGoesOnFromIt() {
+        val l = newLoop(onTheSoftwareEncoder())
+        startSource()
+        assertTrue("the loop did not start: $log", l.start())
+        awaitUnits("the stream") { it.size >= 3 }
+        val before = twoGiants(l)
+        awaitThat("the restart") { restarts() == 1 && log.any { it.startsWith("encoder rebuilt:") } }
+        val fromNew = awaitUnits("the new encoder's frames") { all -> all.count { it.lastPacket >= before } >= 8 }.filter { it.lastPacket >= before }
+
+        assertTrue("the picture goes on from a keyframe with its parameter sets", fromNew.first().isKeyframeBundle)
+        assertTrue("none of the big ones went out", fromNew.all { it.nal.size < 60_000 })
+        val numbers = dash.packets.map { ((it[2].toInt() and 0xFF) shl 8) or (it[3].toInt() and 0xFF) }
+        assertEquals("no hole in the numbering and no start over", setOf(1), numbers.zipWithNext { a, b -> (b - a) and 0xFFFF }.toSet())
+        assertEquals("built anew once: $log", 1, restarts())
+        awaitThat("the old encoder let go") { outputThreads() == 1 }
+        assertTrue(l.isRunning)
+    }
+
+    /** A stop at any moment of a restart (the new encoder opening, its surface being made, the swap) waits for it and leaves no encoder behind. */
+    @Test
+    fun aStopInTheMiddleOfARestartLeavesNoEncoderBehind() {
+        val settings = onTheSoftwareEncoder()
+        newLoop(settings)
+        val c = checkNotNull(compositor)
+        startSource()
+        for (waitMs in 0L..450L step 50L) {
+            val l = VideoLoop(c, dash, settings, log = { log += it }).also { loop = it }
+            val sent = dash.packets.size
+            assertTrue("the loop did not start: $log", l.start())
+            awaitThat("the stream") { dash.packets.size > sent }
+            twoGiants(l)
+            Thread.sleep(waitMs)
+            val askedAt = SystemClock.elapsedRealtime()
+            l.stop()
+            val tookMs = SystemClock.elapsedRealtime() - askedAt
+            assertTrue("the stop took $tookMs ms, $waitMs ms after the big frames", tookMs < 5_000)
+            assertFalse(l.isRunning)
+            awaitThat("every encoder let go, stopped $waitMs ms after the big frames") { outputThreads() == 0 }
+        }
+        assertTrue("no stop met a restart: $log", restarts() > 0)
     }
 
     // ── the keyframe interval of the real encoder, and what the ride log says of its codec ─────────────────

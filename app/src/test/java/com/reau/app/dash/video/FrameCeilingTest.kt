@@ -119,7 +119,7 @@ class FrameCeilingTest {
         assertNull(ceiling.line(Verdict.HOLD, over, false, 100))
         assertEquals(
             "the give up is not silenced by the holds",
-            "frame ceiling: given up, P frame of 60001 B (ceiling 60000 B) goes as it is, no holding for 60 s unless the video is suspended or restarted or the encoder changes",
+            "frame ceiling: given up, P frame of 60001 B (ceiling 60000 B) goes as it is, no holding of frames up to 65000 B for 60 s unless the video is suspended or restarted or the encoder changes",
             ceiling.line(Verdict.GIVE_UP, over, false, 300),
         )
     }
@@ -151,5 +151,117 @@ class FrameCeilingTest {
         assertEquals(KeyframeCap.SUSTAINED_FLOOR, cap.factor, 1e-9)
         assertEquals(KeyframeCap.FLOOR, cap.onOversizeFrame(80_000, 60_000, held = true)!!.factor, 0.0)
         assertNull("already there", cap.onOversizeFrame(80_000, 60_000, held = true))
+    }
+
+    /** The sizes of a ride with the map still: the codec took three requests to come down. */
+    @Test
+    fun `the keyframes of a still map that went out before are held now, and the first that fits the second ceiling goes`() {
+        assertEquals(Verdict.SEND, ceiling.frame(48_198, 0))
+        assertEquals(Verdict.HOLD, ceiling.frame(62_389, 800))
+        assertEquals(Verdict.HOLD, ceiling.frame(70_755, 1_100))
+        for ((i, bytes) in listOf(70_755, 69_965, 70_875, 92_412).withIndex()) assertEquals("$bytes", Verdict.HOLD, ceiling.frame(bytes, 1_300 + i * 1_000L))
+        assertEquals("between the two ceilings, the turn being over: it goes", Verdict.GIVE_UP, ceiling.frame(62_000, 4_800))
+        // The rest of a minute: nothing up to the second ceiling is held, what is over it still is.
+        assertEquals(Verdict.SEND, ceiling.frame(62_000, 6_000))
+        assertEquals(Verdict.HOLD, ceiling.frame(102_270, 7_000))
+        assertEquals(Verdict.HOLD, ceiling.frame(102_908, 8_000))
+        assertEquals(Verdict.SEND, ceiling.frame(9_024, 9_000))
+        assertEquals("the ten seconds after a hold: still not over the second one", Verdict.HOLD, ceiling.frame(85_711, 11_000))
+    }
+
+    /** A ride at half the pace: a still screen, keyframes of 8 kB, and one of 95 kB on its own inside the rest after a give up. */
+    @Test
+    fun `one huge keyframe on its own during the rest is held, and the small one after it goes`() {
+        repeat(2) { assertEquals(Verdict.HOLD, ceiling.frame(70_000, it * 1_000L)) }
+        assertEquals(Verdict.GIVE_UP, ceiling.frame(62_000, 2_000))
+        assertEquals(Verdict.HOLD, ceiling.frame(95_332, 26_000))
+        assertEquals(Verdict.SEND, ceiling.frame(8_698, 26_800))
+        assertEquals(Verdict.HOLD, ceiling.frame(99_117, 85_000))
+        assertEquals(Verdict.SEND, ceiling.frame(8_439, 85_800))
+    }
+
+    /** The same ride as the still screen gives way to a moving map, the codec slow to come down. */
+    @Test
+    fun `a moving map with a slow codec lets one out after five seconds and resumes at the first keyframe under the second ceiling`() {
+        val sizes = listOf(66_321 to 0L, 70_361 to 1_000L, 88_247 to 2_300L, 88_274 to 3_300L, 92_581 to 6_000L, 73_202 to 10_100L, 64_760 to 13_100L)
+        val verdicts = sizes.map { (bytes, at) -> ceiling.frame(bytes, at) }
+        val hold = Verdict.HOLD
+        assertEquals(listOf(hold, hold, hold, hold, Verdict.GIVE_UP, hold, Verdict.GIVE_UP), verdicts)
+    }
+
+    @Test
+    fun `the second ceiling is 65000 bytes, and a codec that never gets under it lets one out every five seconds`() {
+        assertEquals(Verdict.HOLD, ceiling.frame(70_000, 0))
+        assertEquals(Verdict.HOLD, ceiling.frame(65_001, 100))
+        assertEquals(Verdict.HOLD, ceiling.frame(65_001, 4_999))
+        assertEquals(Verdict.GIVE_UP, ceiling.frame(65_001, 5_000))
+        assertEquals("and holds again at once", Verdict.HOLD, ceiling.frame(65_001, 6_000))
+        assertEquals(Verdict.HOLD, ceiling.frame(70_000, 10_999))
+        assertEquals(Verdict.GIVE_UP, ceiling.frame(70_000, 11_000))
+        assertEquals("65000 is not over it: the rest lets it go", Verdict.SEND, ceiling.frame(65_000, 12_000))
+    }
+
+    @Test
+    fun `in a long stop the keyframe is asked for every half second and not at each frame dropped`() {
+        fun dropHard(atMs: Long) {
+            assertEquals(Verdict.HOLD, ceiling.frame(70_000, atMs))
+            ceiling.wantKeyframe()
+        }
+        repeat(2) { dropHard(it * 100L) }
+        assertTrue(asked(100))
+        dropHard(200)
+        assertFalse(asked(200))
+        assertFalse(asked(599))
+        assertTrue(asked(600))
+    }
+
+    @Test
+    fun `frames far over the ceiling held in a row are counted, and one under the second ceiling or a fit starts over`() {
+        assertEquals(0, ceiling.hardHeld)
+        ceiling.frame(70_000, 0)
+        assertEquals(1, ceiling.hardHeld)
+        ceiling.frame(70_000, 500)
+        assertEquals(2, ceiling.hardHeld)
+        ceiling.frame(8_000, 1_000)
+        assertEquals(0, ceiling.hardHeld)
+        ceiling.frame(70_000, 20_000)
+        ceiling.frame(62_000, 20_500)
+        assertEquals("not in a row", 0, ceiling.hardHeld)
+        ceiling.reset()
+        ceiling.frame(70_000, 30_000)
+        ceiling.reset()
+        assertEquals(0, ceiling.hardHeld)
+    }
+
+    @Test
+    fun `only a software encoder is built anew, with two held, and every twenty seconds at most`() {
+        assertTrue(FrameCeiling.restartDue(2, software = true, nowMs = 5, lastMs = null))
+        assertFalse(FrameCeiling.restartDue(1, software = true, nowMs = 5, lastMs = null))
+        assertFalse(FrameCeiling.restartDue(2, software = false, nowMs = 5, lastMs = null))
+        assertFalse(FrameCeiling.restartDue(9, software = true, nowMs = 20_004, lastMs = 5))
+        assertTrue(FrameCeiling.restartDue(2, software = true, nowMs = 20_005, lastMs = 5))
+    }
+
+    @Test
+    fun `an encoder that takes the place of one that runs tries that one's codec and nothing else, not even the system's pick`() {
+        assertEquals(listOf<String?>("sw"), EncoderOrder.tries(listOf("chip", "sw", "other"), only = "sw"))
+        assertEquals("nor when the list does not have it", listOf<String?>("gone"), EncoderOrder.tries(listOf("chip"), only = "gone"))
+        val any = EncoderOrder.tries(listOf("chip", "sw"), only = null)
+        assertEquals("any other: the whole order, and the system's pick last", listOf("chip", "sw", null), any)
+    }
+
+    /** With nothing over the ceiling the two regulators decide what they decided before: every frame goes and nothing is asked or restarted. */
+    @Test
+    fun `a stream that never passes 60000 bytes is not touched`() {
+        val random = java.util.Random(7)
+        var now = 0L
+        repeat(2_000) {
+            val bytes = if (it % 97 == 0) 60_000 else 1 + random.nextInt(60_000)
+            now += 250
+            assertEquals(Verdict.SEND, ceiling.frame(bytes, now))
+            assertNull(ceiling.line(Verdict.SEND, bytes, true, now))
+            assertFalse(ceiling.takeAsk { error("no hold, no clock") })
+            assertFalse(FrameCeiling.restartDue(ceiling.hardHeld, software = true, nowMs = now, lastMs = null))
+        }
     }
 }
