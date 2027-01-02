@@ -517,7 +517,7 @@
     <string name="group_video_profiles">Profili video</string>
     <string name="group_card">Sfondo</string>
     <string name="pairing_known_title">Cruscotto noto</string>
-    <string name="pairing_known_info">È il cruscotto di cui REau conosce già il nome Wi-Fi completo, che gli serve per connettersi. \"Dimentica\" elimina quel nome, tutto ciò che il cruscotto ha comunicato (i dati della moto qui sotto) e la rete suggerita ad Android; dopo, REau cerca di nuovo il cruscotto (con REau aperto il nome compare da solo) oppure scrivi tu il nome completo. Usalo quando cambi moto o cruscotto.</string>
+    <string name="pairing_known_info">È il cruscotto di cui REau conosce già il nome Wi-Fi completo, che gli serve per connettersi. \"Dimentica\" elimina quel nome, tutto ciò che il cruscotto ha comunicato (i dati della moto qui sotto) e la rete suggerita ad Android; dopo, REau cerca di nuovo il cruscotto (con REau aperto il nome compare da solo) oppure scrivi tu il nome completo. Usalo per una moto che non hai più o per il cruscotto sbagliato; per un\'altra moto, tocca \"Aggiungi un\'altra moto\".</string>
     <string name="pairing_unknown_title">Nessun cruscotto noto</string>
     <string name="pairing_unknown_sub">Ricerca del Wi-Fi del cruscotto</string>
     <string name="action_forget">Dimentica</string>
@@ -1519,7 +1519,7 @@
     <string name="help_pod_pin_title">Il PIN del Pod</string>
     <string name="help_pod_pin_text">Il Pod mostra un PIN sul suo schermo. Scrivilo nella scheda “PIN del Pod” della schermata iniziale: 3 tentativi, 2 minuti.</string>
     <string name="help_pod_not_found_title">Pod non trovato</string>
-    <string name="help_pod_not_found_text">Accendi il Pod, tieni acceso il Bluetooth del telefono e restagli vicino. Se un altro telefono o un’altra app è collegato al Pod, scollegalo. REau cerca per 30 minuti, poi rinuncia.</string>
+    <string name="help_pod_not_found_text">Accendi il Pod, tieni acceso il Bluetooth del telefono e restagli vicino. Se un altro telefono o un\'altra app è collegato al Pod, scollegalo. REau cerca per 30 minuti, poi rinuncia.</string>
     <string name="help_pod_gave_up_title">Il Pod non si è connesso</string>
     <string name="help_notifications_pod_title">Notifiche sullo schermo</string>
     <string name="help_why_each_pod_text">Tocca una riga per vedere il motivo. Internet serve solo per il meteo e gli aggiornamenti; il resto resta tra telefono e Pod.</string>

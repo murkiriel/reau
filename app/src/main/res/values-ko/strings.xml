@@ -509,7 +509,7 @@
     <string name="group_video_profiles">영상 프로필</string>
     <string name="group_card">배경화면</string>
     <string name="pairing_known_title">알려진 계기판</string>
-    <string name="pairing_known_info">REau가 Wi-Fi 전체 이름을 이미 알고 있는 계기판이며, 연결하려면 이 이름이 필요합니다. \"삭제\"는 그 이름과 계기판이 알려 준 모든 정보(아래의 오토바이 정보), Android에 추천한 네트워크를 지우며, 그 뒤에는 REau가 계기판을 다시 찾거나(REau를 열어 두면 이름이 저절로 나타납니다) 전체 이름을 직접 입력합니다. 오토바이나 계기판을 바꿀 때 사용하세요.</string>
+    <string name="pairing_known_info">REau가 Wi-Fi 전체 이름을 이미 알고 있는 계기판이며, 연결하려면 이 이름이 필요합니다. \"삭제\"는 그 이름과 계기판이 알려 준 모든 정보(아래의 오토바이 정보), Android에 추천한 네트워크를 지우며, 그 뒤에는 REau가 계기판을 다시 찾거나(REau를 열어 두면 이름이 저절로 나타납니다) 전체 이름을 직접 입력합니다. 더는 타지 않는 오토바이나 잘못된 계기판일 때 사용하고, 다른 오토바이라면 \"다른 오토바이 추가\"를 탭하세요.</string>
     <string name="pairing_unknown_title">알려진 계기판 없음</string>
     <string name="pairing_unknown_sub">계기판 Wi-Fi를 찾는 중</string>
     <string name="action_forget">삭제</string>

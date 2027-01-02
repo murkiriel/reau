@@ -44,6 +44,14 @@ class ShownFitTest {
     }
 
     @Test
+    fun `with the map's crop always, the joystick's zoom is on every screen`() {
+        settings = settings.copy(mapCropAlways = true)
+        val always = ShownFit(zoom, { settings.cropScreen(watch.screen.value) }) { placed += it }
+        for (screen in AaScreen.entries) always.remap(settings.mappingFor(screen))
+        assertEquals(List(AaScreen.entries.size) { zoom.apply(settings.navMapping) }, placed)
+    }
+
+    @Test
     fun `a screen not known takes the apps' crop`() {
         follower.on(AaScreen.UNKNOWN)
         assertEquals(listOf(settings.mapping), placed)

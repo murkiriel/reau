@@ -8,7 +8,7 @@ interface ZoomMemory {
 /**
  * The map's zoom from the dash's joystick: [percent] from 100 (the picture as the fit puts it) to [MAX] in steps of [STEP], the
  * bottom edge of the picture kept ([fromBottom]). It sits on top of the fit and the zoom of the settings, for the navigation apps only
- * ([appliesTo]): the app menu and the other apps (Spotify, the phone...) are laid out for the whole picture and a zoomed one cuts them.
+ * ([appliesTo]; for every screen with "Sempre recortar o mapa", when the caller gives the map for all of them): the app menu and the other apps (Spotify, the phone...) are laid out for the whole picture and a zoomed one cuts them.
  * Each change is kept in [memory] and the next projection starts from it (it starts at 100 with none).
  */
 class LiveZoom(private val memory: ZoomMemory? = null) {

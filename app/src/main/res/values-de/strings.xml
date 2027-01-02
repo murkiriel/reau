@@ -513,7 +513,7 @@
     <string name="group_video_profiles">Videoprofile</string>
     <string name="group_card">Hintergrundbild</string>
     <string name="pairing_known_title">Bekanntes Dashboard</string>
-    <string name="pairing_known_info">Dies ist das Dashboard, dessen vollständigen WLAN-Namen REau schon kennt und den er zum Verbinden braucht. \"Vergessen\" löscht diesen Namen, alles, was das Dashboard gemeldet hat (die Motorraddaten unten), und das an Android vorgeschlagene Netzwerk; danach sucht REau das Dashboard erneut (bei geöffnetem REau erscheint der Name von selbst), oder du gibst den vollständigen Namen ein. Nutze es, wenn du Motorrad oder Dashboard wechselst.</string>
+    <string name="pairing_known_info">Dies ist das Dashboard, dessen vollständigen WLAN-Namen REau schon kennt und den er zum Verbinden braucht. \"Vergessen\" löscht diesen Namen, alles, was das Dashboard gemeldet hat (die Motorraddaten unten), und das an Android vorgeschlagene Netzwerk; danach sucht REau das Dashboard erneut (bei geöffnetem REau erscheint der Name von selbst), oder du gibst den vollständigen Namen ein. Nutze es für ein Motorrad, das du nicht mehr hast, oder für das falsche Dashboard; für ein anderes Motorrad tippe auf \"Weiteres Motorrad hinzufügen\".</string>
     <string name="pairing_unknown_title">Kein bekanntes Dashboard</string>
     <string name="pairing_unknown_sub">Suche nach dem WLAN des Dashboards</string>
     <string name="action_forget">Vergessen</string>

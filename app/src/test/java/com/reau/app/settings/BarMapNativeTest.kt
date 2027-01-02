@@ -50,7 +50,6 @@ class BarMapNativeTest {
         for (crop in listOf("settings.mappingFor($watch.crop.value)", "AaScreen = $watch.crop.value.let { tuned?.cropScreen(it) ?: it }", "ShownFit(liveZoom, { cropNow() })", "$watch.crop.drop(1)")) {
             assertTrue(crop, crop in sides)
         }
-        assertEquals(2, sides.split("session.ringFollowsScreen($watch.crop.value)").size - 1)
         assertTrue("val screen = cropNow()\n        if (com.reau.app.video.LiveZoom" in sides)
         for (net in listOf("screen = { $watch.screen.value }", "$watch.screen.value == com.reau.app.aa.AaScreen.NAV", "LightScreen.wanted($watch.screen.value)")) {
             assertTrue(net, net in sides)

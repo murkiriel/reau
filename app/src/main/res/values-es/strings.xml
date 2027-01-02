@@ -525,7 +525,7 @@
     <string name="group_video_profiles">Perfiles de video</string>
     <string name="group_card">Fondo</string>
     <string name="pairing_known_title">Tablero conocido</string>
-    <string name="pairing_known_info">Este es el tablero cuyo nombre completo de Wi-Fi REau ya conoce y que necesita para conectarse. \"Olvidar\" borra ese nombre, todo lo que el tablero ha reportado (los datos de la moto de abajo) y la red sugerida a Android; después, REau vuelve a buscar el tablero (con REau abierto, el nombre aparece solo) o tú escribes el nombre completo. Úsalo cuando cambies de moto o de tablero.</string>
+    <string name="pairing_known_info">Este es el tablero cuyo nombre completo de Wi-Fi REau ya conoce y que necesita para conectarse. \"Olvidar\" borra ese nombre, todo lo que el tablero ha reportado (los datos de la moto de abajo) y la red sugerida a Android; después, REau vuelve a buscar el tablero (con REau abierto, el nombre aparece solo) o tú escribes el nombre completo. Úsalo para una moto que ya no tienes o para el tablero equivocado; para otra moto, toca \"Añadir otra moto\".</string>
     <string name="pairing_unknown_title">Ningún tablero conocido</string>
     <string name="pairing_unknown_sub">Buscando el Wi-Fi del tablero</string>
     <string name="action_forget">Olvidar</string>

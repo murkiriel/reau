@@ -252,11 +252,11 @@ class PodGattTest {
     }
 
     @Test
-    fun `a write of another device is left out only while the pod is linked by its own address`() {
-        assertTrue(PodGatt.fromAnother("AA:01", "AA:02") { true })
-        assertFalse("the pod may have two addresses: it is not linked by the one it was called by", PodGatt.fromAnother("AA:01", "AA:02") { false })
-        assertFalse("the pod's own", PodGatt.fromAnother("aa:02", "AA:02") { error("not asked") })
-        assertFalse("no pod", PodGatt.fromAnother("AA:01", null) { error("not asked") })
-        assertFalse(PodGatt.fromAnother(null, "AA:02") { true })
+    fun `a write of another device is left out only once the pod wrote by its own address`() {
+        assertTrue(PodGatt.fromAnother("AA:01", "AA:02", podWrote = true))
+        assertFalse("the pod may have two addresses, and this be the other", PodGatt.fromAnother("AA:01", "AA:02", podWrote = false))
+        assertFalse("the pod's own", PodGatt.fromAnother("aa:02", "AA:02", podWrote = true))
+        assertFalse("no pod", PodGatt.fromAnother("AA:01", null, podWrote = true))
+        assertFalse(PodGatt.fromAnother(null, "AA:02", podWrote = true))
     }
 }

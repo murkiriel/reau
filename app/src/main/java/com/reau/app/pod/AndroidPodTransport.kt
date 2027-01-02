@@ -99,6 +99,9 @@ class AndroidPodTransport(
 
     /** The [generation] in which a write of another device was said ([fromAnother]). */
     private var otherSaidAt = -1
+
+    /** The [generation] in which the pod wrote by the address that the link was made with ([fromAnother]). */
+    private var podWroteAt = -1
     private var gate: PodGatt.StartGate? = null
     private val descriptorQueue = ArrayDeque<BluetoothGattDescriptor>()
     private var phoneAsked = false
@@ -508,11 +511,9 @@ class AndroidPodTransport(
 
     /** A write of a device that is not the pod ([PodGatt.fromAnother]); said once for each link, with no address. */
     private fun fromAnother(writer: BluetoothDevice): Boolean {
-        val pod = gatt?.device ?: tried
-        val other = PodGatt.fromAnother(writer.address, pod?.address) {
-            val links = appContext.getSystemService(BluetoothManager::class.java)
-            secure("server") { links?.getConnectedDevices(BluetoothProfile.GATT)?.any { it.address == pod?.address } } == true
-        }
+        val pod = (gatt?.device ?: tried)?.address
+        val other = PodGatt.fromAnother(writer.address, pod, podWroteAt == generation)
+        if (writer.address == pod) podWroteAt = generation
         if (other && otherSaidAt != generation) {
             otherSaidAt = generation
             say("server: another device wrote to it, left out")

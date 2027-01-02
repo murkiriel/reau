@@ -49,7 +49,7 @@ class PodBluetoothTest {
         val source = java.io.File("src/main/java/com/reau/app/pod/PodBluetooth.kt").readText()
         assertTrue("Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)" in source)
         assertTrue("hearFromAndroid(context, mine, BluetoothAdapter.ACTION_STATE_CHANGED, handler)" in source)
-        assertFalse("one of the Bluetooth never comes to a receiver that is not exported", "RECEIVER_NOT_EXPORTED" in source)
+        assertFalse("heard whichever part of Android sends it", "RECEIVER_NOT_EXPORTED" in source)
         assertFalse("the pod's package does not log", "RideDiagnostics" in source)
     }
 }

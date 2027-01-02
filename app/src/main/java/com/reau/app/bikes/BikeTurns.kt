@@ -7,13 +7,13 @@ import com.reau.app.service.Projection
 import com.reau.app.settings.PanelType
 
 /**
- * The pairings of the motorcycles, one step at a time whoever asks ([step]): the book's thread, the service's worker at each Ligar ([ligar]), the screen's search for the dash. With each motorcycle's pairing off (a release)
+ * The pairings of the motorcycles, one step at a time whoever asks ([step]): the book's thread, the service's worker at each Ligar ([ligar]), the screen's search for the dash. With each motorcycle's pairing off (no build of today)
  * no step is taken and nothing is opened, unless one was left to be undone.
  */
 internal class BikeTurns(private val phone: Phone, val asked: LigarAsked = LigarAsked()) {
     /** What is asked of the phone. */
     class Phone(
-        /** The switch, in a build that has it. */
+        /** The switch: on in every build. */
         val on: () -> Boolean,
         /** What is kept, if it ever was. */
         val made: () -> BikeLinkStore?,

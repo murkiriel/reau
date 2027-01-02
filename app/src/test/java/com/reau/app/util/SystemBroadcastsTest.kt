@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The broadcasts that Android sends from a part of it other than its core: heard by an exported receiver, or never ([hearFromAndroid]). */
+/** The broadcasts that only Android sends, maybe from a part of it other than its core: heard by an exported receiver ([hearFromAndroid]). */
 class SystemBroadcastsTest {
     private val sources = File("src/main/java").walkTopDown().filter { it.extension == "kt" }.associate { it.name to it.readText() }
 

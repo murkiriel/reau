@@ -217,10 +217,10 @@ object PodGatt {
 
     /**
      * Whether a write to the local server, from the device [writer], is of another device than the [pod] that the link is with (or is being made with): then it is answered and goes nowhere. Some phones may name one device by
-     * two addresses, so another address alone does not say it: the pod must also be [linked] to the phone by its own, asked only when the addresses differ. With no pod at all there is no link and nothing reaches the session.
+     * two addresses, so another address alone does not say it: the pod must already have written by its own in this link ([podWrote]). With no pod at all there is no link and nothing reaches the session.
      */
-    fun fromAnother(writer: String?, pod: String?, linked: () -> Boolean): Boolean =
-        pod != null && writer != null && !writer.equals(pod, ignoreCase = true) && linked()
+    fun fromAnother(writer: String?, pod: String?, podWrote: Boolean): Boolean =
+        pod != null && writer != null && !writer.equals(pod, ignoreCase = true) && podWrote
 
     /** Whether what the pod wrote to the local server goes on to the session: only while the link is ready, and only if it is not empty. The lab's observer sees it either way. */
     fun reachesSession(linkReady: Boolean, size: Int): Boolean = linkReady && size > 0

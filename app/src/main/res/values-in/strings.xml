@@ -509,7 +509,7 @@
     <string name="group_video_profiles">Profil video</string>
     <string name="group_card">Wallpaper</string>
     <string name="pairing_known_title">Dasbor yang dikenal</string>
-    <string name="pairing_known_info">Ini dasbor yang nama Wi-Fi lengkapnya sudah diketahui REau, yang dibutuhkan untuk menyambung. \"Lupakan\" menghapus nama itu, semua yang pernah dilaporkan dasbor (data motor di bawah), dan jaringan yang disarankan ke Android; setelah itu REau mencari dasbor lagi (saat REau terbuka, namanya muncul sendiri) atau Anda mengetik nama lengkapnya. Gunakan saat Anda berganti motor atau dasbor.</string>
+    <string name="pairing_known_info">Ini dasbor yang nama Wi-Fi lengkapnya sudah diketahui REau, yang dibutuhkan untuk menyambung. \"Lupakan\" menghapus nama itu, semua yang pernah dilaporkan dasbor (data motor di bawah), dan jaringan yang disarankan ke Android; setelah itu REau mencari dasbor lagi (saat REau terbuka, namanya muncul sendiri) atau Anda mengetik nama lengkapnya. Gunakan untuk motor yang tidak Anda miliki lagi atau dasbor yang salah; untuk motor lain, ketuk \"Tambahkan motor lain\".</string>
     <string name="pairing_unknown_title">Tidak ada dasbor yang dikenal</string>
     <string name="pairing_unknown_sub">Mencari Wi-Fi dasbor</string>
     <string name="action_forget">Lupakan</string>

@@ -95,6 +95,9 @@ class CropIsNativeTest {
     fun `the focus is taken away on the map only, and the rings are told the crop's screen`() {
         val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
         assertTrue("val onNavigation = { com.reau.app.aa.AaScreens.watch.screen.value == com.reau.app.aa.AaScreen.NAV }" in sides)
-        assertEquals(2, sides.split("session.ringFollowsScreen(com.reau.app.aa.AaScreens.watch.crop.value)").size - 1)
+        assertEquals("the start, each screen, the ring's switch and the crop's", 4, sides.split("session.ringFollowsScreen(cropNow())").size - 1)
+        assertTrue("if (before.mapCropAlways != settings.mapCropAlways) session.ringFollowsScreen(cropNow())\n" in sides)
+        assertEquals(4, sides.split("ringFollowsScreen(").size - 1)
+        assertTrue("no zoom is moved unseen", "if (setup.card != null) {" in sides.substringAfter("private fun zoomHere(").substringBefore("val screen = cropNow()"))
     }
 }

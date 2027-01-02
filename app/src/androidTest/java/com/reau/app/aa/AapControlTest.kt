@@ -244,7 +244,7 @@ class AapControlTest {
         val pong = next("ping response")
         assertEquals(Channel.ID_CTR, pong.channel)
         assertEquals(Control.ControlMsgType.MESSAGE_PING_RESPONSE_VALUE, pong.type)
-        assertTrue(Control.PingResponse.parseFrom(pong.body).timestamp > 0)
+        assertEquals(42L, Control.PingResponse.parseFrom(pong.body).timestamp)
     }
 
     @Test

@@ -565,7 +565,7 @@
     <string name="group_video_profiles">Video profiles</string>
     <string name="group_card">Wallpaper</string>
     <string name="pairing_known_title">Known dash</string>
-    <string name="pairing_known_info">This is the dash whose full Wi-Fi name REau already knows, which it needs to connect. \"Forget\" deletes that name, everything the dash has reported (the bike data below) and the network suggested to Android; after that, REau looks for the dash again (with REau open, the name shows up on its own) or you type the full name. Use it when you change motorcycle or dash.</string>
+    <string name="pairing_known_info">This is the dash whose full Wi-Fi name REau already knows, which it needs to connect. \"Forget\" deletes that name, everything the dash has reported (the bike data below) and the network suggested to Android; after that, REau looks for the dash again (with REau open, the name shows up on its own) or you type the full name. Use it for a motorcycle you no longer have or for the wrong dash; for another motorcycle, tap \"Add another motorcycle\" instead.</string>
     <string name="pairing_unknown_title">No known dash</string>
     <string name="pairing_unknown_sub">Looking for the dash Wi-Fi</string>
     <string name="action_forget">Forget</string>
