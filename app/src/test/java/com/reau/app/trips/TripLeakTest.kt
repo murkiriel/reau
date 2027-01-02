@@ -238,7 +238,7 @@ class TripLeakTest {
             // The screens of the motorcycles: their data, and the trips that are of none.
             "ui/BikeDataScreen.kt", "ui/BikesLoosePage.kt",
             // The backup of the whole app, which has the copy of the trips in it.
-            "backup/BackupAndroid.kt", "backup/BackupChange.kt", "backup/BackupChoices.kt", "backup/BackupDesk.kt",
+            "backup/BackupAndroid.kt", "backup/BackupChange.kt", "backup/BackupChoices.kt", "backup/BackupCounts.kt", "backup/BackupDesk.kt",
             "backup/BackupPictures.kt", "backup/BackupReader.kt", "backup/BackupRunner.kt", "backup/Backups.kt", "backup/BackupTrips.kt",
         )
         assertEquals("the web server, the dash, the Pod, the video, the recordings and the log do not", allowed, know)

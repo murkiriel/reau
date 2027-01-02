@@ -516,7 +516,7 @@ class AndroidPodTransport(
         if (writer.address == pod) podWroteAt = generation
         if (other && otherSaidAt != generation) {
             otherSaidAt = generation
-            say("server: another device wrote to it, left out")
+            say("server: a write that is not the Pod's was left out")
         }
         return other
     }

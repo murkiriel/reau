@@ -56,7 +56,7 @@ class TripWithNoScreenTest {
                 "ui/TripsScreen.kt" to listOf("erase", "look", "status", "store"), "ui/TripsScreenBikes.kt" to listOf("eraseBike"),
                 "ui/BikeDataScreen.kt" to listOf("change", "erase", "status", "store"), "bikes/BikeShelves.kt" to listOf("store"), "ui/TripTile.kt" to listOf("look", "status", "store"), "ui/TripScreen.kt" to listOf("change", "logOf"),
                 "ui/TripOut.kt" to listOf("change"), "bikes/BikeWatch.kt" to listOf("change", "runs", "store"), "ui/TripOpenHost.kt" to listOf("change"), "ui/TripHomeCard.kt" to listOf("change", "status", "store"), "ui/TripPlacesCard.kt" to listOf("change", "mark", "status", "store"), "ui/TripNotice.kt" to listOf("follow"),
-                "backup/BackupAndroid.kt" to listOf("store"), "backup/Backups.kt" to listOf("change", "follow"),
+                "backup/BackupAndroid.kt" to listOf("store"), "backup/BackupCounts.kt" to listOf("store"), "backup/Backups.kt" to listOf("change", "follow"),
             ),
             asked,
         )
