@@ -14,12 +14,14 @@ import com.reau.app.settings.REauSettings
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
  * Finds and fills in the dash's Wi-Fi by itself. While REau is on screen and the dash's whole Wi-Fi name is not known
- * ([DashFinder]): with the Wi-Fi list allowed, a scan is asked of Android and every new list is read ([learn]) until
+ * ([DashFinder]): with the Wi-Fi list allowed, a scan is asked of Android, again every [SCAN_EVERY_MS], and every new list is read ([learn]) until
  * the dash's name is in it; without it, Android is asked once ([ask]). Nothing runs with REau off screen (Android gives
  * the list only to an app in use).
  *
@@ -42,8 +44,8 @@ internal class DashSearch(
     /** Whether the search is not wanted at all (the Tripper Pod mode, which has no dash), read on [Offload.io] with [known]. Set once, by whoever builds this. */
     @Volatile internal var searchOff: () -> Boolean = { false }
 
-    /** Where the reads go: [io] is the dispatcher they run on, [scope] the one (the screen's thread) the decision that follows is taken on. */
-    class Offload(val scope: CoroutineScope, val io: CoroutineDispatcher)
+    /** Where the reads go: [io] is the dispatcher they run on, [scope] the one (the screen's thread) the decision that follows is taken on. The scans are asked for again every [scanEveryMs]. */
+    class Offload(val scope: CoroutineScope, val io: CoroutineDispatcher, val scanEveryMs: Long = SCAN_EVERY_MS)
 
     /** What the search needs of Android's Wi-Fi: the broadcast of a new list of networks, and a scan asked for. A test puts its own here. */
     interface Scans {
@@ -81,6 +83,9 @@ internal class DashSearch(
     ) : this(OfActivity(activity), offload, known, decide, ask, learn)
 
     private var listening = false
+
+    /** The scans asked for again while the lists are listened to. Main thread only. */
+    private var scanning: Job? = null
 
     /** The screen is on, between [onResume] and [onPause]. Main thread only. */
     private var resumed = false
@@ -149,12 +154,26 @@ internal class DashSearch(
             scans.listen(results)
             listening = true
         }
-        scans.scan()
+        // A phone at rest on the house's Wi-Fi makes no scan of its own: the one asked for as the screen came on would be the only one, and a motorcycle switched on after it never seen.
+        scanning?.cancel()
+        scanning = offload.scope.launch(onScreen ?: return) {
+            while (isActive) {
+                scans.scan()
+                delay(offload.scanEveryMs)
+            }
+        }
     }
 
     private fun stop() {
+        scanning?.cancel()
+        scanning = null
         if (!listening) return
         scans.unlisten(results)
         listening = false
+    }
+
+    internal companion object {
+        /** Android takes four scans every two minutes from an app on screen: one more often than this would be refused. */
+        const val SCAN_EVERY_MS = 31_000L
     }
 }

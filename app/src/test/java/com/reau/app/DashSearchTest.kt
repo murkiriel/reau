@@ -29,7 +29,8 @@ class DashSearchTest {
     private class RecordingScans : DashSearch.Scans {
         val registered = mutableListOf<BroadcastReceiver>()
         var unregistered = 0
-        var scans = 0
+
+        @Volatile var scans = 0
 
         override fun listen(receiver: BroadcastReceiver) {
             registered += receiver
@@ -53,6 +54,7 @@ class DashSearchTest {
         var step: DashFinder.Step,
         scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined),
         io: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Unconfined,
+        everyMs: Long = DashSearch.SCAN_EVERY_MS,
         known: () -> Boolean = { true },
     ) {
         val scans = RecordingScans()
@@ -61,7 +63,7 @@ class DashSearchTest {
 
         /** The Tripper Pod mode's answer: no search at all. */
         var off = false
-        val search = DashSearch(scans, DashSearch.Offload(scope, io), known, decide = { step }, ask = { asked++ }, learn = { learned++ }).also { it.searchOff = { off } }
+        val search = DashSearch(scans, DashSearch.Offload(scope, io, everyMs), known, decide = { step }, ask = { asked++ }, learn = { learned++ }).also { it.searchOff = { off } }
 
         /** A new list of networks arrives, to every receiver that is listening. */
         fun listArrives() = scans.registered.forEach { it.onReceive(android.content.ContextWrapper(null), Intent()) }
@@ -132,6 +134,49 @@ class DashSearchTest {
         rig.search.onResume(owner)
         rig.search.onResume(owner)
         assertEquals(2, rig.scans.scans)
+    }
+
+    /** Waits until [what] is so, a few seconds at most. */
+    private fun soon(what: () -> Boolean): Boolean {
+        repeat(500) { if (what()) return true else Thread.sleep(10) }
+        return what()
+    }
+
+    @Test
+    fun `while searching a scan is asked for again and again, for a motorcycle switched on after the screen came on`() {
+        val rig = Rig(DashFinder.Step.SEARCH, everyMs = 10)
+        rig.search.onResume(owner)
+        assertTrue("asked for ${rig.scans.scans} times", soon { rig.scans.scans >= 4 })
+        rig.search.onPause(owner)
+    }
+
+    @Test
+    fun `no scan is asked for after the screen went off or the name became known`() {
+        val gone = Rig(DashFinder.Step.SEARCH, everyMs = 30)
+        gone.search.onResume(owner)
+        gone.search.onPause(owner)
+        val known = Rig(DashFinder.Step.SEARCH, everyMs = 30)
+        known.search.onResume(owner)
+        known.step = DashFinder.Step.KNOWN
+        known.listArrives()
+        Thread.sleep(200)
+        assertEquals("the screen off", 1, gone.scans.scans)
+        assertEquals("the name known", 1, known.scans.scans)
+    }
+
+    @Test
+    fun `the screen coming back does not add to the scans asked for by time`() {
+        val rig = Rig(DashFinder.Step.SEARCH, everyMs = 300)
+        repeat(5) { rig.search.onResume(owner) }
+        Thread.sleep(450)
+        assertEquals("one for each return, and one by time", 6, rig.scans.scans)
+        rig.search.onPause(owner)
+    }
+
+    @Test
+    fun `Android takes four scans every two minutes, and no more are asked for`() {
+        assertTrue(DashSearch.SCAN_EVERY_MS * 4 > 2 * 60_000)
+        assertTrue("seldom enough to be of use", DashSearch.SCAN_EVERY_MS <= 40_000)
     }
 
     @Test
