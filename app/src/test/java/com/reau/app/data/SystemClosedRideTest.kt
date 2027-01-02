@@ -326,7 +326,8 @@ class SystemClosedRideTest {
     @Test
     fun `with no summary the mark of the projection is the witness, near the exit or in the resume that followed it`() {
         assertTrue("a beat just before the death", SystemClosedRide.projectionWasOn(null, diedAt, kept(diedAt - 50_000)))
-        assertTrue("the beat of the death itself", SystemClosedRide.projectionWasOn(null, diedAt, kept(diedAt + 5_000)))
+        assertTrue("the beat of the death itself", SystemClosedRide.projectionWasOn(null, diedAt, kept(diedAt + 1_000)))
+        assertFalse("a Ligar seconds after REau was closed on Parado", SystemClosedRide.projectionWasOn(null, diedAt, kept(diedAt + 5_000)))
         assertFalse("a mark of long before: that projection ended some other way", SystemClosedRide.projectionWasOn(null, diedAt, kept(diedAt - 3 * minute)))
         assertFalse("a projection begun by the rider well after", SystemClosedRide.projectionWasOn(null, diedAt, kept(diedAt + 30_000)))
         assertTrue("the system's restart of the projection, seconds after", SystemClosedRide.projectionWasOn(null, diedAt, kept(diedAt + 40_000, listOf(diedAt + 40_000))))

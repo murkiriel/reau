@@ -85,8 +85,11 @@ object SystemClosedRide {
     /** How long before an exit the mark's last sign of life may be and still be that process's own: the mark is written once a minute at most, with a minute to spare. */
     private const val MARK_BEFORE_MS = 2 * ProjectionResume.BEAT_EVERY_MS
 
-    /** How long after an exit the mark's last sign of life may be and still be the dead process's (a beat written as it died). */
-    private const val MARK_AFTER_MS = 15_000L
+    /**
+     * How long after an exit the mark's last sign of life may be and still be the dead process's (a beat written as it died). A dead process writes nothing, and Android's time of the exit is of when it was seen dead: this is
+     * only slack for the clock. With 15 s, a Ligar 11 s after REau was closed on "Parado" was told as "closed while it was projecting" (02/01/2027).
+     */
+    private const val MARK_AFTER_MS = 2_000L
 
     /** How long after an exit a resume of the projection may come and still be the system's restart of it (the service starts again in seconds). */
     private const val RESUME_AFTER_MS = 2 * ProjectionResume.BEAT_EVERY_MS
