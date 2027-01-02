@@ -3,6 +3,7 @@ package com.reau.app.service
 import com.reau.app.pod.PodFailure
 import com.reau.app.pod.PodPinDesk
 import com.reau.app.pod.PodReadings
+import com.reau.app.pod.PodRest
 import com.reau.app.pod.PodSession
 import com.reau.app.pod.PodState
 
@@ -36,26 +37,44 @@ internal class PodSideEvents(
     private var readyTimes = 0
     private var lostTimes = 0
     private var last = PodState.IDLE
+    private var rest = PodRest.NONE
+
+    /** The link the machine was last told: the times and the time of the [summary] are counted by it, as the rider sees the pod. */
+    private var told = PodLink.OFF
     private var readySinceMs = NEVER
     private var readyMs = 0L
     private var gaveUp: PodFailure? = null
 
     override fun onState(state: PodState) {
-        val now = clockMs()
-        if (PodLinks.of(state) == PodLink.READY && readySinceMs == NEVER) readySinceMs = now
-        if (PodLinks.of(state) != PodLink.READY && readySinceMs != NEVER) {
-            readyMs += now - readySinceMs
-            readySinceMs = NEVER
-        }
         if (state == PodState.GAVE_UP) gaveUp = failure()
-        // A pod that was ready and is not any more, except the one that went back to its clock by itself (STANDBY is ready as far as the rider is concerned) and the stop of the mode.
-        if (PodLinks.of(last) == PodLink.READY && PodLinks.of(state) != PodLink.READY && PodLinks.of(state) != PodLink.OFF) lostTimes++
-        if (PodLinks.of(state) == PodLink.READY && PodLinks.of(last) != PodLink.READY) readyTimes++
         log("state $last -> $state")
         last = state
         if (state != PodState.PIN_NEEDED) desk.close()
-        report(PodLinks.change(state, failure()))
+        tell()
         wake()
+    }
+
+    override fun onRest(rest: PodRest) {
+        this.rest = rest
+        tell()
+    }
+
+    /** What the pod is now goes to the machine. A pod on its clock is ready as far as the rider is concerned, so neither its link that ends nor the one made again counts as a time lost or ready. */
+    private fun tell() {
+        val change = PodLinks.change(last, failure(), rest)
+        val ready = change.link == PodLink.READY
+        if (ready && told != PodLink.READY) {
+            readyTimes++
+            readySinceMs = clockMs()
+        }
+        if (!ready && told == PodLink.READY) {
+            readyMs += clockMs() - readySinceMs
+            readySinceMs = NEVER
+            // The stop of the mode is no loss.
+            if (change.link != PodLink.OFF) lostTimes++
+        }
+        told = change.link
+        report(change)
     }
 
     override fun onPinNeeded(triesLeft: Int) {
@@ -91,6 +110,8 @@ internal class PodSideEvents(
         readyTimes = 0
         lostTimes = 0
         last = PodState.IDLE
+        rest = PodRest.NONE
+        told = PodLink.OFF
         readySinceMs = NEVER
         readyMs = 0L
         gaveUp = null

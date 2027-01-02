@@ -126,6 +126,63 @@ class PodAutoOffTest {
     }
 
     @Test
+    fun `switched off with nothing to show the pod is told as gone, and keeps the hour it had`() {
+        val ride = Ride(minutes = 5)
+        ride.toTheClock()
+        val ended = checkNotNull(ride.controller.state.podLostAtMs)
+        ride.rig.pod.ignitionOff()
+        ride.run(MINUTE)
+        assertEquals(PodLink.SCANNING, ride.controller.state.pod)
+        assertEquals("not told as on its clock any more", false, ride.controller.state.podOnClock)
+        assertTrue(ride.controller.state.podAtRest)
+        ride.run(58 * MINUTE)
+        assertTrue(ride.running)
+        ride.run(2 * MINUTE)
+        ride.assertStopped(60, ended)
+    }
+
+    @Test
+    fun `linked to again with nothing to show, the hour goes on counting from the end of its last screen`() {
+        val ride = Ride(minutes = 5)
+        ride.rig.pod.holdsIdleLink = true
+        ride.linkWithScreen()
+        ride.rig.session.show(PodScreen.Clock)
+        assertTrue(ride.rig.runUntil { ride.rig.session.state == PodState.STANDBY })
+        val ended = checkNotNull(ride.controller.state.podLostAtMs)
+        ride.run(59 * MINUTE)
+        assertEquals("the quiet link is up", PodState.READY, ride.rig.session.state)
+        assertTrue(ride.controller.state.podOnClock)
+        assertTrue(ride.running)
+        ride.run(2 * MINUTE)
+        ride.assertStopped(60, ended)
+    }
+
+    @Test
+    fun `switched off and on with no route the pod is linked again, and the next time it goes has an hour of its own`() {
+        val ride = Ride(minutes = 5)
+        ride.rig.pod.holdsIdleLink = true
+        ride.rig.pod.advertisesForMs = 30_000L
+        ride.linkWithScreen()
+        ride.rig.session.show(PodScreen.Clock)
+        ride.run(40 * MINUTE)
+        ride.rig.pod.ignitionOff()
+        ride.run(10 * MINUTE)
+        assertTrue(ride.controller.state.podGoneAtRest)
+        ride.rig.pod.ignition()
+        ride.run(MINUTE)
+        assertTrue(ride.controller.state.podLinked)
+        ride.run(30 * MINUTE)
+        assertTrue("past the hour of before", ride.running)
+        ride.rig.pod.ignitionOff()
+        ride.run(MINUTE)
+        val lost = checkNotNull(ride.controller.state.podLostAtMs)
+        ride.run(58 * MINUTE)
+        assertTrue(ride.running)
+        ride.run(2 * MINUTE)
+        ride.assertStopped(60, lost)
+    }
+
+    @Test
     fun `from the clock to lost - a route starts and the pod does not come back - the rider's time counts from the route's start`() {
         val ride = Ride(minutes = 5)
         ride.run(5_000L)

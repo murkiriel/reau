@@ -10,9 +10,10 @@ import kotlin.math.abs
  * How long the Tripper Pod has been away with nothing saying that the rider is there, with no Android in it: the one rule of the pod mode for whatever stops because the bike looks switched off
  * (the screen lit again, [ScreenKeepPanel.absentMs]; the turn off by itself, [ProjectionMachine]; the full screen holding the display on, [holdsScreen]). A Pod that is away is not yet a bike
  * that is off (its battery may be flat) while the rider rides with the map on the phone, so the count starts again at every sign of the rider
- * ([PodRiderSigns]: a touch on REau, a route that moves, a call). A Pod on its own clock ([Projection.podOnClock]: with no route it ends its link) is what a ride with no route looks like, and also
- * what is left after arriving and switching the bike off: it counts, with far longer limits ([screenLimitMs], [stopLimitMs]) than a Pod that is lost (a link fallen with something to show, or
- * never made). The limit is always the one of the state now; the count runs from the loss of the link (the Pod going to its clock is one) or the last sign, whichever is later.
+ * ([PodRiderSigns]: a touch on REau, a route that moves, a call). A Pod at rest ([Projection.podAtRest]: with no route it ends its link and is on its clock, or was there when the bike was switched off)
+ * is what a ride with no route looks like, and also what is left after arriving: it counts, with far longer limits ([screenLimitMs], [stopLimitMs]) than a Pod that is lost (a link fallen with something
+ * to show, or never made). The limit is always the one of the state now; the count runs from the loss of the link (the Pod going to its clock is one, and a link made again at rest, with nothing
+ * sent on it, does not end it) or the last sign, whichever is later.
  */
 internal object PodAway {
     /** With the Pod on its clock the screen is lit again, and held on by the full screen, for this long. */
@@ -24,7 +25,7 @@ internal object PodAway {
     /** A Pod that is on its way back ([comingBack]) puts the turn off off, for at most this long past the limit: a PIN has 2 minutes, three times at most. */
     const val COMING_BACK_MS = 5 * 60_000L
 
-    /** How long the Pod may be away before the screen is let go: [ON_CLOCK_SCREEN_MS] on its clock, else the dash's ([ScreenKeepPanel.limitMs]). The one source of this limit. */
+    /** How long the Pod may be away before the screen is let go: [ON_CLOCK_SCREEN_MS] at rest ([Projection.podAtRest]), else the dash's ([ScreenKeepPanel.limitMs]). The one source of this limit. */
     fun screenLimitMs(onClock: Boolean, noDashStopMinutes: Int): Long = if (onClock) ON_CLOCK_SCREEN_MS else ScreenKeepPanel.limitMs(noDashStopMinutes)
 
     /** How long before the turn off by itself, from the rider's time [settingMs] (0 or less is never, and stays so). */
@@ -63,7 +64,7 @@ internal object PodAway {
     ): Boolean {
         if (state.podLinked) return true
         val gone = goneMs(state, nowMs, originMs = state.podRunAtMs, riderSignMs = riderSignMs) ?: since(nowMs, openedAtMs, riderSignMs)
-        return gone < screenLimitMs(state.podOnClock, noDashStopMinutes)
+        return gone < screenLimitMs(state.podAtRest, noDashStopMinutes)
     }
 
     private fun since(nowMs: Long, fromMs: Long, riderSignMs: Long?): Long =

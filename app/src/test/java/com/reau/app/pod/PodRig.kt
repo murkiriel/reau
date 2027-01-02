@@ -14,6 +14,11 @@ class PodRecorder(private val now: () -> Long = { 0L }) : PodSession.Events {
     /** The `confirmed` of each [onPaired]. */
     val pairedConfirmed = ArrayList<Boolean>()
     val versions = ArrayList<String>()
+    val rests = ArrayList<PodRest>()
+
+    override fun onRest(rest: PodRest) {
+        rests += rest
+    }
 
     override fun onState(state: PodState) {
         states += state

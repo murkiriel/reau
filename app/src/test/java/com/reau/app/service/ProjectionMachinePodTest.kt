@@ -163,6 +163,46 @@ class ProjectionMachinePodTest {
     }
 
     @Test
+    fun `a pod gone with nothing to show is lost in the headline, from the instant it went to its clock, until it is linked again`() {
+        fun at(nowMs: Long, event: ProjectionEvent): List<ProjectionEffect> {
+            val step = ProjectionMachine.step(state, event, nowMs)
+            state = step.state
+            return step.effects
+        }
+        running()
+        on(AndroidAutoChanged(AaLinkState.ACTIVE))
+        at(1_000L, PodChanged(PodLink.READY))
+        at(5_000L, PodChanged(PodLink.READY, onClock = true))
+        assertTrue(state.podOnClock)
+        assertTrue(state.podAtRest)
+        assertEquals(Headline.POD_READY, state.headline)
+        for ((nowMs, link) in listOf(9_000L to PodLink.SCANNING, 20_000L to PodLink.CONNECTING, 21_000L to PodLink.SCANNING)) {
+            assertTrue(at(nowMs, PodChanged(link, goneAtRest = true)).isEmpty())
+            assertEquals("$link", Headline.POD_LOST, state.headline)
+            assertEquals("$link", 5_000L, state.podLostAtMs)
+            assertTrue("$link", state.podAtRest)
+            assertFalse("$link", state.podOnClock || state.podLinked)
+        }
+        at(30_000L, PodChanged(PodLink.READY))
+        assertEquals(Headline.POD_READY, state.headline)
+        assertTrue(state.podLinked)
+        assertFalse(state.podAtRest)
+        assertEquals(null, state.podLostAtMs)
+    }
+
+    @Test
+    fun `a route that begins with the pod gone makes it a lost one, though the link told is the same`() {
+        running()
+        on(PodChanged(PodLink.READY))
+        on(PodChanged(PodLink.SCANNING, goneAtRest = true))
+        assertTrue(state.podAtRest)
+        on(PodChanged(PodLink.SCANNING))
+        assertFalse(state.podGoneAtRest)
+        assertFalse(state.podAtRest)
+        assertEquals(PodLink.SCANNING, state.pod)
+    }
+
+    @Test
     fun `a pod that was ready and asks for a PIN or gave up says that, not lost`() {
         running()
         on(AndroidAutoChanged(AaLinkState.ACTIVE))

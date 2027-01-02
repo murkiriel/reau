@@ -162,21 +162,68 @@ class PodSessionBluetoothTest {
         assertEquals(0, retry.pod.scans)
     }
 
-    /** A screen shown and taken away: the pod ends the link by itself and the session waits in STANDBY. */
-    private fun standby(): PodRig {
-        val rig = PodRig(paired = true)
+    /** A screen shown and taken away: the pod ends the link by itself and the session is in STANDBY. Not [paired], the pod never said that it took its PIN. */
+    private fun standby(paired: Boolean = true): PodRig {
+        val rig = PodRig(paired = paired)
+        rig.pod.answerPin = paired
         rig.session.show(screen)
-        assertTrue(rig.connect())
+        assertTrue(rig.connect(pin = "123456".takeUnless { paired }))
         rig.run(1_000)
         rig.session.show(PodScreen.Clock)
-        rig.run(8_000)
-        assertEquals(PodState.STANDBY, rig.session.state)
+        assertTrue(rig.runUntil(8_000) { rig.session.state == PodState.STANDBY })
         return rig
     }
 
     @Test
-    fun `on standby the Bluetooth going off and on is no loss, no search and no state change, and a screen asked for after it connects`() {
+    fun `on standby with the pod looked for, the Bluetooth off is told and nothing is looked for, and on again it goes on from there`() {
         val rig = standby()
+        val scans = rig.pod.scans
+        rig.pod.bluetoothOn = false
+        rig.session.bluetoothChanged(false)
+        assertEquals(PodState.BLUETOOTH_OFF, rig.session.state)
+        assertEquals("the pod is at rest all the same", PodRest.CLOCK, rig.session.rest)
+        rig.run(10_000)
+        assertTrue(rig.pod.quietScanAts.isEmpty())
+        rig.pod.bluetoothOn = true
+        rig.session.bluetoothChanged(true)
+        assertEquals(PodState.STANDBY, rig.session.state)
+        assertTrue(rig.runUntil(5_000) { rig.ready() })
+        assertEquals("by the light scan and no other", listOf(scans, 1), listOf(rig.pod.scans, rig.pod.quietScanAts.size))
+        assertEquals(listOf(PodRest.CLOCK), rig.recorder.rests)
+    }
+
+    @Test
+    fun `a pod that was gone when the Bluetooth went off is gone when it is on again, until it is found`() {
+        val rig = standby()
+        rig.pod.advertising = false
+        assertTrue(rig.runUntil { rig.session.rest == PodRest.GONE })
+        assertTrue(rig.runUntil { rig.pod.scanning })
+        rig.pod.bluetoothOn = false
+        rig.session.bluetoothChanged(false)
+        assertFalse("the light scan is stopped", rig.pod.scanning)
+        rig.run(40_000)
+        rig.pod.bluetoothOn = true
+        rig.session.bluetoothChanged(true)
+        assertEquals(PodState.STANDBY, rig.session.state)
+        assertEquals(PodRest.GONE, rig.session.rest)
+        rig.pod.ignition()
+        assertTrue(rig.runUntil(5_000) { rig.ready() })
+        assertEquals(listOf(PodRest.CLOCK, PodRest.GONE, PodRest.NONE), rig.recorder.rests)
+    }
+
+    @Test
+    fun `on standby the Bluetooth that went off with its broadcast lost is noticed when the next window is due, and no scan is asked for`() {
+        val rig = standby()
+        rig.pod.bluetoothOn = false
+        assertTrue(rig.runUntil(PodSession.RETRY_POD_MS + 100) { rig.session.state == PodState.BLUETOOTH_OFF })
+        assertTrue(rig.pod.quietScanAts.isEmpty())
+        rig.pod.bluetoothOn = true
+        assertTrue(rig.runUntil(10_000) { rig.ready() })
+    }
+
+    @Test
+    fun `on standby with a pod not known to be paired, the Bluetooth off and on is no loss, no search and no state change, and a screen asked for after it connects`() {
+        val rig = standby(paired = false)
         val states = rig.recorder.states.size
         val scans = rig.pod.scans
         val connects = rig.pod.connectCalls
@@ -192,7 +239,7 @@ class PodSessionBluetoothTest {
         assertEquals(connects, rig.pod.connectCalls)
         assertFalse(rig.log.any { it.contains("Bluetooth turned") })
         rig.session.show(screen)
-        assertTrue(rig.runUntil { rig.ready() })
+        assertTrue("it asks its PIN again", rig.runUntil { rig.session.state == PodState.PIN_NEEDED })
     }
 
     @Test

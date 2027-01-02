@@ -7,7 +7,8 @@ import com.reau.app.pod.PodSession
  * try again by every way it has (the quick tries of 1, 2, 4, 8 and 15 s, then a scan of [PodSession.SCAN_WINDOW_MS] and its pause of [PodSession.SCAN_PAUSE_MS]). A link that is back before that is
  * a quick reconnection and says nothing; a link that is lost says it once, not at every state it goes through while it is gone (scanning, connecting, waiting), and says it again only after a
  * new loss, that is, after the link was ready again. A loss that began with no sign that the bike was moving ([moving]) is said by nobody: the Pod is fed by the bike, so the ignition off at an
- * arrival would make the phrase come at every parking. A pod that never was ready in this run is not "lost" (the screen says it is being looked for). The words are the rider's own switch's business
+ * arrival would make the phrase come at every parking. Nor is a loss with nothing to show on the pod ([Projection.podGoneAtRest]): the rider misses nothing, and it is how every ride with no route ends. A pod
+ * that never was ready in this run is not "lost" (the screen says it is being looked for). The words are the rider's own switch's business
  * ([RiderVoice], "Spoken alerts in the headset"): this only says when. Pure: the timer is handed in, so a test drives it with a clock of its own; it may be called from any thread.
  */
 internal class PodLostWatch(
@@ -75,8 +76,8 @@ internal class PodLostWatch(
         const val WINDOW_MS = PodSession.SCAN_WINDOW_MS + PodSession.SCAN_PAUSE_MS
         private const val MS_PER_S = 1_000L
 
-        /** Whether [state] is a pod that was ready and is gone: a running pod mode, a link that is not ready (nor off, which is the stop of the mode). */
+        /** Whether [state] is a pod that was ready and is gone with something to show: a running pod mode, a link that is not ready (nor off, which is the stop of the mode). */
         fun lost(state: Projection): Boolean =
-            state.phase == Phase.RUNNING && state.podMode && state.podWasReady && state.pod != PodLink.READY && state.pod != PodLink.OFF
+            state.phase == Phase.RUNNING && state.podMode && state.podWasReady && !state.podGoneAtRest && state.pod != PodLink.READY && state.pod != PodLink.OFF
     }
 }

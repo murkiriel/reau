@@ -112,6 +112,74 @@ class FakePodTransportTest {
     }
 
     @Test
+    fun `told to hold an idle link, the pod does until something is drawn on it`() {
+        pod.holdsIdleLink = true
+        link()
+        pod.write(PodProtocol.pingVersion())
+        advance(60_000)
+        assertTrue(pod.linked)
+        assertEquals("nothing will happen on its own", Long.MAX_VALUE, pod.nextEventMs())
+        pod.write(PodProtocol.status(PodScreen.Status(0x1C, false)))
+        advance(4_900)
+        assertTrue(pod.linked)
+        advance(200)
+        assertFalse(pod.linked)
+        assertEquals(listOf(PodDropCause.POD), drops)
+    }
+
+    @Test
+    fun `it can be found for a while only, after the ignition and after a link it ends, when told so`() {
+        pod.advertisesForMs = 30_000L
+        pod.ignition()
+        advance(29_900)
+        assertTrue(pod.advertising)
+        advance(200)
+        assertFalse(pod.advertising)
+        pod.startScan()
+        advance(60_000)
+        assertEquals(0, found)
+        pod.ignition()
+        advance(300)
+        assertEquals("by the scan that was on", 1, found)
+        link()
+        advance(6_000)
+        assertFalse("it ended the link", pod.linked)
+        assertTrue(pod.advertising)
+        advance(30_000)
+        assertFalse(pod.advertising)
+    }
+
+    @Test
+    fun `switched off it is lost a while later, and not found until it is on again`() {
+        link()
+        pod.ignitionOff(noticedMs = 6_000L)
+        advance(5_900)
+        assertTrue("the phone has not noticed yet, and the pod's own watchdog is off with it", pod.linked)
+        advance(200)
+        assertFalse(pod.linked)
+        assertEquals(listOf(PodDropCause.OTHER), drops)
+        assertFalse(pod.advertising)
+        pod.startQuietScan()
+        advance(1_000)
+        assertEquals(0, found)
+        pod.ignition()
+        advance(300)
+        assertEquals(1, found)
+        assertEquals("the light scan is counted apart", 0, pod.scans)
+        assertEquals(1, pod.quietScanAts.size)
+    }
+
+    @Test
+    fun `a connection ended while it was being made does not come up`() {
+        pod.connect()
+        advance(100)
+        pod.disconnect()
+        advance(1_000)
+        assertEquals(0, connected)
+        assertFalse(pod.linked)
+    }
+
+    @Test
     fun `a ping is answered with a version and a clock with its ack`() {
         link()
         pod.write(PodProtocol.pingVersion())

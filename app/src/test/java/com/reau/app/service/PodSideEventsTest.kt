@@ -3,6 +3,7 @@ package com.reau.app.service
 import com.reau.app.pod.PodPinDesk
 import com.reau.app.pod.PodFacts
 import com.reau.app.pod.PodReadings
+import com.reau.app.pod.PodRest
 import com.reau.app.pod.PodRig
 import com.reau.app.pod.PodState
 import org.junit.Assert.assertEquals
@@ -26,6 +27,13 @@ class PodSideEventsTest {
         ).also { rig.session.events = it }
         val links get() = reported.filterIsInstance<ProjectionEvent.PodChanged>().map { it.link }
         val lastChange get() = reported.filterIsInstance<ProjectionEvent.PodChanged>().last()
+
+        /** What the machine was told after the first [from] times, the same one said again left out. */
+        fun toldAfter(from: Int): List<ProjectionEvent> {
+            val all = ArrayList<ProjectionEvent>()
+            for (one in reported.drop(from)) if (one != all.lastOrNull()) all += one
+            return all
+        }
     }
 
     @Test
@@ -86,6 +94,59 @@ class PodSideEventsTest {
         s.events.onState(PodState.READY)
         s.events.onState(PodState.STANDBY)
         assertEquals("summary: ready 2 time(s), lost 1 time(s), gave up none, frames 7, ready for 0 s, last state STANDBY", s.events.summary(frames = 7))
+    }
+
+    @Test
+    fun `at rest the pod is told as on its clock through every link made again, none of them a loss nor one more time ready`() {
+        val s = Setup(paired = true)
+        assertTrue(s.rig.connect())
+        assertTrue(s.rig.runUntil { s.rig.session.state == PodState.STANDBY })
+        val from = s.reported.size
+        s.rig.run(60_000)
+        assertTrue("linked again, and the link ended by the pod, some times", s.rig.pod.podDrops > 2)
+        assertEquals(listOf(ProjectionEvent.PodChanged(PodLink.READY, onClock = true)), s.toldAfter(from))
+        val line = s.events.summary(frames = 0)
+        assertTrue(line, "ready 1 time(s), lost 0 time(s)" in line)
+    }
+
+    @Test
+    fun `a pod switched off with nothing to show is told as gone, and as linked once it is back, with one loss counted`() {
+        val s = Setup(paired = true)
+        s.rig.pod.holdsIdleLink = true
+        assertTrue(s.rig.connect())
+        s.rig.run(20_000)
+        val from = s.reported.size
+        s.rig.pod.ignitionOff()
+        s.rig.run(10 * 60_000L)
+        s.rig.pod.ignition()
+        assertTrue(s.rig.runUntil { s.rig.ready() })
+        s.rig.run(20_000)
+        val told = listOf(
+            ProjectionEvent.PodChanged(PodLink.READY, onClock = true),
+            ProjectionEvent.PodChanged(PodLink.SCANNING, goneAtRest = true),
+            ProjectionEvent.PodChanged(PodLink.CONNECTING, goneAtRest = true),
+            ProjectionEvent.PodChanged(PodLink.READY),
+        )
+        assertEquals(told, s.toldAfter(from))
+        val line = s.events.summary(frames = 0)
+        assertTrue(line, "ready 2 time(s), lost 1 time(s)" in line)
+        // 20 s linked, the 22 s it takes to tell that the pod is gone, and 20 s linked again: the ten minutes away are not in it.
+        assertTrue(line, Regex("ready for (\\d+) s").find(line)!!.groupValues[1].toInt() in 60..65)
+    }
+
+    @Test
+    fun `a new run begins with nothing known of the pod of the last one`() {
+        val s = Setup(paired = true)
+        s.events.onState(PodState.STANDBY)
+        s.events.onRest(PodRest.GONE)
+        assertEquals(ProjectionEvent.PodChanged(PodLink.SCANNING, goneAtRest = true), s.lastChange)
+        s.events.reset()
+        s.events.onState(PodState.STANDBY)
+        assertEquals(ProjectionEvent.PodChanged(PodLink.READY, onClock = true), s.lastChange)
+        s.events.reset()
+        s.events.onState(PodState.READY)
+        val line = s.events.summary(frames = 0)
+        assertTrue(line, "ready 1 time(s), lost 0 time(s)" in line)
     }
 
     @Test

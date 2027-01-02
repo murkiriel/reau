@@ -157,6 +157,23 @@ class PodLostWatchTest {
     }
 
     @Test
+    fun `a pod that goes with nothing to show is not said, and a route that begins with it gone has a window of its own`() {
+        val gone = link(PodLink.SCANNING).copy(podGoneAtRest = true)
+        watch.changed(running)
+        watch.changed(gone)
+        timer.advance(10 * 60_000)
+        watch.changed(gone.copy(pod = PodLink.CONNECTING))
+        timer.advance(10 * 60_000)
+        assertEquals(0, said)
+        assertTrue("nor is it put aside in the log as a loss: $lines", lines.isEmpty())
+        watch.changed(link(PodLink.SCANNING))
+        timer.advance(PodLostWatch.WINDOW_MS - 1)
+        assertEquals(0, said)
+        timer.advance(1)
+        assertEquals(1, said)
+    }
+
+    @Test
     fun `a run that ends while the count goes says nothing, and a release calls it off`() {
         watch.changed(link(PodLink.DROPPED))
         timer.advance(10_000)

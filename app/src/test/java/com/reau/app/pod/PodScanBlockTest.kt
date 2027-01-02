@@ -52,11 +52,12 @@ class PodScanBlockTest {
     @Test
     fun `the transport decides by PodGatt, tells each cause once, and never writes the two lines in a row`() {
         val source = File("src/main/java/com/reau/app/pod/AndroidPodTransport.kt").readText()
-        val start = source.substringAfter("private fun doStartScan() {").substringBefore("foundTold = false")
+        val start = source.substringAfter("private fun doStartScan(quiet: Boolean = false) {").substringBefore("foundTold = false")
         assertTrue(start, "val block = PodGatt.scanBlock(allowed(), adapter?.isEnabled == true)" in start)
         assertTrue(start, "blockNote.line(block)?.let(::say)" in start)
         assertFalse("the old line that said Bluetooth for every cause", "say(\"scan: Bluetooth is off or not there\")" in source)
-        assertTrue("a scan that started clears the note", "blockNote.started()\n            say(\"scan: started\")" in source)
+        assertTrue("a scan that started clears the note", "scanCallback = callback\n            blockNote.started()\n" in source)
+        assertTrue("and is told, but for the light one, which comes again every 30 s for as long as the pod is away", "if (!quiet) say(\"scan: started\")" in source)
         assertTrue("the start of a run says it no more, the first scan does", "missing: the pod will not be found" !in File("src/main/java/com/reau/app/service/PodSides.kt").readText())
     }
 }

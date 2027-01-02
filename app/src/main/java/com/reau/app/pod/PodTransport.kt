@@ -75,6 +75,9 @@ interface PodTransport {
     /** Starts a scan for the devices that offer the pod's service. Results arrive as [Listener.onPodFound]. */
     fun startScan()
 
+    /** As [startScan], with less of the radio: for a pod with nothing to show on it, looked for all through a ride ([PodRestSearch]). It may take a second or two more to find it. */
+    fun startQuietScan() = startScan()
+
     fun stopScan()
 
     /** Connects to the pod that was found; the answer is [Listener.onConnected] or [Listener.onDisconnected]. */

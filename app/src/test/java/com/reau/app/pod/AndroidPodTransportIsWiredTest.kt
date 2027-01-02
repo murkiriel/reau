@@ -28,6 +28,18 @@ class AndroidPodTransportIsWiredTest {
     }
 
     @Test
+    fun `the light scan is the same one with a quarter of the listening and no line for each, and the other is as fast as can be`() {
+        has("override fun startScan() = post { doStartScan() }")
+        has("override fun startQuietScan() = post { doStartScan(quiet = true) }")
+        has("private fun doStartScan(quiet: Boolean = false) {\n        doStopScan()")
+        has("val mode = if (quiet) ScanSettings.SCAN_MODE_BALANCED else ScanSettings.SCAN_MODE_LOW_LATENCY")
+        has("ScanSettings.Builder().setScanMode(mode).build()")
+        has("if (!quiet) say(\"scan: started\")")
+        assertEquals("one place asks Android for a scan", 1, Regex("""\.startScan\(""").findAll(source).count())
+        assertFalse("the lowest mode listens for half a second in ten with the screen off", "SCAN_MODE_LOW_POWER" in source)
+    }
+
+    @Test
     fun `Bluetooth switched off between the check and the call is a refusal, not a crash`() {
         val secure = source.substringAfter("private fun <T> secure(").substringBefore("private fun post(")
         assertTrue("the scanner throws it with Bluetooth off", "catch (e: IllegalStateException)" in secure)

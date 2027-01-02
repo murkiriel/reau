@@ -186,6 +186,8 @@ data class Projection(
      * [PodLink.READY] ([ProjectionEvent.PodChanged.onClock]). The tries to get it back keep the first instant.
      */
     val podLostAtMs: Long? = null,
+    /** The Pod was on its clock when it went, and is looked for with nothing to show on it ([ProjectionEvent.PodChanged.goneAtRest]). */
+    val podGoneAtRest: Boolean = false,
     /** The pod was ready at least once since this start: only then does a link that fell mean it was lost. */
     val podWasReady: Boolean = false,
     /** Why the pod's session gave up, while [pod] is [PodLink.GAVE_UP] (the line under the headline says it); null otherwise. */
@@ -200,8 +202,11 @@ data class Projection(
     /** A running pod mode with a link to the Pod that is up: ready, and not ended for the Pod's clock. */
     val podLinked: Boolean get() = phase == Phase.RUNNING && podMode && pod == PodLink.READY && podLostAtMs == null
 
-    /** The Pod ended its link to go back to its clock: the one [PodLink.READY] with no link. */
+    /** The Pod ended its link to go back to its clock: the one [PodLink.READY] with no link to count on (one may be up again, with nothing sent on it). */
     val podOnClock: Boolean get() = podMode && pod == PodLink.READY && podLostAtMs != null
+
+    /** Nothing is to be shown on the Pod, which is on its clock or went from there: a ride with no route, or what is left of one. The long limits of [PodAway] are this one's. */
+    val podAtRest: Boolean get() = podOnClock || podGoneAtRest
 
     /** Both sides up: Android Auto's picture goes to the dash. */
     val streaming: Boolean get() = phase == Phase.RUNNING && androidAuto == AaLinkState.ACTIVE && dash == DashLink.READY
@@ -371,10 +376,15 @@ sealed interface ProjectionEvent {
     data object WifiOffWaitOver : ProjectionEvent
 
     /**
-     * The pod's link is now [link] (the Tripper Pod mode; heard from nothing else); [failure] is why the session gave up, with [PodLink.GAVE_UP]. [onClock]: a [PodLink.READY] with no link,
-     * the Pod having ended it to go back to its clock ([com.reau.app.pod.PodState.STANDBY]).
+     * The pod's link is now [link] (the Tripper Pod mode; heard from nothing else); [failure] is why the session gave up, with [PodLink.GAVE_UP]. [onClock]: a [PodLink.READY] with no link to count
+     * on, the Pod having ended it to go back to its clock ([com.reau.app.pod.PodState.STANDBY]). [goneAtRest]: the link that is missing went with nothing to show ([PodLinks.change]).
      */
-    data class PodChanged(val link: PodLink, val failure: PodFailure? = null, val onClock: Boolean = false) : ProjectionEvent
+    data class PodChanged(
+        val link: PodLink,
+        val failure: PodFailure? = null,
+        val onClock: Boolean = false,
+        val goneAtRest: Boolean = false,
+    ) : ProjectionEvent
 
     /** A look at whether the Pod has been gone too long (the Tripper Pod mode); [riderSignMs]: the last sign of the rider ([PodRiderSigns]), null with none. */
     data class PodAwayDue(val riderSignMs: Long?) : ProjectionEvent
@@ -704,21 +714,22 @@ object ProjectionMachine {
         val why = event.failure.takeIf { link == PodLink.GAVE_UP }
         val up = link == PodLink.READY && !event.onClock
         val lostAt = if (up) null else state.podLostAtMs ?: nowMs.takeIf { state.podWasReady || link == PodLink.READY }
-        val unchanged = link == state.pod && why == state.podFailure && lostAt == state.podLostAtMs
+        val unchanged = link == state.pod && why == state.podFailure && lostAt == state.podLostAtMs && event.goneAtRest == state.podGoneAtRest
         return if (state.phase != Phase.RUNNING || !state.podMode || unchanged) {
             Step(state, emptyList())
         } else {
-            Step(state.copy(pod = link, podWasReady = state.podWasReady || link == PodLink.READY, podFailure = why, podLostAtMs = lostAt), emptyList())
+            val now = state.copy(pod = link, podWasReady = state.podWasReady || link == PodLink.READY, podFailure = why, podLostAtMs = lostAt)
+            Step(now.copy(podGoneAtRest = event.goneAtRest), emptyList())
         }
     }
 
     /**
-     * The Pod's turn off by itself: a Pod gone, with no sign of the rider, for the rider's [settingMs] ([PodAway.goneMs]; 0 or less is never; longer for a Pod on its clock,
+     * The Pod's turn off by itself: a Pod gone, with no sign of the rider, for the rider's [settingMs] ([PodAway.goneMs]; 0 or less is never; longer for a Pod at rest,
      * [PodAway.stopLimitMs]) stops the projection by the same way, and with the same notice, as a dash gone that long ([dashRetryDue]). A Pod on its way back ([PodAway.comingBack]) is
      * left to the next look, for [PodAway.COMING_BACK_MS] past the limit at most, so a search stuck there does not hold the projection for ever.
      */
     private fun podAwayDue(state: Projection, riderSignMs: Long?, nowMs: Long, settingMs: Long): Step {
-        val limitMs = PodAway.stopLimitMs(state.podOnClock, settingMs)
+        val limitMs = PodAway.stopLimitMs(state.podAtRest, settingMs)
         val gone = PodAway.goneMs(state, nowMs, originMs = state.podRunAtMs, riderSignMs = riderSignMs)
         if (gone == null || limitMs <= 0 || gone < limitMs) return Step(state, emptyList())
         return if (PodAway.comingBack(state.pod) && gone < limitMs + PodAway.COMING_BACK_MS) {
