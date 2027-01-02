@@ -1,6 +1,6 @@
 package com.reau.app
 
-import com.reau.app.service.AaLinkState
+import com.reau.app.aa.AaLinkState
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
 import com.reau.app.ui.MainLook
