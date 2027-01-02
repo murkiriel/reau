@@ -26,10 +26,6 @@ import kotlin.math.roundToInt
  * - Hysteresis: the codec is only asked for a new bitrate when the wanted factor is [MIN_CHANGE] away from the one asked last, or when it reaches 1.0 or [FLOOR], or comes back up to [SUSTAINED_FLOOR].
  *   [onKeyframe] says when ([Change]); the factor in force is [factor].
  *
- * - After a frame was held back by [FrameCeiling] the lasting floor does not apply until the scene that made it is over ([HeldFrameRest]): the factor stays at [FLOOR] until [CALM_KEYFRAMES] keyframes
- *   in a row are under [HeldFrameRest.CLEAR_BYTES], then climbs by [RECOVER_STEP] per such keyframe up to [SUSTAINED_FLOOR], where the rules above take over again. A bigger keyframe holds the factor,
- *   one over the big-frame ceiling takes it back to [FLOOR], and a restart ([startRamp]) forgets it all.
- *
  * Off ([enabled] false) the factor is 1.0 and nothing is ever changed: the bitrate is exactly the one asked for, as before. A phone whose keyframes stay under the
  * cap never leaves 1.0. Pure: no codec here; [DashEncoder] feeds it and applies [effective].
  */
@@ -42,10 +38,6 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
     ) {
         /** A step back up to [SUSTAINED_FLOOR], whatever the size of the keyframe that gave it. */
         var back = false
-            internal set
-
-        /** A step of the rest after a held frame ([HeldFrameRest]). */
-        var afterHeld = false
             internal set
     }
 
@@ -67,9 +59,6 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
 
     /** The change of scene that is open, up to the next keyframe. */
     private var scene: Scene? = null
-
-    /** On from a held frame until the scene that made it is over. */
-    private val rest = HeldFrameRest()
 
     /**
      * A change of scene: whether a keyframe opened it, where the climb goes back to ([before]), the factor in force when it began ([start]), which its frames are sized against, and whether its cut is a
@@ -111,13 +100,7 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
         val climbing = ramping && !over
         // Under the sustained floor every keyframe but one of a passing cut gives a step back, over the cap or not.
         val back = !climbing && !passing && wanted < SUSTAINED_FLOOR
-        val afterHeld = rest.on
         when {
-            afterHeld -> {
-                wanted = rest.next(bytes, wanted)
-                calm = 0
-                ramping = false
-            }
             back -> {
                 wanted = min(SUSTAINED_FLOOR, wanted + RAMP_STEP)
                 calm = 0
@@ -131,7 +114,7 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
             climbing -> {
                 wanted = min(rampGoal, wanted + RAMP_STEP)
                 calm = 0
-                ramping = wanted < rampGoal
+                if (wanted >= rampGoal) ramping = false
             }
             bytes < capBytes * CALM_RATIO -> if (++calm >= CALM_KEYFRAMES) wanted = min(1.0, wanted + RECOVER_STEP)
             else -> calm = 0
@@ -139,10 +122,7 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
         val atEdge = atEdge(wanted, factor)
         if (!atEdge && abs(wanted - factor) < minChange) return null
         factor = wanted
-        return Change(factor, bytes, over, capBytes, ramp = climbing || back).also {
-            it.back = back
-            it.afterHeld = afterHeld
-        }
+        return Change(factor, bytes, over, capBytes, ramp = climbing || back).also { it.back = back }
     }
 
     /** The keyframe over the cap that ends a scene a P frame opened: it deepens the scene's cut if it asks for more, and the climb that frame armed goes on. */
@@ -180,7 +160,6 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
         calm = 0
         ramping = wanted < rampGoal
         scene = null
-        rest.stop()
         // What comes out first after a restart is judged on its own, not by what the stream that stopped brought.
         quiet = CALM_KEYFRAMES
         fresh = true
@@ -200,10 +179,8 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
     fun onOversizeFrame(bytes: Int, ceilingBytes: Int, held: Boolean = false): Change? {
         if (!enabled || bytes <= ceilingBytes) return null
         val open = scene
-        rest.bigFrame(bytes)
         if (held) {
-            rest.start()
-            // The frame did not go out ([FrameCeiling]): a passing cut straight to the floor, whatever the scene, climbing back slowly ([HeldFrameRest]).
+            // The frame did not go out ([FrameCeiling]): a passing cut straight to the floor, whatever the scene, climbing back to what was in force before.
             rampGoal = open?.before ?: goalNow()
             wanted = FLOOR
             scene = null
@@ -279,9 +256,7 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
 
         /** The ride log's line for a [change] that asks the codec for [bps]: a keyframe over the cap, or the calm that gives the bitrate back. */
         fun changeLine(change: Change, bps: Int): String {
-            val cause = if (change.afterHeld) {
-                "IDR of ${change.keyframeBytes} B, after a held frame"
-            } else if (change.oversize) {
+            val cause = if (change.oversize) {
                 "frame of ${change.keyframeBytes} B over the ${change.capBytes} B big-frame ceiling, the bitrate dips and climbs back"
             } else if (change.back) {
                 "IDR of ${change.keyframeBytes} B, a step back up to the lasting floor"
@@ -313,49 +288,5 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
             val startCode = i >= 2 && i + 1 < annexB.size && annexB[i].toInt() == 1
             return if (startCode) annexB[i + 1].toInt() and 0x1F else -1
         }
-    }
-}
-
-/**
- * What [KeyframeCap] does between a frame held back by [FrameCeiling] and the end of the scene that made it: the bitrate stays down while the keyframes are big, and climbs slowly once they are well under
- * the ceiling, so the same scene does not bring the big frame back a second later. Pure; [KeyframeCap] calls it under its own lock.
- */
-internal class HeldFrameRest {
-    var on = false
-        private set
-
-    // Keyframes in a row under [CLEAR_BYTES].
-    private var clear = 0
-
-    fun start() {
-        on = true
-        clear = 0
-    }
-
-    fun stop() {
-        on = false
-    }
-
-    /** A frame of [bytes] that is no keyframe of the regulator's came out over its ceiling, or was held. */
-    fun bigFrame(bytes: Int) {
-        if (bytes > CLEAR_BYTES) clear = 0
-    }
-
-    /** The factor after a keyframe of [bytes] that went out with [wanted] in force; it ends the rest on reaching the lasting floor. */
-    fun next(bytes: Int, wanted: Double): Double {
-        if (bytes > CLEAR_BYTES) {
-            clear = 0
-            return if (bytes > FrameCeiling.LIMIT_BYTES) KeyframeCap.FLOOR else wanted
-        }
-        clear = minOf(clear + 1, KeyframeCap.CALM_KEYFRAMES)
-        if (clear < KeyframeCap.CALM_KEYFRAMES) return wanted
-        val next = minOf(KeyframeCap.SUSTAINED_FLOOR, wanted + KeyframeCap.RECOVER_STEP)
-        on = next < KeyframeCap.SUSTAINED_FLOOR
-        return next
-    }
-
-    companion object {
-        /** A keyframe up to this is well under the ceiling. */
-        const val CLEAR_BYTES = 40_000
     }
 }

@@ -244,6 +244,62 @@ class RtpOutputFrameCeilingTest {
         assertEquals(listOf(48_198, 9_024), keys)
     }
 
+    /** The loop builds the encoder anew in the middle of a stop: the stream is the same one, and the ride log says how long the picture stood. */
+    @Test
+    fun `an encoder built anew in a stop keeps the numbering, the old one is not heard, and the stop's length is logged once`() {
+        config()
+        idr(3_000)
+        now = 1_000
+        idr(70_000)
+        idr(70_000)
+        assertEquals(2, output.hardHeld)
+        val fresh = Any()
+        heard = fresh
+        output.switchTo(fresh)
+        assertEquals(0, output.hardHeld)
+        idr(3_000, from = encoder)
+        assertEquals("the old one is over", 1, keys.size)
+        config(from = fresh)
+        p(from = fresh)
+        assertEquals("nothing before its keyframe", 1, keys.size)
+        now = 1_700
+        idr(3_000, from = fresh)
+        assertEquals(2, keys.size)
+        val numbers = packets.map { it.sequence() }
+        assertEquals("no hole and no start over", List(numbers.size - 1) { 1 }, numbers.zipWithNext().map { (a, b) -> (b - a) and 0xFFFF })
+        idr(3_000, from = fresh)
+        assertEquals(listOf("frame ceiling: the picture was stopped for 700 ms"), lines.filter { "stopped for" in it })
+    }
+
+    @Test
+    fun `a stop cut short by a suspension is not logged as the ceiling's, nor a stream with nothing held`() {
+        config()
+        idr(3_000)
+        idr(59_000)
+        assertFalse(lines.any { "stopped for" in it })
+        idr(70_000)
+        output.suspend()
+        output.resume()
+        now = 30_000
+        idr(3_000)
+        assertFalse(lines.any { "stopped for" in it })
+    }
+
+    @Test
+    fun `the loop restarts the software encoder from its poll, by name, and opens it first`() {
+        val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
+        val ask = loop.substringAfter("private fun askForSmallerKeyframe(").substringBefore("\n    }\n")
+        assertTrue(ask, "if (restartForBigFrames(out, g, nowMs)) return" in ask)
+        val restart = loop.substringAfter("private fun restartForBigFrames(").substringBefore("\n    }\n")
+        assertTrue(restart, "FrameCeiling.restartDue(held, running.softwareInUse, nowMs, lastCeilingRestartMs)" in restart)
+        assertTrue(restart, "lastCeilingRestartMs = nowMs" in restart)
+        assertTrue(restart, "rebuild(g.rebuildAction(), same = running.openedName)" in restart)
+        assertTrue("buildEncoder(out, wanted.fps, wanted.bitrateBps, wanted.encoderKeyframeSec, same)" in loop)
+        assertTrue("        created.openFirst = openFirst\n" in loop)
+        val encoder = File("src/main/java/com/reau/app/dash/video/DashEncoder.kt").readText()
+        assertTrue("val pick = encoderNames().let { it.copy(names = EncoderOrder.startingWith(openFirst, it.names)) }" in encoder)
+    }
+
     @Test
     fun `while suspended nothing is held or asked`() {
         config()

@@ -47,6 +47,9 @@ internal object EncoderOrder {
             .sortedBy { c -> ANDROID_SOFTWARE_PREFIXES.indexOfFirst { c.name.startsWith(it) } }
             .map { it.name }
 
+    /** [names] with [first] ahead of them all, when there is one: the rest keep their order, as the way down if it does not open. */
+    fun startingWith(first: String?, names: List<String>): List<String> = if (first == null) names else listOf(first) + names.filter { it != first }
+
     /**
      * The order for the rider's [preference] (26/11/2026), from [phone] (the order [names] gave) and [software] ([softwareNames]). [VideoEncoder.PHONE] is exactly
      * today's order, with no note. [VideoEncoder.SOFTWARE] puts Android's software encoder first and keeps the phone's own order after it, so an encoder that

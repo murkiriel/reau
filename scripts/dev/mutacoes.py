@@ -24980,7 +24980,7 @@ MUTATIONS += [
     ('teto60: o teto sobe para 66 mil', _T60C, 'const val LIMIT_BYTES = 60_000', 'const val LIMIT_BYTES = 66_000', _T60T),
     ('teto60: o quadro no limite é segurado', _T60C, 'val fits = bytes <= limitBytes', 'val fits = bytes < limitBytes', _T60T),
     ('teto60: três descartados em vez de dois', _T60C, 'held >= MAX_HELD ||', 'held > MAX_HELD ||', _T60T),
-    ('teto60: o tempo sem imagem não conta', _T60C, ' || (held > 0 && nowMs - sinceMs >= MAX_WAIT_MS)', '', _T60T),
+    ('teto60: o tempo sem imagem não conta', _T60C, ' || stoppedMs >= MAX_WAIT_MS', '', _T60T),
     ('teto60: não há descanso depois da desistência', _T60C, 'end(restUntil = nowMs + REST_AFTER_GIVE_UP_MS)', 'end(restUntil = Long.MIN_VALUE)', _T60T),
     ('teto60: a desistência desliga para sempre', _T60C, 'end(restUntil = nowMs + REST_AFTER_GIVE_UP_MS)', 'end(restUntil = Long.MAX_VALUE)', _T60T),
     ('teto60: não há descanso depois da retenção que deu certo', _T60C, 'if (held > 0) end(restUntil = nowMs + REST_AFTER_HOLD_MS)', 'if (held > 0) end(restUntil = Long.MIN_VALUE)', _T60T),
@@ -25012,16 +25012,18 @@ MUTATIONS += [
 ]
 
 # 01/01/2027: o quadro gigante que continuava saindo com o mapa parado.
-_T60K = MAIN + 'dash/video/KeyframeCap.kt'
+_T60R = MAIN + 'dash/video/EncoderOrder.kt'
 MUTATIONS += [
     ('gigante: o descanso solta o que passa do segundo teto', _T60C, 'spent && !hard && held == 0 -> Verdict.SEND', 'spent && held == 0 -> Verdict.SEND', _T60T),
-    ('gigante: o segundo teto não tem válvula', _T60C, '(spent && !hard) || stoppedTooLong ->', '(spent && !hard) ->', _T60T),
+    ('gigante: o segundo teto não tem válvula', _T60C, '(spent && !hard) || stoppedMs >= HARD_WAIT_MS ->', '(spent && !hard) ->', _T60T),
     ('gigante: na parada longa o pedido sai a cada quadro', _T60C, 'if (held <= MAX_HELD) askDueMs.set(0L)', 'askDueMs.set(0L)', _T60T),
-    ('gigante: o quadro segurado não abre o descanso da taxa', _T60K, '            rest.start()\n', '', _T60T),
-    ('gigante: o quadro grande conta como calmo', _T60K, 'if (bytes > CLEAR_BYTES) {\n            clear = 0\n', 'if (bytes > FrameCeiling.LIMIT_BYTES) {\n            clear = 0\n', _T60T),
-    ('gigante: um quadro pequeno já faz subir', _T60K, 'if (clear < KeyframeCap.CALM_KEYFRAMES) return wanted', 'if (clear < 1) return wanted', _T60T),
-    ('gigante: o reinício não esquece o descanso', _T60K, '        rest.stop()\n', '', _T60T),
-    ('gigante: acima do teto não volta ao piso', _T60K, 'return if (bytes > FrameCeiling.LIMIT_BYTES) KeyframeCap.FLOOR else wanted', 'return wanted', _T60T),
+    ('gigante: o quadro menor conta como seguido', _T60C, 'hardHeld = if (hard) hardHeld + 1 else 0', 'hardHeld++', _T60T),
+    ('gigante: reinicia o codificador do chip', _T60C, 'software && hardHeld >= RESTART_AFTER_HARD', 'hardHeld >= RESTART_AFTER_HARD', _T60T),
+    ('gigante: reinicia sem esperar um minuto', _T60C, 'nowMs - lastMs >= RESTART_EVERY_MS)', 'nowMs >= lastMs)', _T60T),
+    ('gigante: o laço não reinicia', _T60L, '        if (restartForBigFrames(out, g, nowMs)) return\n', '', _T60T),
+    ('gigante: a reconstrução tenta o chip antes', _T60L, '        created.openFirst = openFirst\n', '', _T60T),
+    ('gigante: o tempo parado não vai ao registro', _T60O, '            noteStopEnded()\n', '', _T60T),
+    ('gigante: a suspensão conta como parada do teto', _T60O, '        // The video is held for the dash from here on: that is not time the ceiling stopped the picture.\n        stoppedSinceMs = NOT_STOPPED\n', '', _T60T),
 ]
 
 # 30/12/2026: o aviso do codificador do celular em MediaTek.

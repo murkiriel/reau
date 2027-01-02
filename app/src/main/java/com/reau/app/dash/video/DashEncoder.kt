@@ -189,6 +189,12 @@ class DashEncoder(
     private var outputPump: EncoderOutputPump? = null
     private var codecName: String? = null
 
+    /** The name of the codec in use, once [prepare] has opened one. */
+    val openedName: String? get() = codecName
+
+    /** A codec to try before the phone's order, by name: the one that was running, when it is built anew. Set before [prepare]. */
+    var openFirst: String? = null
+
     // Android's software encoders of the phone's list (EncoderOrder.softwareNames), looked up with the order, to tell whether the one that opened is one of them.
     @Volatile private var softwareNames: List<String> = emptyList()
 
@@ -295,7 +301,7 @@ class DashEncoder(
         // Every AVC encoder that can take the size and Baseline, hardware first (a software fallback runs the CPU hot, which
         // is exactly what this whole project exists to avoid); the system's own pick is the last try. With the rider's experimental
         // choice of Android's software encoder, that one goes first and the rest stay behind it (26/11/2026).
-        val pick = encoderNames()
+        val pick = encoderNames().let { it.copy(names = EncoderOrder.startingWith(openFirst, it.names)) }
         val names: List<String?> = pick.names + null
         val failures = mutableListOf<String>()
         for (name in names) {
@@ -500,7 +506,7 @@ class DashEncoder(
 
     /**
      * The output held back the frame of [bytes] bytes it was handed, over [limit] ([FrameCeiling]): the bitrate asked of the codec goes down to the floor at once, before the new
-     * keyframe is asked for, and stays there until the scene that made it is over ([HeldFrameRest]). Called from inside [onFrame].
+     * keyframe is asked for, and climbs back with the ramp. Called from inside [onFrame].
      */
     fun frameHeld(bytes: Int, limit: Int) {
         held = true

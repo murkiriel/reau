@@ -136,6 +136,9 @@ internal class RtpOutput(
 
     private var encoder: Any? = null
 
+    // When [ceiling] stopped the picture, for the ride log's line of how long it stood; [NOT_STOPPED] while it goes on.
+    private var stoppedSinceMs = NOT_STOPPED
+
     // What the poll reads ([takeCounts]) lives under a lock of its own, held for a few additions and never across a send: the poll of the video loop must never wait for a frame that is
     // being sent (a send stuck for 13 s took the poll with it on 14/12/2026). The monitor of this object is the sender's.
     private val countsLock = Any()
@@ -168,6 +171,9 @@ internal class RtpOutput(
     /** Whether a keyframe was withheld since the previous call, which asks for a new one; the answer starts again. An atomic: the poll never waits for the sender's monitor. */
     fun takeKeyframeWanted(): Boolean = keyframeWanted.getAndSet(false)
 
+    /** Frames far over the ceiling held in a row ([FrameCeiling.hardHeld]), 0 with none or with no ceiling: no monitor. */
+    val hardHeld: Int get() = ceiling?.hardHeld ?: 0
+
     /** The same for a keyframe wanted because a frame over the ceiling was dropped ([FrameCeiling.takeAsk], which also says when to ask again): no monitor either. */
     fun takeSmallerKeyframeWanted(): Boolean = ceiling?.takeAsk(clockMs) == true
 
@@ -194,6 +200,8 @@ internal class RtpOutput(
         suspended = true
         droppedWhileSuspended = 0
         ceiling?.reset()
+        // The video is held for the dash from here on: that is not time the ceiling stopped the picture.
+        stoppedSinceMs = NOT_STOPPED
     }
 
     /**
@@ -249,6 +257,7 @@ internal class RtpOutput(
             return
         }
         if (!KeyframeGate.isParameterSetsOnly(annexB, key)) {
+            noteStopEnded()
             synchronized(countsLock) {
                 frames++
                 bytes += annexB.size
@@ -286,10 +295,18 @@ internal class RtpOutput(
         val verdict = guard.frame(bytes, now)
         guard.line(verdict, bytes, key, now)?.let { log?.invoke(it) }
         if (verdict != FrameCeiling.Verdict.HOLD) return false
+        if (stoppedSinceMs == NOT_STOPPED) stoppedSinceMs = now
         gate.close()
         encoder?.let { onHeld?.invoke(it, bytes) }
         guard.wantKeyframe()
         return true
+    }
+
+    /** A picture went out: when [ceiling] had stopped it, the ride log says for how long. */
+    private fun noteStopEnded() {
+        if (stoppedSinceMs == NOT_STOPPED) return
+        log?.invoke("frame ceiling: the picture was stopped for ${clockMs() - stoppedSinceMs} ms")
+        stoppedSinceMs = NOT_STOPPED
     }
 
     /** The packet after a picture ([closePictures]), when something of it went out since there were [packetsBefore] packets. */
@@ -355,6 +372,7 @@ internal class RtpOutput(
     }
 
     private companion object {
+        const val NOT_STOPPED = Long.MIN_VALUE
         const val NO_PACKET = Long.MIN_VALUE
         const val NS_PER_MS = 1_000_000L
         const val NO_GAPS = -1L

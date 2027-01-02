@@ -130,45 +130,27 @@ class FrameCeilingTest {
         assertNull("a frame that fits changes nothing", cap.onOversizeFrame(60_000, 60_000, held = true))
         val cut = cap.onOversizeFrame(60_001, 60_000, held = true)!!
         assertEquals(KeyframeCap.FLOOR, cut.factor, 0.0)
-        repeat(2) { assertNull("not yet three in a row", cap.onKeyframe(30_000)) }
-        val step = cap.onKeyframe(30_000)!!
-        assertEquals(KeyframeCap.FLOOR + KeyframeCap.RECOVER_STEP, step.factor, 1e-9)
-        assertTrue(step.afterHeld)
-        assertTrue(KeyframeCap.changeLine(step, 230_000).startsWith("keyframe cap: IDR of 30000 B, after a held frame -> bitrate 230 kbps"))
+        cap.onKeyframe(30_000)
+        assertEquals("the smaller keyframe gives a step back", KeyframeCap.FLOOR + KeyframeCap.RAMP_STEP, cap.factor, 1e-9)
+        cap.onKeyframe(30_000)
+        assertEquals(KeyframeCap.SUSTAINED_FLOOR, cap.factor, 1e-9)
     }
 
     @Test
-    fun `calm keyframes after a held frame climb slowly to the lasting floor and then on to where it was`() {
+    fun `calm keyframes after a held frame climb back to what was in force`() {
         val cap = KeyframeCap()
         cap.onOversizeFrame(80_000, 60_000, held = true)
-        val factors = (1..10).map { cap.onKeyframe(8_000).let { cap.factor } }
-        assertEquals(listOf(0.4, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, KeyframeCap.SUSTAINED_FLOOR), factors.map { Math.round(it * 100_000) / 100_000.0 })
-        repeat(20) { cap.onKeyframe(8_000) }
+        repeat(3) { cap.onKeyframe(8_000) }
         assertEquals(1.0, cap.factor, 1e-9)
     }
 
     @Test
-    fun `after a held frame a keyframe of 40000 bytes climbs, a bigger one holds and one over the ceiling goes back to the floor`() {
+    fun `a held frame goes to the floor even under the lasting floor of frames that keep coming`() {
         val cap = KeyframeCap()
-        cap.onOversizeFrame(80_000, 60_000, held = true)
-        repeat(3) { cap.onKeyframe(40_000) }
-        assertEquals(0.45, cap.factor, 1e-9)
-        assertNull(cap.onKeyframe(40_001))
-        repeat(2) { assertNull("the count started over", cap.onKeyframe(40_000)) }
-        assertEquals(0.5, cap.onKeyframe(40_000)!!.factor, 1e-9)
-        assertNull(cap.onKeyframe(60_000))
-        assertEquals(KeyframeCap.FLOOR, cap.onKeyframe(60_001)!!.factor, 0.0)
-    }
-
-    @Test
-    fun `a big P frame starts the count over, and a restart forgets the rest`() {
-        val cap = KeyframeCap()
-        cap.onOversizeFrame(80_000, 60_000, held = true)
-        repeat(2) { cap.onKeyframe(8_000) }
-        cap.onOversizeFrame(40_001, 16_000)
-        repeat(2) { assertNull(cap.onKeyframe(8_000)) }
-        cap.startRamp()
-        assertEquals("the restart's own climb", KeyframeCap.FLOOR + KeyframeCap.RAMP_STEP, cap.onKeyframe(8_000)!!.factor, 1e-9)
+        repeat(5) { cap.onKeyframe(80_000) }
+        assertEquals(KeyframeCap.SUSTAINED_FLOOR, cap.factor, 1e-9)
+        assertEquals(KeyframeCap.FLOOR, cap.onOversizeFrame(80_000, 60_000, held = true)!!.factor, 0.0)
+        assertNull("already there", cap.onOversizeFrame(80_000, 60_000, held = true))
     }
 
     /** The sizes of a ride with the map still: the codec took three requests to come down. */
@@ -233,11 +215,44 @@ class FrameCeilingTest {
         assertTrue(asked(600))
     }
 
-    /** With nothing over the ceiling the two regulators decide exactly what they decided before: the same factors as a fresh one fed the same, and every frame goes. */
+    @Test
+    fun `frames far over the ceiling held in a row are counted, and one under the second ceiling or a fit starts over`() {
+        assertEquals(0, ceiling.hardHeld)
+        ceiling.frame(70_000, 0)
+        assertEquals(1, ceiling.hardHeld)
+        ceiling.frame(70_000, 500)
+        assertEquals(2, ceiling.hardHeld)
+        ceiling.frame(8_000, 1_000)
+        assertEquals(0, ceiling.hardHeld)
+        ceiling.frame(70_000, 20_000)
+        ceiling.frame(62_000, 20_500)
+        assertEquals("not in a row", 0, ceiling.hardHeld)
+        ceiling.reset()
+        ceiling.frame(70_000, 30_000)
+        ceiling.reset()
+        assertEquals(0, ceiling.hardHeld)
+    }
+
+    @Test
+    fun `only a software encoder is built anew, with two held, and once a minute at most`() {
+        assertTrue(FrameCeiling.restartDue(2, software = true, nowMs = 5, lastMs = null))
+        assertFalse(FrameCeiling.restartDue(1, software = true, nowMs = 5, lastMs = null))
+        assertFalse(FrameCeiling.restartDue(2, software = false, nowMs = 5, lastMs = null))
+        assertFalse(FrameCeiling.restartDue(9, software = true, nowMs = 60_004, lastMs = 5))
+        assertTrue(FrameCeiling.restartDue(2, software = true, nowMs = 60_005, lastMs = 5))
+    }
+
+    @Test
+    fun `the encoder that was running is opened first and the others stay behind it`() {
+        assertEquals(listOf("sw", "chip", "other"), EncoderOrder.startingWith("sw", listOf("chip", "sw", "other")))
+        assertEquals(listOf("chip", "sw"), EncoderOrder.startingWith(null, listOf("chip", "sw")))
+        assertEquals(listOf("gone", "chip"), EncoderOrder.startingWith("gone", listOf("chip")))
+    }
+
+    /** With nothing over the ceiling the two regulators decide what they decided before: every frame goes and nothing is asked or restarted. */
     @Test
     fun `a stream that never passes 60000 bytes is not touched`() {
         val random = java.util.Random(7)
-        val cap = KeyframeCap()
         var now = 0L
         repeat(2_000) {
             val bytes = if (it % 97 == 0) 60_000 else 1 + random.nextInt(60_000)
@@ -245,17 +260,7 @@ class FrameCeilingTest {
             assertEquals(Verdict.SEND, ceiling.frame(bytes, now))
             assertNull(ceiling.line(Verdict.SEND, bytes, true, now))
             assertFalse(ceiling.takeAsk { error("no hold, no clock") })
-            val change = if (it % 4 == 0) cap.onKeyframe(bytes) else cap.onOversizeFrame(bytes, 16_000)
-            assertFalse(change?.afterHeld == true)
+            assertFalse(FrameCeiling.restartDue(ceiling.hardHeld, software = true, nowMs = now, lastMs = null))
         }
-    }
-
-    @Test
-    fun `a held frame goes to the floor even under the lasting floor of frames that keep coming`() {
-        val cap = KeyframeCap()
-        repeat(5) { cap.onKeyframe(80_000) }
-        assertEquals(KeyframeCap.SUSTAINED_FLOOR, cap.factor, 1e-9)
-        assertEquals(KeyframeCap.FLOOR, cap.onOversizeFrame(80_000, 60_000, held = true)!!.factor, 0.0)
-        assertNull("already there", cap.onOversizeFrame(80_000, 60_000, held = true))
     }
 }

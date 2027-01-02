@@ -256,6 +256,8 @@ internal class VideoLoop(
     // The status the stream started at: what the heat took off the pace then stays for the whole stream.
     private var startThermal = 0
     private var lastWithheldAskMs: Long? = null
+    // When the software encoder was last built anew for frames far over the ceiling ([FrameCeiling.restartDue]).
+    private var lastCeilingRestartMs: Long? = null
 
     // The last seconds of the stream (profile, pace, bitrate, keyframes), for the line of the recovery tool ([videoState]).
     private val trail = VideoStateTrail()
@@ -703,12 +705,28 @@ internal class VideoLoop(
 
     /** A frame over the ceiling was dropped ([FrameCeiling]): a smaller keyframe is asked for at once, and again while none comes, as nothing goes out until it does. */
     private fun askForSmallerKeyframe(out: RtpOutput, g: StreamGovernor, nowMs: Long) {
+        if (restartForBigFrames(out, g, nowMs)) return
         if (!out.takeSmallerKeyframeWanted()) return
         val running = encoder ?: return
         // A whole picture is needed, as for a restart: a gradual refresh that is on is turned off before the keyframe is asked for.
         if (running.gradualOn) running.beginTransition(TransitionKind.RECONNECTION, ramp = false)
         running.requestSyncFrame()
         g.syncRequested("ceiling", nowMs)
+    }
+
+    /**
+     * A software encoder that goes on making frames far over the ceiling is built anew, the same one by name (what failed before it is not tried again): a fresh one starts with a small keyframe.
+     * On the poll's thread, never the output's; the new one takes over as after a failure ([rebuild]). True when it was done (or tried), and then nothing is asked of the old one.
+     */
+    private fun restartForBigFrames(out: RtpOutput, g: StreamGovernor, nowMs: Long): Boolean {
+        val running = encoder ?: return false
+        val held = out.hardHeld
+        if (!FrameCeiling.restartDue(held, running.softwareInUse, nowMs, lastCeilingRestartMs)) return false
+        lastCeilingRestartMs = nowMs
+        log("frame ceiling: $held frames over ${FrameCeiling.HARD_LIMIT_BYTES} B held in a row, restarting the software encoder ${running.openedName}")
+        rebuild(g.rebuildAction(), same = running.openedName)
+        g.syncRequested("ceiling", nowMs)
+        return true
     }
 
     /** The one extra keyframe of a stream's start ([SecondKeyframe]); not while the gradual refresh is bringing the picture in, where a keyframe would be the big one it avoids. */
@@ -755,9 +773,9 @@ internal class VideoLoop(
     }
 
     /** The new encoder is prepared while the old one runs, so a failed prepare costs nothing but the change. */
-    private fun rebuild(wanted: StreamGovernor.Action.Rebuild) {
+    private fun rebuild(wanted: StreamGovernor.Action.Rebuild, same: String? = null) {
         val out = output ?: return
-        val fresh = buildEncoder(out, wanted.fps, wanted.bitrateBps, wanted.encoderKeyframeSec)
+        val fresh = buildEncoder(out, wanted.fps, wanted.bitrateBps, wanted.encoderKeyframeSec, same)
         if (fresh == null) {
             log("${RideDiagnostics.WARN}encoder rebuild failed, keeping the running one")
             return
@@ -799,7 +817,7 @@ internal class VideoLoop(
         log("thermal ${ThermalCeiling.nameOf(status)}: ceiling ${ThermalCeiling.capFor(status, settings.ceilingFps)} of ${settings.ceilingFps}")
 
     /** An encoder whose output thread hands every buffer to [out]; [encoderKeyframeSec] is its own keyframe interval (the rider's, or longer: [DashLogic.encoderKeyframeSec]). */
-    private fun buildEncoder(out: RtpOutput, fps: Int, bitrateBps: Int, encoderKeyframeSec: Int): DashEncoder? {
+    private fun buildEncoder(out: RtpOutput, fps: Int, bitrateBps: Int, encoderKeyframeSec: Int, openFirst: String? = null): DashEncoder? {
         lateinit var created: DashEncoder
         val w = watch
         created = DashEncoder(settings.frame, keyframeCap, transitions) { data, isKey, ptsMs ->
@@ -821,6 +839,7 @@ internal class VideoLoop(
         // The rider's experimental choice of the encoder (26/11/2026), taken when the stream starts; a rebuilt encoder keeps it,
         // except after the software one failed in this session (stopAskingForSoftware): then the phone's own, until the session ends (review of 26/11/2026, C1).
         created.preference = settings.videoEncoder
+        created.openFirst = openFirst
         created.preferenceIsMediaTekDefault = settings.videoEncoderMediaTekDefault
         if (created.prepare(fps, bitrateBps, encoderKeyframeSec, settings.bitrateMode)) return created
         log("${RideDiagnostics.ERROR}encoder prepare failed: ${created.lastPrepareError}")

@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicLong
  *   next one. A frame between the two limits follows the rules above;
  * - after a hold that ended with a keyframe that fitted, another big frame within [REST_AFTER_HOLD_MS] goes as it is, so the picture does not keep stopping;
  * - the keyframe is asked for at once for the first [MAX_HELD] frames dropped; in a longer stop only every [ASK_AGAIN_MS], so the requests do not pile up;
+ * - two frames over [HARD_LIMIT_BYTES] held in a row ([hardHeld]) say the codec keeps making them: [restartDue] then asks the loop to build a software encoder anew, at most once every [RESTART_EVERY_MS];
  * - nothing turns it off for good: each rest ends by itself, and [reset] (suspension, restart, another encoder) forgets everything, a rest too.
  *
  * With no keyframe at all there is no recovery of its own: the codec's own keyframe interval and the request made again are relied on; a codec that ignores both stops the picture at any restart too.
@@ -38,6 +39,10 @@ class FrameCeiling(val limitBytes: Int = LIMIT_BYTES) {
     // Until when a big frame goes as it is.
     private var restUntilMs = Long.MIN_VALUE
 
+    /** Frames over [HARD_LIMIT_BYTES] held in a row in the stop that is on, 0 with none; read by the video loop's poll. */
+    @Volatile var hardHeld = 0
+        private set
+
     // When the next keyframe is to be asked for: [NOT_HOLDING] with nothing held, 0 for at once.
     private val askDueMs = AtomicLong(NOT_HOLDING)
 
@@ -49,21 +54,22 @@ class FrameCeiling(val limitBytes: Int = LIMIT_BYTES) {
         val fits = bytes <= limitBytes
         val hard = bytes > HARD_LIMIT_BYTES
         // Whether holding has had its turn for a frame that is not over the hard limit.
-        val spent = nowMs < restUntilMs || held >= MAX_HELD || (held > 0 && nowMs - sinceMs >= MAX_WAIT_MS)
-        val stoppedTooLong = held > 0 && nowMs - sinceMs >= HARD_WAIT_MS
+        val stoppedMs = if (held > 0) nowMs - sinceMs else NOT_STOPPED
+        val spent = nowMs < restUntilMs || held >= MAX_HELD || stoppedMs >= MAX_WAIT_MS
         return when {
             fits -> {
                 if (held > 0) end(restUntil = nowMs + REST_AFTER_HOLD_MS)
                 Verdict.SEND
             }
             spent && !hard && held == 0 -> Verdict.SEND
-            (spent && !hard) || stoppedTooLong -> {
+            (spent && !hard) || stoppedMs >= HARD_WAIT_MS -> {
                 end(restUntil = nowMs + REST_AFTER_GIVE_UP_MS)
                 Verdict.GIVE_UP
             }
             else -> {
                 if (held == 0) sinceMs = nowMs
                 held++
+                hardHeld = if (hard) hardHeld + 1 else 0
                 Verdict.HOLD
             }
         }
@@ -76,6 +82,7 @@ class FrameCeiling(val limitBytes: Int = LIMIT_BYTES) {
 
     private fun end(restUntil: Long) {
         held = 0
+        hardHeld = 0
         restUntilMs = restUntil
         askDueMs.set(NOT_HOLDING)
     }
@@ -133,6 +140,17 @@ class FrameCeiling(val limitBytes: Int = LIMIT_BYTES) {
         /** The least time before a keyframe already asked for is asked for again. */
         const val ASK_AGAIN_MS = 500L
 
+        /** [hardHeld] from which a software encoder is built anew. */
+        const val RESTART_AFTER_HARD = 2
+
+        /** The least time between two of those restarts. */
+        const val RESTART_EVERY_MS = 60_000L
+
+        /** Whether the encoder in use is to be built anew at [nowMs]: only a software one ([software]), with [hardHeld] frames held, and not within [RESTART_EVERY_MS] of the last time ([lastMs], null: never). */
+        fun restartDue(hardHeld: Int, software: Boolean, nowMs: Long, lastMs: Long?): Boolean =
+            software && hardHeld >= RESTART_AFTER_HARD && (lastMs == null || nowMs - lastMs >= RESTART_EVERY_MS)
+
+        private const val NOT_STOPPED = -1L
         private const val NOT_HOLDING = Long.MAX_VALUE
         private const val MS_PER_S = 1_000L
     }
