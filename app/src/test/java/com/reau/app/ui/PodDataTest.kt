@@ -56,7 +56,7 @@ class PodDataTest {
             """    if (podData == null) {
         ShortcutTile(
             R.drawable.ic_ms_two_wheeler, stringResource(R.string.tile_wifi), wifi,
-            extras.onOpenWifi, modifier, tag = "tile_wifi",
+            extras.onOpenWifi, modifier, tag = "tile_wifi", oneLine = wifi == bikeTileNickname(PanelType.DASH),
         )""" in rows,
         )
         // The dash's screen: the same two groups, for a motorcycle with a dash or with none on the card, in the dash's mode.

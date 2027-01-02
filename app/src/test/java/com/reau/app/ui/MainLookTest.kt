@@ -15,6 +15,14 @@ import org.junit.Test
 
 /** The main screen: how it shows each state. */
 class MainLookTest {
+    @Test
+    fun `a motorcycle's nickname of one very long word does not put the shortcuts one to a line`() {
+        val nickname = "Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        val words = ShortcutWords.WordWidths { it.length * 10 }
+        val widest = words.widest(ShortcutWords.measured(listOf("Dados da moto", nickname, "Telas"), nickname))
+        assertFalse(MainLook.tilesInOneColumn(widest, 120))
+    }
+
     private fun running(aa: AaLinkState = AaLinkState.CONNECTING, dash: DashLink = DashLink.CONNECTING, card: Boolean = false) =
         Projection(phase = Phase.RUNNING, androidAuto = aa, dash = dash, card = card)
 
@@ -201,7 +209,7 @@ class MainLookTest {
         val words = java.io.File("src/main/java/com/reau/app/ui/ShortcutWords.kt").readText()
         val rows = java.io.File("src/main/java/com/reau/app/ui/MainShortcutRows.kt").readText()
         assertTrue("the column's own width", parts.contains("BoxWithConstraints {") && parts.contains("MainLook.twoColumnTextDp(maxWidth.value) * density.density"))
-        assertTrue("the words measured, not estimated", parts.contains("MainLook.tilesInOneColumn(\n            ShortcutWords.longestPx(titles, subtitles),"))
+        assertTrue("the words measured, not estimated", parts.contains("MainLook.tilesInOneColumn(\n            ShortcutWords.longestPx(titles, ShortcutWords.measured(subtitles, nickname)),"))
         assertTrue("with the tiles' text styles", words.contains("MaterialTheme.typography.titleMedium") && words.contains("MaterialTheme.typography.bodySmall"))
         assertTrue("unwrapped, the real width of the word", words.contains("measurer.measure(it, titleStyle, softWrap = false, maxLines = 1).size.width"))
         assertTrue("the subtitles too", words.contains("measurer.measure(it, subtitleStyle, softWrap = false, maxLines = 1).size.width"))

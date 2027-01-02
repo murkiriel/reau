@@ -4,7 +4,7 @@ import com.reau.app.settings.PanelType
 
 /**
  * The book as a copy of the trips has it: of each motorcycle its number, type and nickname and a print of its key ([BikePrints]), one to a line. Never the dash's name, the serial or the address.
- * Two lines more say that there are trips of a motorcycle that was deleted ([BikeBook.apart]), and which trips the copy has, by their starts, as their files are called in it: an REau of before passes over them, as over any
+ * Two lines more say that there are trips of a motorcycle that was deleted ([BikeBook.apart]), and which trips the copy has, by their starts, as their files are called in it, with those of the ones that a joined one was made of: an REau of before passes over them, as over any
  * line that is no motorcycle.
  */
 internal object BikeCopy {

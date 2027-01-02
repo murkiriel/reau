@@ -92,6 +92,13 @@ internal fun bikeTileName(type: PanelType): String? {
     return bikes?.onTile(type)?.let { bikeTitle(it) }
 }
 
+/** The nickname that the rider gave to the motorcycle of that shortcut; null with none. */
+@Composable
+internal fun bikeTileNickname(type: PanelType): String? {
+    val bikes by BikeWatch.shown.collectAsStateWithLifecycle()
+    return bikes?.onTile(type)?.nickname?.takeIf { it.isNotEmpty() }
+}
+
 /** [then] each time that the connection goes to another motorcycle, or to none, for the one being added. */
 @Composable
 internal fun FollowBikeSwaps(then: () -> Unit) {
