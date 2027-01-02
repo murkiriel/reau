@@ -1116,7 +1116,7 @@ internal fun AndroidAutoFromSettings(settings: REauSettings, save: (REauSettings
     // The Tripper Pod's screen is its own: Android Auto's picture to the phone's edges with a thin bar, nothing of the dash's mask, fit or overlays.
     if (pod) return com.reau.app.ui.PodAndroidAutoScreen(onBack, settings.podOrientation, settings.noDashStopMinutes)
     // The screen whose crop is shown: the mask shows its fit, the fit opens on its tab
-    val screen = settings.cropScreen(com.reau.app.aa.AaScreens.watch.crop.collectAsStateWithLifecycle().value)
+    val screen = com.reau.app.aa.AaScreens.watch.crop.collectAsStateWithLifecycle().value
     // The fit assistant opens by itself only on a phone that never saved a fit; asked once, as the screen opens.
     val assistantPending = remember { store.fitAssistantPending() }
     // The Tripper Pod mode shows the whole upright frame and nothing of the dash's cut: no mask, no fit and its assistant,

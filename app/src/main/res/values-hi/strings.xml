@@ -1553,6 +1553,7 @@
     <string name="map_crop_always_title">हमेशा मैप के हिसाब से क्रॉप करें</string>
     <string name="map_crop_always_sub">नेविगेशन का क्रॉप सभी स्क्रीन पर रखता है</string>
     <string name="map_crop_always_info">आम तौर पर REau, Android Auto की स्क्रीन पहचानकर क्रॉप अपने आप बदलता है। चालू होने पर नेविगेशन टैब का क्रॉप सभी स्क्रीन पर रहता है: अगर आपका मैप किनारों के साथ या ग़लत जगह दिखता है, तो इसे इस्तेमाल करें। मेन्यू, संगीत और दूसरे ऐप में किनारे कट सकते हैं।</string>
+    <string name="map_crop_always_note">“हमेशा मैप के हिसाब से क्रॉप करें” चालू है: सिर्फ़ नेविगेशन टैब का क्रॉप लागू होता है।</string>
     <string name="aa_vehicle_title">REau Android Auto के सामने किस रूप में पेश हो</string>
     <string name="aa_vehicle_moto">बाइक</string>
     <string name="aa_vehicle_car">कार</string>

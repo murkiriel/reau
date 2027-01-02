@@ -1538,6 +1538,7 @@
     <string name="map_crop_always_title">ครอปตามแผนที่เสมอ</string>
     <string name="map_crop_always_sub">ใช้การครอปของการนำทางกับทุกหน้าจอ</string>
     <string name="map_crop_always_info">ปกติ REau จะรู้ว่า Android Auto แสดงหน้าจอใดแล้วสลับการครอปเอง เมื่อเปิด การครอปของแท็บการนำทางจะใช้กับทุกหน้าจอ: ใช้เมื่อแผนที่ของคุณมีขอบหรืออยู่ผิดตำแหน่ง ในเมนู เพลง และแอปอื่น ขอบภาพอาจถูกตัด</string>
+    <string name="map_crop_always_note">“ครอปตามแผนที่เสมอ” เปิดอยู่: ใช้เฉพาะการครอปของแท็บการนำทาง</string>
     <string name="aa_vehicle_title">REau แนะนำตัวกับ Android Auto ว่าเป็น</string>
     <string name="aa_vehicle_moto">มอเตอร์ไซค์</string>
     <string name="aa_vehicle_car">รถยนต์</string>

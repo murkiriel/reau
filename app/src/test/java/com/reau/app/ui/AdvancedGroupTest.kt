@@ -143,9 +143,9 @@ class AdvancedGroupTest {
     }
 
     @Test
-    fun `a release has no row that is the dash's alone, and the Dev build's are dimmed in the pod mode`() {
+    fun `a release has one row that is the dash's alone, the map's crop, and the Dev build's are dimmed too in the pod mode`() {
         fun dimmed(debugBuild: Boolean) = advancedRows(REauSettings(), {}, debugBuild, pod = true).filter { it.serves == Serves.DASH }.map { it.tag }
-        assertEquals(emptyList<String>(), dimmed(debugBuild = false))
+        assertEquals(listOf("map_crop_always"), dimmed(debugBuild = false))
         assertTrue("quiet_reaction" in dimmed(debugBuild = true))
     }
 }

@@ -1567,6 +1567,7 @@
     <string name="map_crop_always_title">Immer auf die Karte zuschneiden</string>
     <string name="map_crop_always_sub">Behält den Ausschnitt der Navigation auf allen Bildschirmen</string>
     <string name="map_crop_always_info">Normalerweise erkennt REau den Bildschirm von Android Auto und wechselt den Ausschnitt selbst. Eingeschaltet bleibt der Ausschnitt des Tabs Navigation auf allen Bildschirmen: Nutze das, wenn deine Karte mit Rändern oder verschoben erscheint. Im Menü, bei Musik und in anderen Apps können die Ränder abgeschnitten sein.</string>
+    <string name="map_crop_always_note">„Immer auf die Karte zuschneiden“ ist an: Es gilt nur der Ausschnitt des Tabs Navigation.</string>
     <string name="aa_vehicle_title">So meldet sich REau bei Android Auto</string>
     <string name="aa_vehicle_moto">Motorrad</string>
     <string name="aa_vehicle_car">Auto</string>

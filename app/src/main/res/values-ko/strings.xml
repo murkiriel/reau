@@ -1556,6 +1556,7 @@
     <string name="map_crop_always_title">항상 지도에 맞춰 자르기</string>
     <string name="map_crop_always_sub">모든 화면에 내비게이션 자르기를 유지합니다</string>
     <string name="map_crop_always_info">보통 REau는 Android Auto 화면을 알아보고 자르기를 알아서 바꿉니다. 켜면 내비게이션 탭의 자르기가 모든 화면에 유지됩니다. 지도에 테두리가 보이거나 위치가 어긋날 때 사용하세요. 메뉴, 음악, 다른 앱에서는 가장자리가 잘릴 수 있습니다.</string>
+    <string name="map_crop_always_note">“항상 지도에 맞춰 자르기”가 켜져 있습니다. 내비게이션 탭의 자르기만 적용됩니다.</string>
     <string name="aa_vehicle_title">Android Auto에 REau를 알리는 방식</string>
     <string name="aa_vehicle_moto">오토바이</string>
     <string name="aa_vehicle_car">자동차</string>

@@ -72,8 +72,6 @@ class CropIsNativeTest {
         SettingsStore(prefs).save(always)
         assertEquals(true, prefs.map["map_crop_always"])
         assertTrue(SettingsStore(prefs).load().mapCropAlways)
-        assertTrue("the fit's tab opens on the crop in use", "settings.cropScreen(com.reau.app.aa.AaScreens.watch.crop" in
-            File("src/main/java/com/reau/app/MainActivity.kt").readText())
     }
 
     @Test

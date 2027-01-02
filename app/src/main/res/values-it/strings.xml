@@ -1578,6 +1578,7 @@
     <string name="map_crop_always_title">Ritaglia sempre la mappa</string>
     <string name="map_crop_always_sub">Mantiene il ritaglio della navigazione in tutte le schermate</string>
     <string name="map_crop_always_info">Di solito REau riconosce la schermata di Android Auto e cambia il ritaglio da solo. Se attivo, il ritaglio della scheda Navigazione resta in tutte le schermate: usalo se la mappa appare con dei bordi o fuori posto. Nel menu, nella musica e nelle altre app i bordi possono risultare tagliati.</string>
+    <string name="map_crop_always_note">“Ritaglia sempre la mappa” è attivo: vale solo il ritaglio della scheda Navigazione.</string>
     <string name="aa_vehicle_title">Come REau si presenta ad Android Auto</string>
     <string name="aa_vehicle_moto">Moto</string>
     <string name="aa_vehicle_car">Auto</string>
