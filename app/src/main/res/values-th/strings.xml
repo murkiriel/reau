@@ -437,7 +437,7 @@
     <string name="sub_dash_lost">การเชื่อมต่อกับหน้าปัดหลุด REau จะกลับมาเองเมื่อหน้าปัดตอบอีก หากเปิดสวิตช์กุญแจอยู่และใช้เวลานานเกินหนึ่งนาที ให้ปิดแล้วเปิดด้วยสวิตช์กุญแจ</string>
     <string name="sub_dash_lost_for">หน้าปัดหยุดตอบเมื่อ %1$d วินาทีที่แล้ว REau จะกลับมาเองเมื่อหน้าปัดตอบอีก หากเปิดสวิตช์กุญแจอยู่และใช้เวลานานเกินหนึ่งนาที ให้ปิดแล้วเปิดด้วยสวิตช์กุญแจ</string>
     <string name="forget_dash_running_title">ลืมหน้าปัดตอนนี้?</string>
-    <string name="forget_dash_running_text">การดำเนินการนี้จะตัดการเชื่อมต่อหน้าปัดทันที และ REau จะขอการอนุมัติจาก Android อีกครั้ง การฉายภาพจะถูกปิดก่อน</string>
+    <string name="forget_dash_running_text">การดำเนินการนี้จะตัดการเชื่อมต่อหน้าปัดทันที และ Android อาจขอให้คุณอนุมัติอีกครั้ง การฉายภาพจะถูกปิดก่อน</string>
     <string name="sub_dash_searching">REau ยังพยายามเชื่อมต่อ Wi-Fi ของหน้าปัดต่อไป</string>
     <string name="sub_wifi_off">เปิด Wi-Fi เพื่อเชื่อมต่อกับหน้าปัด</string>
     <string name="sub_dash_join_ask">Android อาจถามว่า REau เชื่อมต่อกับหน้าปัดได้หรือไม่: แตะปุ่มเชื่อมต่อ</string>

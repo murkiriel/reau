@@ -443,7 +443,7 @@
     <string name="sub_dash_lost">Sambungan ke dasbor terputus. REau kembali sendiri saat dasbor menjawab lagi. Jika motor menyala dan lebih dari satu menit, matikan lalu nyalakan dengan kunci</string>
     <string name="sub_dash_lost_for">Dasbor berhenti menjawab %1$d dtk lalu. REau kembali sendiri saat dasbor menjawab lagi. Jika motor menyala dan lebih dari satu menit, matikan lalu nyalakan dengan kunci</string>
     <string name="forget_dash_running_title">Lupakan dasbor sekarang?</string>
-    <string name="forget_dash_running_text">Ini memutus dasbor sekarang dan REau akan meminta persetujuan Android lagi. Proyeksi dinonaktifkan lebih dulu.</string>
+    <string name="forget_dash_running_text">Ini memutus dasbor sekarang dan Android mungkin meminta persetujuan Anda lagi. Proyeksi dinonaktifkan lebih dulu.</string>
     <string name="sub_dash_searching">REau terus mencoba menyambung ke Wi-Fi dasbor</string>
     <string name="sub_wifi_off">Aktifkan Wi-Fi untuk menyambung ke dasbor</string>
     <string name="sub_dash_join_ask">Android mungkin menanyakan apakah REau boleh menyambung ke dasbor: ketuk Sambungkan</string>

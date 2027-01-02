@@ -449,7 +449,7 @@
     <string name="sub_dash_lost">La connexion au tableau de bord est tombée. REau revient tout seul quand il répond à nouveau. Si la moto est allumée et que cela dure plus d\'une minute, coupez puis remettez le contact avec la clé</string>
     <string name="sub_dash_lost_for">Le tableau de bord ne répond plus depuis %1$d s. REau revient tout seul quand il répond à nouveau. Si la moto est allumée et que cela dure plus d\'une minute, coupez puis remettez le contact avec la clé</string>
     <string name="forget_dash_running_title">Oublier le tableau de bord maintenant ?</string>
-    <string name="forget_dash_running_text">Cela déconnecte le tableau de bord tout de suite et REau demandera de nouveau l\'accord d\'Android. La projection est d\'abord désactivée.</string>
+    <string name="forget_dash_running_text">Cela déconnecte le tableau de bord tout de suite et Android peut vous demander de nouveau votre accord. La projection est d\'abord désactivée.</string>
     <string name="sub_dash_searching">REau continue d\'essayer de se connecter au Wi-Fi du tableau de bord</string>
     <string name="sub_wifi_off">Activez le Wi-Fi pour vous connecter au tableau de bord</string>
     <string name="sub_dash_join_ask">Android peut demander si REau peut se connecter au tableau de bord : touchez Se connecter</string>

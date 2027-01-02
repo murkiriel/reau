@@ -20496,7 +20496,7 @@ MUTATIONS += [
     ("Janela do Android: sem mais nada a pedir, ainda diz que a janela vem", MAIN + "service/DashLinkUp.kt",
      "windowLater = firstApproval && !seen && !spent", "windowLater = !seen", ["WifiDashLinkUpFirstJoinTest"]),
     ("Janela do Android: com a rede já no ar ainda diz que a janela vem", MAIN + "service/DashLinkUp.kt",
-     "        windowLater = false\n        firstJoinListener?.invoke(false)\n", "        firstJoinListener?.invoke(false)\n", ["WifiDashLinkUpFirstJoinTest"]),
+     "        windowLater = false\n        leftToTheRider = false\n", "        leftToTheRider = false\n", ["WifiDashLinkUpFirstJoinTest"]),
     ("Janela do Android: o Wi-Fi desligado não diz que a janela vem depois", MAIN + "service/DashLinkUp.kt",
      "            waitingForSighting = false\n            windowLater = true\n", "            waitingForSighting = false\n", ["WifiDashLinkUpFirstJoinTest"]),
     ("Janela do Android: o serviço não diz que a janela vem depois", MAIN + "service/LiveSides.kt",

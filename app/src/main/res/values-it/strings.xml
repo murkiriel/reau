@@ -449,7 +449,7 @@
     <string name="sub_dash_lost">La connessione al cruscotto è caduta. REau si riconnette da solo quando risponde di nuovo. Se la moto è accesa e passa più di un minuto, spegnila e riaccendila con la chiave</string>
     <string name="sub_dash_lost_for">Il cruscotto ha smesso di rispondere %1$d s fa. REau si riconnette da solo quando risponde di nuovo. Se la moto è accesa e passa più di un minuto, spegnila e riaccendila con la chiave</string>
     <string name="forget_dash_running_title">Dimenticare il cruscotto adesso?</string>
-    <string name="forget_dash_running_text">Questo scollega subito il cruscotto e REau chiederà di nuovo l\'approvazione di Android. Prima la proiezione viene disattivata.</string>
+    <string name="forget_dash_running_text">Questo scollega subito il cruscotto e Android potrebbe chiederti di nuovo l\'approvazione. Prima la proiezione viene disattivata.</string>
     <string name="sub_dash_searching">REau continua a provare a collegarsi al Wi-Fi del cruscotto</string>
     <string name="sub_wifi_off">Attiva il Wi-Fi per collegarti al cruscotto</string>
     <string name="sub_dash_join_ask">Android può chiedere se REau può collegarsi al cruscotto: tocca Connetti</string>

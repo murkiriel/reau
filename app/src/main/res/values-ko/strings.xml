@@ -443,7 +443,7 @@
     <string name="sub_dash_lost">계기판과의 연결이 끊겼습니다. 계기판이 다시 응답하면 REau가 알아서 돌아옵니다. 오토바이가 켜져 있는데 1분 넘게 걸리면 키로 껐다가 다시 켜세요</string>
     <string name="sub_dash_lost_for">계기판이 %1$d초 전에 응답을 멈췄습니다. 계기판이 다시 응답하면 REau가 알아서 돌아옵니다. 오토바이가 켜져 있는데 1분 넘게 걸리면 키로 껐다가 다시 켜세요</string>
     <string name="forget_dash_running_title">지금 계기판을 삭제할까요?</string>
-    <string name="forget_dash_running_text">지금 계기판 연결이 끊기고, REau가 Android의 승인을 다시 요청하게 됩니다. 프로젝션이 먼저 꺼집니다.</string>
+    <string name="forget_dash_running_text">지금 계기판 연결이 끊기고, Android가 승인을 다시 요청할 수 있습니다. 프로젝션이 먼저 꺼집니다.</string>
     <string name="sub_dash_searching">REau가 계기판 Wi-Fi에 계속 연결을 시도합니다</string>
     <string name="sub_wifi_off">계기판에 연결하려면 Wi-Fi를 켜세요</string>
     <string name="sub_dash_join_ask">Android가 REau의 계기판 연결을 허용할지 물을 수 있습니다. 연결을 탭하세요</string>

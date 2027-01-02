@@ -226,10 +226,12 @@ class DashSearchTest {
 
     @Test
     fun `a name the search found while another was being typed counts as known, and undone it is searched for again`() {
-        val rig = Rig(DashFinder.Step.SEARCH, everyMs = 200)
+        val known = java.util.concurrent.atomic.AtomicBoolean(false)
+        val rig = Rig(DashFinder.Step.SEARCH, everyMs = 200, known = known::get)
         rig.search.onResume(owner)
         rig.search.afterName("R")
         val before = rig.scans.scans
+        known.set(true)
         rig.step = DashFinder.Step.KNOWN
         Thread.sleep(600)
         rig.step = DashFinder.Step.SEARCH

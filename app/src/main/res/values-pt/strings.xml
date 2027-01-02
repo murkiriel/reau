@@ -455,7 +455,7 @@
     <string name="sub_dash_lost">A conexão com o painel caiu. O REau volta sozinho quando ele responder de novo. Se a moto está ligada e passar de 1 minuto, desligue e ligue a moto pela chave</string>
     <string name="sub_dash_lost_for">O painel parou de responder há %1$d s. O REau volta sozinho quando ele responder de novo. Se a moto está ligada e passar de 1 minuto, desligue e ligue a moto pela chave</string>
     <string name="forget_dash_running_title">Esquecer o painel agora?</string>
-    <string name="forget_dash_running_text">Isso desconecta o painel agora e o REau vai pedir a aprovação do Android de novo. A projeção é desligada antes.</string>
+    <string name="forget_dash_running_text">Isso desconecta o painel agora, e o Android pode pedir a sua aprovação de novo. A projeção é desligada antes.</string>
     <string name="sub_dash_searching">O REau segue tentando entrar no Wi-Fi do painel</string>
     <string name="sub_wifi_off">Ligue o Wi-Fi para conectar ao painel</string>
     <string name="sub_dash_join_ask">O Android pode perguntar se o REau pode conectar ao painel: toque em Conectar</string>

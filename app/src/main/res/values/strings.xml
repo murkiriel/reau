@@ -496,7 +496,7 @@
     <string name="sub_dash_lost">The connection to the dash dropped. REau comes back by itself when it answers again. If the motorcycle is on and it takes over a minute, turn it off and on with the key</string>
     <string name="sub_dash_lost_for">The dash stopped answering %1$d s ago. REau comes back by itself when it answers again. If the motorcycle is on and it takes over a minute, turn it off and on with the key</string>
     <string name="forget_dash_running_title">Forget the dash now?</string>
-    <string name="forget_dash_running_text">This disconnects the dash now and REau will ask for Android’s approval again. The projection is switched off first.</string>
+    <string name="forget_dash_running_text">This disconnects the dash now, and Android may ask for your approval again. The projection is switched off first.</string>
     <string name="sub_dash_searching">REau keeps trying to join the dash’s Wi-Fi</string>
     <string name="sub_wifi_off">Turn on Wi-Fi to connect to the dash</string>
     <string name="sub_dash_join_ask">Android may ask whether REau can connect to the dash: tap Connect</string>

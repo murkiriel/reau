@@ -456,7 +456,7 @@
     <string name="sub_dash_lost">La conexión con el tablero se cayó. REau vuelve solo cuando él responda de nuevo. Si la moto está encendida y pasa de un minuto, apágala y enciéndela con la llave</string>
     <string name="sub_dash_lost_for">El tablero dejó de responder hace %1$d s. REau vuelve solo cuando él responda de nuevo. Si la moto está encendida y pasa de un minuto, apágala y enciéndela con la llave</string>
     <string name="forget_dash_running_title">¿Olvidar el tablero ahora?</string>
-    <string name="forget_dash_running_text">Esto desconecta el tablero ahora y REau volverá a pedir la aprobación de Android. Antes se apaga la proyección.</string>
+    <string name="forget_dash_running_text">Esto desconecta el tablero ahora y Android puede volver a pedirte la aprobación. Antes se apaga la proyección.</string>
     <string name="sub_dash_searching">REau sigue intentando unirse al Wi-Fi del tablero</string>
     <string name="sub_wifi_off">Enciende el Wi-Fi para conectar al tablero</string>
     <string name="sub_dash_join_ask">Android puede preguntar si REau puede conectarse al tablero: toca Conectar</string>

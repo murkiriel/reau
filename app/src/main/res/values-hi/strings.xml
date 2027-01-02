@@ -440,7 +440,7 @@
     <string name="sub_dash_lost">डैश से कनेक्शन टूट गया। जवाब देते ही REau अपने आप लौट आता है। अगर बाइक चालू है और एक मिनट से ज़्यादा लगे, तो चाबी से बाइक बंद करके फिर चालू करें</string>
     <string name="sub_dash_lost_for">डैश ने %1$d सेकंड पहले जवाब देना बंद किया। जवाब देते ही REau अपने आप लौट आता है। अगर बाइक चालू है और एक मिनट से ज़्यादा लगे, तो चाबी से बाइक बंद करके फिर चालू करें</string>
     <string name="forget_dash_running_title">डैश को अभी भूलें?</string>
-    <string name="forget_dash_running_text">इससे डैश अभी डिस्कनेक्ट हो जाएगा और REau को Android की मंज़ूरी फिर लेनी होगी। प्रोजेक्शन पहले बंद किया जाता है।</string>
+    <string name="forget_dash_running_text">इससे डैश अभी डिस्कनेक्ट हो जाएगा और Android आपकी मंज़ूरी फिर माँग सकता है। प्रोजेक्शन पहले बंद किया जाता है।</string>
     <string name="sub_dash_searching">REau डैश के वाई-फ़ाई से जुड़ने की कोशिश करता रहता है</string>
     <string name="sub_wifi_off">डैश से जुड़ने के लिए वाई-फ़ाई चालू करें</string>
     <string name="sub_dash_join_ask">Android पूछ सकता है कि REau डैश से जुड़ सकता है या नहीं: जोड़ें पर टैप करें</string>
