@@ -52,6 +52,24 @@ class TextsFollowTheCodeTest {
         }
     }
 
+    /** The turn off by itself of the Pod mode ([com.reau.app.service.PodAway]): never with the Pod connected, and not before an hour for one that goes away with no route. */
+    @Test
+    fun `the time without the Pod says that a connected one stops nothing and how long one with no route is waited for`() {
+        val hour = Regex("(?<!\\d)${com.reau.app.service.PodAway.ON_CLOCK_STOP_MS / 60_000L}(?!\\d)")
+        // As the notice of a Pod that is connected says it.
+        val connected = mapOf(
+            "pt" to "conectado", "en" to "connected", "es" to "conectado", "it" to "connesso", "de" to "verbunden", "fr" to "connecté", "hi" to "जुड़ा", "th" to "เชื่อมต่อ", "id" to "tersambung", "ko" to "연결",
+        )
+        for (language in folders.keys) {
+            val info = string(language, "no_dash_stop_info_pod")
+            for (text in listOf(string(language, "no_dash_stop_sub_pod"), info)) {
+                assertTrue("$language: $text", hour.containsMatchIn(text))
+                assertTrue("$language: $text", connected.getValue(language) in text)
+            }
+            assertTrue("$language: the choice that never stops, by its name", "\\\"${string(language, "no_dash_stop_never")}\\\"" in info)
+        }
+    }
+
     /** The dash is asked for its data once, in the burst that opens the connection: the question of every 15 minutes left the app in 0.4.1. */
     @Test
     fun `no text says that the dash is asked again every 15 minutes, for nothing in the app asks it again`() {

@@ -29,6 +29,8 @@ class InfoTextsTest {
         Regex("""Info\(\s*[^,]+?,\s*stringResource\(\s*R\.string\.([a-z0-9_]+)""").findAll(uiSource).forEach { add(it.groupValues[1]) }
         Regex("""SettingSwitch\(\s*R\.string\.\w+,\s*R\.string\.\w+,\s*R\.string\.(\w+)""").findAll(uiSource).forEach { add(it.groupValues[1]) }
         Regex("""R\.string\.(info_ring_data_\w+_info)""").findAll(uiSource).forEach { add(it.groupValues[1]) }
+        // The ones that are another with the Tripper Pod chosen: both.
+        Regex("""(?:Info\([^\n]*, |val info = )stringResource\(if \(\w+\) R\.string\.(\w+) else R\.string\.(\w+)\)""").findAll(uiSource).forEach { addAll(it.groupValues.drop(1)) }
     }
 
     private val resourceFiles = listOf("main").flatMap { set ->
@@ -54,7 +56,7 @@ class InfoTextsTest {
         assertTrue("${infoNames.size} info texts", infoNames.size >= 44)
         val inEnglish = texts.filter { it.first.path.contains("/values/") }.map { it.second }.toSet()
         assertEquals("not in the English texts: ${infoNames - inEnglish}", emptySet<String>(), infoNames - inEnglish)
-        for (name in listOf("bike_range_info", "info_ring_info", "weather_info", "use_location", "dash_music", "web_view_long")) {
+        for (name in listOf("bike_range_info", "info_ring_info", "weather_info", "use_location", "dash_music", "web_view_long", "web_view_long_pod", "no_dash_stop_info_pod")) {
             assertTrue("$name is not found", name in infoNames)
         }
     }
