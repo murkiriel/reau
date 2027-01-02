@@ -28,7 +28,7 @@ internal interface BikeShelf {
     /** What the motorcycle [number] said goes; null: what was said by none that is known, and no other's. */
     fun forgetReadings(number: Int?)
 
-    // What follows is of each motorcycle's pairing (a debug build): without it each of them does nothing more than what is here.
+    // What follows is of each motorcycle's pairing: without it each of them does nothing more than what is here.
 
     /** The rider chose the motorcycle [number]: [become] makes it the current one, and the connection goes to it when it may. */
     fun choose(number: Int, become: () -> Unit) = become()

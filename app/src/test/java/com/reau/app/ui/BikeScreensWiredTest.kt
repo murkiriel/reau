@@ -147,7 +147,7 @@ class BikeScreensWiredTest {
         assertTrue("val stop: () -> Unit = { bikes?.all?.firstOrNull { it.number == bikes.before }?.let(::choose) ?: stopAddingBike(context) }" in screen)
         assertTrue("val add = bikeAdd(bikes, stopped, ::addOne)" in screen)
         val add = source("ui/BikeAdd.kt")
-        assertTrue("in a release there is nothing of it", "if (bikes?.linked != true) return null" in add)
+        assertTrue("where each does not keep its own pairing there is nothing of it", "if (bikes?.linked != true) return null" in add)
         assertTrue("if (asking && stopped && bikes.adding == null) {\n        DialogTheme {" in add)
         assertTrue("return BikeAdd(enabled = stopped) { asking = true }" in add)
         assertTrue("actions.add?.let { BikeAddRow(it) }" in source("ui/BikesPage.kt"))

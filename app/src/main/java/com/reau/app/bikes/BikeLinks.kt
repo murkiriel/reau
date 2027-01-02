@@ -1,7 +1,6 @@
 package com.reau.app.bikes
 
 import android.content.Context
-import com.reau.app.BuildConfig
 import com.reau.app.dash.DashPairing
 import com.reau.app.dash.DashWifiSuggestions
 import com.reau.app.data.RideDiagnostics
@@ -18,7 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** The pairings of the motorcycles in the running app ([BikeTurns]): each motorcycle keeps its own in a debug build, never in a release. */
+/** The pairings of the motorcycles in the running app ([BikeTurns]): each motorcycle keeps its own, in every build (the owner's decision of 02/01/2027). */
 internal object BikeLinks {
     private val turns = Once<BikeTurns>()
     private val swaps = MutableStateFlow(0)
@@ -35,9 +34,8 @@ internal object BikeLinks {
 
     private fun open(app: Context) = BikeTurns(
         BikeTurns.Phone(
-            on = { BuildConfig.DEBUG },
-            // A release does not even look for the file of the pairings, which it never has.
-            made = { if (BuildConfig.DEBUG) BikeLinkStore.made(app) else null },
+            on = { true },
+            made = { BikeLinkStore.made(app) },
             projection = { ProjectionService.projection.value },
             comesBack = { comesBack(app) },
             swap = { idle ->

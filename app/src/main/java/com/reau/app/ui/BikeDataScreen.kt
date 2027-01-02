@@ -53,7 +53,7 @@ private enum class BikePage { DATA, LIST, LOOSE }
 /**
  * "Dados da moto" with the motorcycles around it: [data] draws the page itself, and over it come "Minhas motos", "Trajetos sem moto" and the nickname's question. To choose a motorcycle changes what the whole app shows,
  * and always the panel's mode too, so that the card is never of one panel and the settings of the other: now with the projection [stopped] or when it stops ([PanelWait]); the connection is never touched from here. In a debug build it follows the choice by itself, and another
- * motorcycle can be added ([BikeAdd]): while one is, this page is the one of its steps ([BikeAddRoute]). In a release, the first one of the other panel is connected from the list ([BikeConnect]). With [leaveList] the page opens on "Minhas motos", and back from it leaves by that.
+ * motorcycle can be added ([BikeAdd]): while one is, this page is the one of its steps ([BikeAddRoute]). Without that, the first one of the other panel is connected from the list ([BikeConnect]). With [leaveList] the page opens on "Minhas motos", and back from it leaves by that.
  */
 @Composable
 internal fun BikeDataScreen(

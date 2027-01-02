@@ -26038,8 +26038,8 @@ MUTATIONS += [
     ("Varias motos, fios: o painel dos ajustes encerra a adicao dele", MAIN + "bikes/BikeWatch.kt", "if (BikeLinks.of(context).step { on -> on && adds(type) } != true) it.panelChosen(type)", "it.panelChosen(type)", _MF),
     ("Varias motos, fios: a sugestao ao Android fica a da outra moto", MAIN + "bikes/BikeLinks.kt", "DashWifiSuggestions.sync(app) else", "Unit else", _MF),
     ('Varias motos, fios: a adicao esquecida aberta nunca acaba', MAIN + 'bikes/BikeLinkSteps.kt', '        val began = BikeLinks.of(app).add(type)\n        armAddEnd(app)\n', '        val began = BikeLinks.of(app).add(type)\n', ['BikeLinksWiredTest']),
-    ("Varias motos, fios: o app publicado pergunta o que a busca deixa passar", MAIN + "bikes/BikeLinkSteps.kt", "    if (!BuildConfig.DEBUG) return\n", "", ["DashPassOverTest"]),
-    ("Varias motos, fios: o app publicado le a chave a cada Ligar", MAIN + "bikes/BikeLinks.kt", "on = { BuildConfig.DEBUG },", "on = { true },", _MF),
+    ("Varias motos, fios: o app publicado não sabe o que a busca deixa passar", MAIN + "bikes/BikeLinkSteps.kt", "    DashPassOver.names = {", "    if (!com.reau.app.BuildConfig.DEBUG) return\n    DashPassOver.names = {", ["DashPassOverTest"]),
+    ("Varias motos, fios: o app publicado não guarda um pareamento por moto", MAIN + "bikes/BikeLinks.kt", "on = { true },", "on = { com.reau.app.BuildConfig.DEBUG },", _MF),
     ("Varias motos, vez: a busca cai quando o guardado nao abre", MAIN + "bikes/BikeTurns.kt", "if (passed == null) runCatching { step { } }", "if (passed == null) step { }", _MT),
 ]
 # 01/01/2027, the review of the pairings: what the app's own code asks of them ([LinkedShelf]), the motorcycle added with the switch off or cut as it connects, the pairing that no lesser one replaces, and the texts.
@@ -26120,7 +26120,7 @@ MUTATIONS += [
     ("Varias motos, fios: o Parar nao chega aos pareamentos", MAIN + "bikes/BikeLinkSteps.kt", "{ BikeLinks.of(context).stopAdding() }", "{ }", _MF),
     ("Varias motos, fios: as telas nao veem os pareamentos", MAIN + "bikes/BikeLinkSteps.kt", "BikeLinks.of(app).shown(this)", "this", _MF),
     ("Varias motos, fios: a projecao que volta nao avisa as telas", MAIN + "bikes/BikeLinkSteps.kt", " else if (BikeLinks.of(app).open) BikeWatch.refresh(app)", "", _MF),
-    ("Varias motos, fios: o app publicado procura o arquivo dos pareamentos", MAIN + "bikes/BikeLinks.kt", "made = { if (BuildConfig.DEBUG) BikeLinkStore.made(app) else null }", "made = { BikeLinkStore.made(app) }", _MF),
+    ("Varias motos, fios: o app publicado não procura o arquivo dos pareamentos", MAIN + "bikes/BikeLinks.kt", "made = { BikeLinkStore.made(app) }", "made = { if (com.reau.app.BuildConfig.DEBUG) BikeLinkStore.made(app) else null }", _MF),
     ("Varias motos, fios: o modo escolhido no meio da parada fica esperando", MAIN + "bikes/BikeWatch.kt", "(it.phase == Phase.STOPPED) to it.stopping", "(it.phase == Phase.STOPPED) to false", _MU),
     ("Varias motos, fios: o Adicionar vale com a parada em curso", MAIN + "MainScreens.kt", "Phase.STOPPED && !live.projection.stopping,", "Phase.STOPPED,", _MU),
     ("Varias motos, fios: o Dash sai antes do guardado", MAIN + "MainActivity.kt", "BikeLinks.of(context).forgets(com.reau.app.settings.PanelType.DASH)", "BikeLinks.of(context).holdForForget()", _MF),
