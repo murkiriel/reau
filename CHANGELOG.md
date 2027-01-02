@@ -9,6 +9,64 @@ with no change visible to people who use the app are not listed).
 
 Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANGELOG.es.md](CHANGELOG.es.md)
 
+## [0.6.0]
+
+<!-- whats-new
+- New: Trips. See where you rode, in 2D, 3D and as a replay. They stay on the phone and are recorded only if you accept.
+- "Where I parked", on the home screen, points to the bike and shows how far it is.
+- "My motorcycles": a nickname, the data and the trips of each one.
+- The wallpaper on the dash can be a video or a GIF.
+- A broken picture on the dash is redrawn in about 1 second, at every pace (to be confirmed on the motorcycle).
+- Connection: REau insists when the dash does not answer, and Android 10 to 12 asks less often (to be confirmed on the bike).
+- Android 17: the assistant hears you through the helmet again, with the "Nearby devices" permission (to be confirmed on the bike).
+- Backup: take settings, motorcycles, trips and photos to another phone in one file.
+-->
+
+### Added
+- **Trips.** REau records where you rode with the dash or the Pod connected: the path in 2D or 3D, a replay, the speed and the altitude. You can name, join and separate trips, and keep a copy. When you share one as a picture, a video or a GPX file, the start and the end are already hidden. It all stays on the phone. On a new install it is on; after an update it records only once you accept the notice or turn on "Record trips".
+- **Where I parked.** A card on the home screen shows how far away and in which direction the bike is, and opens the place in your maps app. It needs "Record trips" on.
+- **Open GPX.** REau opens GPX files from other people or apps, and they do not count in your totals.
+- **My motorcycles.** Each one has its own nickname, data and trips. One motorcycle with the Tripper Dash and another with the Tripper Pod stay paired at the same time, and so do two with the same type of panel (this last one not yet confirmed with two real panels).
+- **Video and GIF as the wallpaper.** Choose the part, up to 1 minute, and the framing; it repeats, with no sound.
+- **Motorcycle or car.** Settings → Advanced → "Show REau to Android Auto as". With "Car" the routes are car routes, which may use roads that are banned or bad for motorcycles.
+- **Engine and Mode in "Bike data".** They show under "Bike status" when the dash reports them (not confirmed on the motorcycle yet).
+- **Tell a friend.** In "Support REau", it sends a ready-made message with the link to the app.
+- **Backup.** In Settings → Backup, save all of REau to a file and bring it to another phone: settings, motorcycles, trips, wallpaper photos and the place where the bike was left. Passwords and pairing do not go. The file is personal, keep it only where you trust. It also works between REau and REau Dev.
+- **"Always crop to the map", in Settings → Advanced.** Off by default. When on, the crop of the Navigation tab and the joystick's zoom apply to every Android Auto screen.
+
+### Changed
+- **A broken picture on the dash is redrawn in about 1 second at every pace.** The full picture now goes out every 1.0 s on profile B of "Original+" and "REau" too (not confirmed on the motorcycle yet).
+- **The "Original" pace is now called "Original+".** On profile A the map may show a little sooner on the dash (not confirmed on the motorcycle yet).
+- **REau insists when the dash does not answer on connecting.** It repeats the request instead of only waiting (not confirmed on the motorcycle yet).
+- **The motorcycle and its panel are chosen in one place:** Settings → Motorcycle and panel.
+- **The app's animations also run with the projection on** and with Android's animations off. Only the lock mode stops them.
+- **The default wallpaper follows the real sky more closely:** clouds, height of the sun and phase of the moon.
+- **"Support REau" may open by itself now and then,** at least 15 days apart. Just close it.
+- **The Dash comes back faster when the motorcycle is switched on again.** When its Wi-Fi is back, REau starts the quick tries over instead of waiting up to 1 minute (not confirmed on the motorcycle yet).
+- **The Pod reconnects even with no route.** If it is switched off and on, REau finds it, and the next route shows on it right away (not confirmed with a real Pod yet).
+- **REau does not turn itself off while the Pod is connected.** With no route, the 60 minutes count only once the Pod is gone (not confirmed with a real Pod yet).
+
+### Removed
+- **Four switches left Settings → Advanced.** REau now always switches the crop by itself; in place of "Switch the crop automatically" comes "Always crop to the map", for a crop that stays put. What the other three did is always on: "Recognize the map by Android Auto’s bar", "Stronger video (experimental)" and "Contain big frames (experimental)".
+
+### Fixed
+- **Android 10, 11 and 12: fewer "Connect" windows when the bike's Wi-Fi drops and comes back.** If Android has to ask, REau waits for you to unlock the phone (not confirmed on the motorcycle yet).
+- **On the first connection, a motorcycle switched on after "Turn on" is found,** and Android Auto does not cover the "Connect" window (not confirmed on the motorcycle yet).
+- **Android 17: the assistant hears you through the helmet microphone again** (not confirmed on the motorcycle yet). It needs the "Nearby devices" permission, and REau tells you when it is missing. LE Audio headsets are not covered yet.
+- **After the route is recalculated, the old arrow no longer stays** on the dash or on the Pod.
+- **Miles and feet show as they do in Android Auto.**
+- **An expired weather forecast no longer shows as the current one,** and with internet over Bluetooth or USB the notice says so.
+- **With the bike off, REau says the dash's Wi-Fi went away,** no longer that it was not found nearby.
+- **With the phone's Location off, the screen explains what to do** instead of searching forever.
+- **Android Auto is woken sooner** after the phone has been idle for hours.
+- **On slower phones, the picture no longer goes away for several seconds** on the first start after installing.
+- **"Switch map and music" also works when REau reads the map as a menu.**
+- **Updating REau while it is on no longer shows "The phone closed REau",** and the notification changes language with the app.
+- **Choosing the "Phone’s" encoder on a phone with a MediaTek chip now shows a warning about the risk.**
+- **When the map does not say which way a turn goes, the arrow is straight,** not a made-up side (not confirmed on the motorcycle yet).
+- **The map is recognized more often on Android Auto older than 18.3,** above all in Organic Maps.
+- **A picture that is too large no longer freezes the video on the dash,** on phones that use the software encoder (not confirmed on the motorcycle yet).
+
 ## [0.5.0] - 2026-12-24
 
 <!-- whats-new
@@ -83,7 +141,7 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 - **Tripper Pod: Android Auto on the full screen now follows day and night.** It was never told, so its map could stay in the day look; it now follows the same map theme setting as the dash.
 - **The low-battery warning also comes with the cable in, when the battery keeps falling.** A weak cable or charger looked like charging, and nothing was said. The words then ask you to check the cable and the charger.
 - **Spoken alerts are said in English when the phone has no voice for the app's language,** instead of staying silent.
-- **A dash whose Wi-Fi goes away after connecting has its own message.** It said "not found nearby"; it now says the Wi-Fi went away and asks you to check that the motorcycle is still on.
+- **A dash whose Wi-Fi goes away after connecting has its own message.** It said "not found nearby"; it now says the Wi-Fi went away and asks you to check that the motorcycle is still on. With the bike off, 0.5.0 could still say "not found nearby"; 0.6.0 corrects that.
 - **Tapping "Cancel" in Android's "Connect to device" window is no longer taken for a frozen dash Wi-Fi.** On the first connection, a few cancels in a row brought the notice to switch the motorcycle off.
 - **The call card only offers "Answer", "Decline" and "End" when the joystick is set up to do them.** Without the phone permission, or with the switch off, it says "Incoming call" or the time of the call.
 - **On the call card, a long name with an emoji no longer ends in an empty box.** A name that does not fit is cut, and the cut could fall in the middle of the emoji.

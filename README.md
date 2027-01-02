@@ -73,7 +73,7 @@ REau draws no map of its own: it repeats on the dash what the navigation app (Wa
 
 1. A phone with **Android 10 or newer** and **Android Auto**.
 2. Turn on Android Auto's developer mode and its **head unit server** (REau opens that screen for you).
-3. Open the [latest Release](https://github.com/Murkiriel/reau/releases/latest), download the `.apk` from **Assets** and install it (the notes and the other versions are on [Releases](https://github.com/Murkiriel/reau/releases)), tap **Turn on** and pick the dash's Wi-Fi. With the Tripper Pod, choose it when the app asks which panel your bike has (or later in **Settings → Panel type**), tap **Turn on** and type the PIN the Pod shows.
+3. Open the [latest Release](https://github.com/Murkiriel/reau/releases/latest), download the `.apk` from **Assets** and install it (the notes and the other versions are on [Releases](https://github.com/Murkiriel/reau/releases)), tap **Turn on** and pick the dash's Wi-Fi. With the Tripper Pod, choose it when the app asks which panel your bike has (or later in **Settings → Motorcycle and panel**), tap **Turn on** and type the PIN the Pod shows.
 
 The step-by-step guide, with pictures, is on the [website](https://murkiriel.github.io/reau/en/).
 
