@@ -8,7 +8,10 @@ internal class SwapWorld(
     val idle: () -> Boolean,
     /** The phone's clock: an addition may outlive the process. */
     val wallMs: () -> Long,
-)
+) {
+    /** An addition ran out of time and what was in use came back; heard with the current motorcycle, whose panel's mode comes back too. Nothing on. */
+    var expired: (Bike) -> Unit = {}
+}
 
 /**
  * Which motorcycle the connection goes to, where each one keeps its own pairing (a debug build). The connection reads one pairing for each kind of panel, where it always was ([BikePlaces]); the one of the motorcycle that the rider
@@ -82,8 +85,13 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, val
                 true
             }
             !undo || addition.live(world.wallMs()) -> false
-            else -> ((book.of(addition.back)?.let(places::put) ?: !book.has(addition.back)) && kept.add(null)).also { kept.late = it && !addition.givenUp }
+            else -> ((book.of(addition.back)?.let(places::put) ?: !book.has(addition.back)) && kept.add(null)).also { if (it && !addition.givenUp) ranOut() }
         }
+    }
+
+    private fun ranOut() {
+        kept.late = true
+        book.current?.let(book::of)?.let(world.expired)
     }
 
     /** The rider adds a motorcycle with the panel [type]: its place is left empty for the next one found, and what was there is kept under its own. False when it cannot be done now: nothing changed. */

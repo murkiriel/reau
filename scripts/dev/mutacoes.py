@@ -26318,6 +26318,10 @@ MUTATIONS += [
     ("Adicionar moto: o nome salvo nao e dito como digitado", MAIN + "ui/DashNameField.kt", "    EnterNameWhenScreenLeft { given }\n", "", _AW),
     ("Adicionar moto: o nome salvo nao e sugerido ao Android", MAIN + "ui/DashNameField.kt", "    SuggestWhenLeft { given.isNotEmpty() }\n", "", _AW),
     ("Adicionar moto: a tela principal nao grava o nome", MAIN + "MainScreens.kt", "onName = { live.actions.onPairing(live.pairing.copy(ssid = it)) },", "onName = { },", _AW),
+    ('Adicionar moto: o tempo acaba e o modo do painel fica', MAIN + 'bikes/BikeSwap.kt', '        book.current?.let(book::of)?.let(world.expired)\n', '', ['BikeAddTest']),
+    ('Adicionar moto: o modo volta e nao e aplicado', MAIN + 'bikes/BikeLinks.kt', '                    if (idle()) PanelWait.apply(app)\n', '', ['BikeLinksWiredTest']),
+    ('Adicionar moto: o Ligar le o modo antes de desfazer o tempo esgotado', MAIN + 'bikes/PanelWait.kt', '        runCatching { BikeLinks.of(context).endLate() }\n', '', ['BikeScreensWiredTest']),
+    ('Adicionar moto: o Ligar desfaz a que ainda tem tempo', MAIN + 'bikes/LinkedShelf.kt', 'step { on -> if (adding == null && kept.adding?.givenUp == false) settle(on) }', 'step { on -> giveUp(); settle(on) }', ['BikeAddTest']),
 ]
 
 

@@ -91,7 +91,7 @@ class BikeScreensWiredTest {
         val app = source("REauApp.kt")
         assertTrue(app.indexOf("PanelWait.apply(this)") in 0 until app.indexOf("var settings = SettingsStore.open(this).load()"))
         val service = source("service/ProjectionService.kt")
-        assertTrue("if (controller.state.phase == Phase.STOPPED) runCatching { com.reau.app.bikes.PanelWait.apply(this) }\n        SidesChoice.podMode(card)" in service)
+        assertTrue("if (controller.state.phase == Phase.STOPPED) runCatching { com.reau.app.bikes.PanelWait.atLigar(this) }\n        SidesChoice.podMode(card)" in service)
         val watch = source("bikes/BikeWatch.kt")
         assertTrue("if (stopped) runCatching { PanelWait.apply(app) }" in watch)
         // While it lets go of everything a mode waits, and no motorcycle can begin to be added: what was asked for then is done once that is over.
@@ -200,6 +200,14 @@ class BikeScreensWiredTest {
         assertTrue("TextButton(onCancel, " in dialog && "onDismissRequest = onCancel," in dialog)
         assertTrue("modifier = Modifier.countsAsTouch()," in dialog)
         assertEquals("cancelling writes nothing", 1, Regex("""onSave\(""").findAll(dialog).count())
+    }
+
+    @Test
+    fun `a Ligar undoes an addition whose time ran out before it reads the panel's mode`() {
+        val start = source("service/ProjectionService.kt").substringAfter("private fun podModeNow(").substringBefore("}.getOrDefault(false)")
+        assertTrue(start, start.indexOf("PanelWait.atLigar(this)") in 0 until start.indexOf("SidesChoice.podMode"))
+        val wait = source("bikes/PanelWait.kt").substringAfter("fun atLigar(").substringBefore("\n    }\n")
+        assertTrue(wait, wait.indexOf("BikeLinks.of(context).endLate()") in 0 until wait.indexOf("apply(context)"))
     }
 
     @Test

@@ -45,7 +45,13 @@ internal object BikeLinks {
                 val kept = BikeLinkStore.open(app)
                 val slots = linkSlots(DashPairing.open(app), PodStore.open(app))
                 val places = BikePlaces(book, kept, slots) { swapped(app, it, none = slots.getValue(it).read() == null) }
-                BikeSwap(book, kept, places, SwapWorld(idle, System::currentTimeMillis))
+                val world = SwapWorld(idle, System::currentTimeMillis)
+                // The mode of the panel goes back with the motorcycle, as when one is chosen ([BikeErasing]'s become).
+                world.expired = { bike ->
+                    PanelWait.keep(app, bike.number, bike.type, atOnce = true)
+                    if (idle()) PanelWait.apply(app)
+                }
+                BikeSwap(book, kept, places, world)
             },
         ),
     )

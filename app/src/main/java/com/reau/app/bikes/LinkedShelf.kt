@@ -48,6 +48,11 @@ internal fun BikeTurns.settle() {
     }
 }
 
+/** Before a Ligar reads the panel's mode: an addition whose time ran out, not one given up, is undone. */
+internal fun BikeTurns.endLate() {
+    step { on -> if (adding == null && kept.adding?.givenUp == false) settle(on) }
+}
+
 /** The rider adds a motorcycle with the panel [type]. */
 internal fun BikeTurns.add(type: PanelType) {
     step { on -> if (on) add(type) }

@@ -99,7 +99,7 @@ class BikeLinksWiredTest {
     @Test
     fun `a Ligar is said before it reads the panel, and nothing of that can stop it`() {
         inOrder(
-            code("service/ProjectionService.kt").between("private fun podModeNow(", "private fun resumeSwitchOn("), "runCatching {", "com.reau.app.bikes.BikeLinks.ligarAsked(this)", "PanelWait.apply(this)", "SidesChoice.podMode(card)",
+            code("service/ProjectionService.kt").between("private fun podModeNow(", "private fun resumeSwitchOn("), "runCatching {", "com.reau.app.bikes.BikeLinks.ligarAsked(this)", "PanelWait.atLigar(this)", "SidesChoice.podMode(card)",
         )
         assertTrue("runCatching { of(context).asked.begin() }" in code("bikes/BikeLinks.kt"))
     }
@@ -122,7 +122,9 @@ class BikeLinksWiredTest {
     fun `the running app gives the pairings its own stores, the clock that outlives the process and the real projection`() {
         val links = code("bikes/BikeLinks.kt")
         assertTrue("val slots = linkSlots(DashPairing.open(app), PodStore.open(app))" in links)
-        assertTrue("BikeSwap(book, kept, places, SwapWorld(idle, System::currentTimeMillis))" in links)
+        assertTrue("val world = SwapWorld(idle, System::currentTimeMillis)" in links && "BikeSwap(book, kept, places, world)" in links)
+        val back = links.substringAfter("world.expired = { bike ->").substringBefore("BikeSwap(")
+        assertTrue("the panel's mode comes back, on the disk first", "PanelWait.keep(app, bike.number, bike.type, atOnce = true)" in back && "if (idle()) PanelWait.apply(app)" in back)
         assertTrue("projection = { ProjectionService.projection.value }," in links)
         val shelf = code("bikes/BikeShelves.kt").between("internal fun bikeShelf(", "internal fun bikeSources(")
         inOrder(shelf, "BikeShelf = LinkedShelf(", "TripWatch.store(app).joinBikes(from, into) && DashReadingsStore.open(app).join(from, into)", "BikeLinks.of(app),")

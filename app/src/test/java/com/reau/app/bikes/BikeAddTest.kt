@@ -255,6 +255,45 @@ class BikeAddTest {
         assertNull(phone.kept.adding)
     }
 
+    /** The motorcycles whose panel's mode was asked back by an addition that ran out of time. */
+    private val back = ArrayList<Int>()
+
+    @Test
+    fun `when the time runs out the current motorcycle's panel comes back too, and not when given up`() {
+        val mine = BikeTurns(
+            BikeTurns.Phone({ true }, { phone.kept }, { projection }, { false }) { idle ->
+                val world = SwapWorld(idle) { phone.now }
+                world.expired = { back += it.number }
+                BikeSwap(phone.book, phone.kept, phone.places, world)
+            },
+        )
+        asBefore(first)
+        updates()
+        val current = phone.book.current!!
+        mine.add(PanelType.POD)
+        mine.stopAdding()
+        phone.now += BikeAddition.MOST_MS
+        mine.settle()
+        assertEquals("given up", emptyList<Int>(), back)
+        mine.add(PanelType.POD)
+        projection = Projection(phase = Phase.RUNNING)
+        phone.now += BikeAddition.MOST_MS
+        mine.settle()
+        assertEquals("something is on", emptyList<Int>(), back)
+        projection = Projection()
+        mine.settle()
+        assertEquals(listOf(current), back)
+        assertEquals(PanelType.DASH, phone.book.of(current)!!.type)
+        mine.add(PanelType.DASH)
+        mine.endLate()
+        assertTrue("with time left the Ligar takes the new one", phone.kept.adding!!.live(phone.now))
+        phone.now += BikeAddition.MOST_MS
+        mine.endLate()
+        assertNull(phone.kept.adding)
+        assertEquals(listOf(current, current), back)
+        assertEquals(dashLink(first), phone.inUse[0])
+    }
+
     @Test
     fun `the first step is the new dash's Wi-Fi seen, and for the Pod the projection on`() {
         val (done, now, todo) = Triple(AddStep.DONE, AddStep.NOW, AddStep.TODO)
