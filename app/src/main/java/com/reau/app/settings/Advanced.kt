@@ -5,9 +5,9 @@ import com.reau.app.dash.DashTrial
 /**
  * The group "Avançado" of the settings (the owner's decision of 18/12/2026; it replaces the debug build's section "Experimental"): which of its keys a build shows and how they start.
  *
- * The Dev build (`debugBuild`) shows these four and, after them, the trials of the dash ([DashTrial] and the arrival with no time): they start OFF in every build, the Dev one
- * too, and a release has neither their rows nor any of them on ([REauSettings.sanitized]). The four are: the Google head unit identity, the kind of vehicle announced ("Moto" or "Carro", 25/12/2026),
- * "Retomar sozinho" and "Reação ao painel mudo". A release shows only two of them ([RELEASE_SHOWN]). The identity and "Retomar sozinho" start ON in the Dev build and OFF in a
+ * The Dev build (`debugBuild`) shows these five and, after them, the trials of the dash ([DashTrial] and the arrival with no time): they start OFF in every build, the Dev one
+ * too, and a release has neither their rows nor any of them on ([REauSettings.sanitized]). The five are: the Google head unit identity, the kind of vehicle announced ("Moto" or "Carro", 25/12/2026), "Sempre recortar o mapa" (02/01/2027),
+ * "Retomar sozinho" and "Reação ao painel mudo". A release shows only three of them ([RELEASE_SHOWN]). The identity and "Retomar sozinho" start ON in the Dev build and OFF in a
  * release ([onByDefault]); "Reação ao painel mudo" starts OFF in both. Resume and reaction are hidden in a release and always off ([REauSettings.resumeAfterKillInUse], [REauSettings.quietReactionInUse]),
  * whatever a file stored. Someone who already has a key stored keeps his choice: the default is only what a missing
  * key reads (the reaction's key is a new one since 30/12/2026, so everyone started off once).
@@ -17,6 +17,8 @@ object Advanced {
     const val GOOGLE_HEAD_UNIT = "present_as_google_head_unit"
     /** "Como o REau se apresenta ao Android Auto": a motorcycle or a car ([REauSettings.aaVehicle]), a motorcycle in every build. */
     const val VEHICLE = "android_auto_vehicle"
+    /** "Sempre recortar o mapa" ([REauSettings.mapCropAlways]), off in every build. A new key: what the old switch of the automatic crop stored is never read. */
+    const val MAP_CROP = "map_crop_always"
     const val RESUME_AFTER_KILL = "resume_after_kill"
     const val QUIET_REACTION = "quiet_reaction"
 
@@ -28,12 +30,12 @@ object Advanced {
 
     /** Every key of the group, as the Dev build shows them. */
     val ALL = listOf(
-        GOOGLE_HEAD_UNIT, VEHICLE,
+        GOOGLE_HEAD_UNIT, VEHICLE, MAP_CROP,
         RESUME_AFTER_KILL, QUIET_REACTION,
     ) + TRIALS
 
     /** The keys a release shows; the others are the Dev build's. */
-    val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, VEHICLE)
+    val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, VEHICLE, MAP_CROP)
 
     /** The keys the group shows in a build. */
     fun shown(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): List<String> =

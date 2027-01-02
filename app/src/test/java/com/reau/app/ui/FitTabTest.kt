@@ -33,6 +33,6 @@ class FitTabTest {
     @Test
     fun `the Android Auto screen is given the crop's screen`() {
         val main = File("src/main/java/com/reau/app/MainActivity.kt").readText()
-        assertTrue("val screen = com.reau.app.aa.AaScreens.watch.crop.collectAsStateWithLifecycle().value" in main)
+        assertTrue("val screen = settings.cropScreen(com.reau.app.aa.AaScreens.watch.crop.collectAsStateWithLifecycle().value)" in main)
     }
 }

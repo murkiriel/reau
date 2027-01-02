@@ -29,16 +29,16 @@ class AdvancedGroupTest {
     private val hidden = listOf("resume_after_kill", "quiet_reaction") + trials
 
     @Test
-    fun `the Dev build shows the four keys in the owner's order and then the trials of the dash, and a release shows only two`() {
+    fun `the Dev build shows the five keys in order and then the trials of the dash, and a release shows only three`() {
         val s = REauSettings()
         assertEquals(
             listOf(
-                "present_as_google_head_unit", "android_auto_vehicle",
+                "present_as_google_head_unit", "android_auto_vehicle", "map_crop_always",
                 "resume_after_kill", "quiet_reaction",
             ) + trials,
             advancedRows(s, {}, debugBuild = true).map { it.tag },
         )
-        val release = listOf("present_as_google_head_unit", "android_auto_vehicle")
+        val release = listOf("present_as_google_head_unit", "android_auto_vehicle", "map_crop_always")
         assertEquals(release, advancedRows(s, {}, debugBuild = false).map { it.tag })
         assertEquals(Advanced.ALL, advancedRows(s, {}, debugBuild = true).map { it.tag })
         assertEquals(Advanced.RELEASE_SHOWN, advancedRows(s, {}, debugBuild = false).map { it.tag })
@@ -136,7 +136,7 @@ class AdvancedGroupTest {
         SettingsStore(prefs).save(REauSettings(googleHeadUnit = false))
         assertEquals(false, prefs.map["present_as_google_head_unit"])
         val keys = setOf(
-            "present_as_google_head_unit", "android_auto_vehicle",
+            "present_as_google_head_unit", "android_auto_vehicle", "map_crop_always",
             "resume_after_kill", "quiet_reaction",
         ) + trials
         assertEquals(keys, Advanced.ALL.toSet())

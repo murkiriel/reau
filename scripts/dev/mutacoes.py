@@ -19074,7 +19074,7 @@ MUTATIONS += [
     (_AV + "visibilidade: a release mostra todas as chaves", _ADV,
      "if (debugBuild) ALL else RELEASE_SHOWN", "ALL", ["AdvancedGroupTest", "AdvancedDefaultsTest"]),
     (_AV + "visibilidade: a release mostra também o Retomar sozinho", _ADV,
-     'val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, VEHICLE)', 'val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, VEHICLE, RESUME_AFTER_KILL)',
+     'val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, VEHICLE, MAP_CROP)', 'val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, VEHICLE, MAP_CROP, RESUME_AFTER_KILL)',
      ["AdvancedGroupTest", "AdvancedDefaultsTest"]),
     (_AV + "visibilidade: a linha filtra pelo build errado", _ADVUI,
      "    val shown = Advanced.shown(debugBuild)\n", "    val shown = Advanced.shown(true)\n", ["AdvancedGroupTest", "AdvancedDefaultsTest"]),
@@ -19650,6 +19650,16 @@ _RNSIDES = MAIN + "service/LiveSides.kt"
 _RNSHOWN = MAIN + "service/ShownFit.kt"
 _RNSTORE = MAIN + "settings/SettingsStore.kt"
 MUTATIONS += [
+    ("Recorte fixo: a chave ligada não fixa o recorte do mapa", MAIN + "settings/REauSettings.kt",
+     "if (mapCropAlways) com.reau.app.aa.AaScreen.NAV else shown", "shown", ["CropIsNativeTest"]),
+    ("Recorte fixo: nasce ligado", MAIN + "settings/REauSettings.kt", "val mapCropAlways: Boolean = false", "val mapCropAlways: Boolean = true", ["CropIsNativeTest"]),
+    ("Recorte fixo: a escolha não é guardada", MAIN + "settings/SettingsStore.kt", "            putBoolean(Advanced.MAP_CROP, s.mapCropAlways)\n", "", ["CropIsNativeTest"]),
+    ("Recorte fixo: a escolha guardada não é lida", MAIN + "settings/SettingsStore.kt",
+     "prefs.getBoolean(Advanced.MAP_CROP, defaults.mapCropAlways)", "defaults.mapCropAlways", ["CropIsNativeTest"]),
+    ("Recorte fixo: a versão pública não mostra a chave", MAIN + "settings/Advanced.kt",
+     "listOf(GOOGLE_HEAD_UNIT, VEHICLE, MAP_CROP)", "listOf(GOOGLE_HEAD_UNIT, VEHICLE)", ["AdvancedGroupTest"]),
+    ("Recorte fixo: a aba do encaixe abre na tela vista, não no recorte em uso", MAIN + "MainActivity.kt",
+     "settings.cropScreen(com.reau.app.aa.AaScreens.watch.crop.collectAsStateWithLifecycle().value)", "com.reau.app.aa.AaScreens.watch.crop.collectAsStateWithLifecycle().value", ["FitTabTest"]),
     ("Recorte nativo: o desligado guardado fica no arquivo", _RNSTORE, "            remove(OLD_KEY_AUTO_CROP)\n", "", ["CropIsNativeTest"]),
     ("Recorte nativo: o recorte único guardado fica no arquivo", _RNSTORE, "            remove(OLD_KEY_FIXED_CROP)\n", "", ["CropIsNativeTest"]),
     ("Recorte nativo: a imagem não é lida", _RNSIDES, "compositor.onLook = pictureLooks()", "compositor.onLook = null", ["PictureIsReadTest"]),

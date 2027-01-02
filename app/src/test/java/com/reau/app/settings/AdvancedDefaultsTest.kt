@@ -76,8 +76,8 @@ class AdvancedDefaultsTest {
     }
 
     @Test
-    fun `a release shows two keys, and the Dev build those, two more and the trials`() {
-        assertEquals(listOf("present_as_google_head_unit", "android_auto_vehicle"), Advanced.shown(debugBuild = false))
+    fun `a release shows three keys, and the Dev build those, two more and the trials`() {
+        assertEquals(listOf("present_as_google_head_unit", "android_auto_vehicle", "map_crop_always"), Advanced.shown(debugBuild = false))
         assertEquals(4 + Advanced.TRIALS.size, Advanced.shown(debugBuild = true).size)
         assertEquals(9, Advanced.TRIALS.size)
         assertEquals(Advanced.shown(debugBuild = false).take(2), Advanced.shown(debugBuild = true).take(2))

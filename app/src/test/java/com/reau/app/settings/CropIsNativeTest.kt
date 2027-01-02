@@ -59,6 +59,24 @@ class CropIsNativeTest {
     }
 
     @Test
+    fun `always cropping to the map uses the map's crop on every screen, at once, and is off as it comes`() {
+        assertFalse(REauSettings().mapCropAlways)
+        val always = own.copy(mapCropAlways = true)
+        for (screen in AaScreen.entries) {
+            assertEquals("$screen", own.navMapping, always.mappingFor(screen))
+            assertEquals("$screen", AaScreen.NAV, always.cropScreen(screen))
+            assertEquals("$screen", screen, own.cropScreen(screen))
+        }
+        assertEquals(listOf(com.reau.app.service.LiveTuning.Step.REFIT), com.reau.app.service.LiveTuning.steps(own, always).toList())
+        val prefs = com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs()
+        SettingsStore(prefs).save(always)
+        assertEquals(true, prefs.map["map_crop_always"])
+        assertTrue(SettingsStore(prefs).load().mapCropAlways)
+        assertTrue("the fit's tab opens on the crop in use", "settings.cropScreen(com.reau.app.aa.AaScreens.watch.crop" in
+            File("src/main/java/com/reau/app/MainActivity.kt").readText())
+    }
+
+    @Test
     fun `the map and music swap goes by the screen recognised, tap after tap`() {
         val watch = AaScreenWatch {}
         val swap = SwapMapMusic({ watch.screen.value }, { watch.app.value }, {})

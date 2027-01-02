@@ -44,7 +44,7 @@ class SettingsScreenLookTest {
         compose.onNodeWithTag("group_advanced").performScrollTo()
         compose.onNodeWithTag("present_as_google_head_unit").assertDoesNotExist()
         compose.openAdvanced()
-        for (tag in listOf("present_as_google_head_unit", "android_auto_vehicle")) compose.onNodeWithTag(tag).performScrollTo()
+        for (tag in listOf("present_as_google_head_unit", "android_auto_vehicle", "map_crop_always")) compose.onNodeWithTag(tag).performScrollTo()
         compose.onNodeWithTag("advanced_toggle").performScrollTo().performClick()
         compose.onNodeWithTag("present_as_google_head_unit").assertDoesNotExist()
     }

@@ -345,6 +345,7 @@ class SettingsStore(
             quietReaction = prefs.getBoolean(KEY_QUIET_REACTION, defaults.quietReaction),
             googleHeadUnit = prefs.getBoolean(KEY_GOOGLE_HEAD_UNIT, defaults.googleHeadUnit),
             aaVehicle = enumOr(prefs.getString(KEY_AA_VEHICLE, null), defaults.aaVehicle),
+            mapCropAlways = prefs.getBoolean(Advanced.MAP_CROP, defaults.mapCropAlways),
             tripperPod = prefs.getBoolean(KEY_TRIPPER_POD, defaults.tripperPod),
             // The rider's choice, or the phone's default while he never chose one (an unknown or missing name is no choice).
             videoEncoder = encoderInForce(),
@@ -518,6 +519,7 @@ class SettingsStore(
             putBoolean(KEY_PARKED_PLACE, s.parkedPlace)
             putBoolean(KEY_GOOGLE_HEAD_UNIT, s.googleHeadUnit)
             putString(KEY_AA_VEHICLE, s.aaVehicle.name)
+            putBoolean(Advanced.MAP_CROP, s.mapCropAlways)
             putBoolean(KEY_TRIPPER_POD, s.tripperPod)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
             putBoolean(KEY_VIDEO_ENCODER_CHOSEN, encoderChosen)
