@@ -125,7 +125,7 @@ private fun rememberParkedWatch(watched: Boolean): ParkedWatch {
     val scope = rememberCoroutineScope()
     val watch = remember { ParkedWatch(TripParkedSense.phone(context) { view.display?.rotation ?: 0 }, ParkedKept.shared) }
     // Before the first drawing of each return, which is before the effect below starts it: else the card would blink, with no arrow, until the compass is heard.
-    remember(watched) { if (watched) watch.recall() }
+    remember(watched) { watched.also { if (it) watch.recall() } }
     if (watched) {
         LifecycleResumeEffect(Unit) {
             watch.start()

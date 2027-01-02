@@ -269,7 +269,7 @@ class TripParkedWatchTest {
         assertTrue("val which = Triple(pod, moto, status.changes)\n" in card)
         assertTrue("produceState(if (linked) null else ParkedKept.shared.pointOf(which), status.changes, linked, asking)" in card)
         assertTrue(".also { if (!linked) ParkedKept.shared.keepPoint(which, it) }" in card)
-        assertTrue("    remember(watched) { if (watched) watch.recall() }\n    if (watched) {\n" in card)
+        assertTrue("    remember(watched) { watched.also { if (it) watch.recall() } }\n    if (watched) {\n" in card)
     }
 
     @Test

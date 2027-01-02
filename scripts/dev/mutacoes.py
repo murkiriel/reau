@@ -25144,7 +25144,7 @@ MUTATIONS += [
     ("Volta sem piscar: sem bussola fica a seta velha", MAIN + "ui/TripParkedWatch.kt", "        if (sensor == null) magnetic = null\n", "", ["TripParkedWatchTest"]),
     ("Volta sem piscar: o ponto de outra moto", MAIN + "ui/TripParkedWatch.kt", "point?.takeIf { it.first == card }?.second", "point?.second", ["TripParkedWatchTest"]),
     ("Volta sem piscar: esquecer deixa o ponto", MAIN + "ui/TripParkedWatch.kt", "        way = null\n        point = null\n", "        way = null\n", ["TripParkedWatchTest"]),
-    ("Volta sem piscar: a tela so se lembra depois de desenhar", MAIN + "ui/TripHomeCard.kt", "    remember(watched) { if (watched) watch.recall() }\n", "", ["TripParkedWatchTest"]),
+    ("Volta sem piscar: a tela so se lembra depois de desenhar", MAIN + "ui/TripHomeCard.kt", "    remember(watched) { watched.also { if (it) watch.recall() } }\n", "", ["TripParkedWatchTest"]),
     ("Volta sem piscar: conectado, mostra o ponto de antes", MAIN + "ui/TripHomeCard.kt", "produceState(if (linked) null else ParkedKept.shared.pointOf(which),", "produceState(ParkedKept.shared.pointOf(which),", ["TripParkedWatchTest"]),
     ("Volta do cartao: procura de novo", MAIN + "ui/TripParkedWatch.kt", "!found && !lent && ", "!found && ", ["TripParkedWatchTest"]),
     ("Volta do cartao: o que foi guardado nao e usado", MAIN + "ui/TripParkedWatch.kt", "        lent = true\n", "", ["TripParkedWatchTest"]),
