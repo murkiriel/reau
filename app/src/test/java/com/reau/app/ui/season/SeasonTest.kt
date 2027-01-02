@@ -47,8 +47,8 @@ class SeasonTest {
         assertEquals("calmer: the processor is the video's", SeasonPace.CALM, Season.pace(projecting = true, covered = false))
         assertEquals(SeasonPace.STILL, Season.pace(projecting = false, covered = true))
         assertEquals(SeasonPace.STILL, Season.pace(projecting = true, covered = true))
-        assertEquals("no rest with the projection off", 0L, SeasonPace.FULL.restMs)
-        assertTrue("less than 10 a second", SeasonPace.CALM.restMs in 80L..110L)
+        assertTrue("some 25 a second with the projection off: each frame costs an old phone", SeasonPace.FULL.restMs in 15L..25L)
+        assertTrue("some 7 a second with it on", SeasonPace.CALM.restMs in 100L..130L)
     }
 
     @Test

@@ -37,4 +37,4 @@ enum class Season {
 }
 
 /** How often the drawing of a [Season] is drawn again: never, or after a rest of [restMs] between two frames of the screen. */
-enum class SeasonPace(val restMs: Long) { STILL(0L), CALM(90L), FULL(0L) }
+enum class SeasonPace(val restMs: Long) { STILL(0L), CALM(120L), FULL(20L) }
