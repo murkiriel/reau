@@ -228,6 +228,15 @@ class ProjectionMachineDashReturnsTest {
     }
 
     @Test
+    fun `the radio on again under a try that then fails is counted as the radio's too`() {
+        val back = triedUntil(7 * MINUTE) + 5_000L
+        assertEquals("the try goes on", listOf(CancelWifiOffWait), radioBack(back))
+        assertEquals(DashLink.CONNECTING, state.dash)
+        assertEquals(ReturnCount() to ReturnCount(1, back), state.dashReturns to state.radioReturns)
+        assertEquals("the quick tries", 2_000L, fails(back + 15_000L))
+    }
+
+    @Test
     fun `its returns have the same measure, each kind with its own count and its own times`() {
         threeReturns()
         for (times in 1..DashReturns.FULL) {

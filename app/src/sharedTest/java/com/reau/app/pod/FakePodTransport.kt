@@ -31,6 +31,9 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
     /** Off, a scan is taken and brings nothing, as on a phone that keeps its results back. */
     override var scanSees: Boolean = true
 
+    /** Off, no pod is kept: any other may be the one found. */
+    override var podKept: Boolean = true
+
     // The pod.
     var advertising = true
 

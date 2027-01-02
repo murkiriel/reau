@@ -264,6 +264,7 @@ class PodSessionBluetoothTest {
         rig.pod.bluetoothOn = true
         rig.session.bluetoothChanged(true)
         assertEquals(PodState.STANDBY, rig.session.state)
+        assertEquals("on its clock, and not as one that was lost with a screen", listOf(PodRest.CLOCK), rig.recorder.rests)
         assertEquals(0, rig.pod.scans)
 
         val wanted = PodRig(paired = true)

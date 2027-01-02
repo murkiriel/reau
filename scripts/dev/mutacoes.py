@@ -26614,7 +26614,7 @@ MUTATIONS += [
     (_PR + "o perdido que não está pareado também vai à busca leve", PODS, "linkedOnce && findable() && !wantsLink()", "linkedOnce && !wantsLink()", _PRT),
     (_PR + "a busca vira a leve com uma tela à espera", PODS, "linkedOnce && findable() && !wantsLink()", "linkedOnce && findable()", _PRT),
     (_PR + "o Pod de um PIN só presumido é procurado", PODS, "= paired && transport.podKept", "= transport.podKept", _PRT),
-    (_PR + "o Pod que o piloto esqueceu é procurado", PODS, "= paired && transport.podKept", "= paired", _PRT),
+    (_PR + "sem Pod guardado a busca leve aceita o de outra moto", PODS, "= paired && transport.podKept", "= paired", _PRT),
     (_PR + "o novo Ligar se lembra da ligação do anterior", PODS, "        linkedOnce = false\n        transport.newSearch()\n", "        transport.newSearch()\n", _PRT),
     (_PR + "a ligação pronta não é lembrada", PODS, "        linkedOnce = true\n", "", _PRT),
     (_PR + "o perdido sem tela é dito no relógio", PODS, "        rests.lost()\n", "", _PRT),

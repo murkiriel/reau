@@ -235,6 +235,25 @@ class PodRestTest {
     }
 
     @Test
+    fun `with no pod kept nothing is looked for either, for what is found may be another's`() {
+        val rig = linkedAtRest()
+        rig.pod.podKept = false
+        val windows = rig.pod.quietScanAts.size
+        rig.pod.loseLink()
+        rig.run(60 * 60_000L)
+        assertEquals(PodState.STANDBY to PodRest.CLOCK, rig.session.state to rig.session.rest)
+        rig.pod.ignition()
+        rig.session.show(screen)
+        assertTrue(rig.runUntil { rig.ready() })
+        rig.pod.ignitionOff()
+        rig.run(10_000)
+        rig.session.show(PodScreen.Clock)
+        rig.run(29 * 60_000L)
+        assertEquals("lost with a screen, it has the half hour", PodState.SCANNING to PodRest.NONE, rig.session.state to rig.session.rest)
+        assertEquals(windows, rig.pod.quietScanAts.size)
+    }
+
+    @Test
     fun `a route that begins after more than half an hour at rest has the whole of its search, and not what was left of it`() {
         for ((name, rig) in listOf("left alone on its clock" to atRest(paired = false), "gone" to gone())) {
             rig.pod.advertising = false
@@ -490,6 +509,20 @@ class PodRestTest {
         assertEquals("with no direct try", connects, rig.pod.connectCalls)
         assertTrue(rig.runUntil(5_000) { rig.ready() })
         assertEquals("nor a scan of the other kind", 0, rig.pod.scans)
+    }
+
+    @Test
+    fun `over while the Bluetooth is off, the first search once it is on is the light one`() {
+        val rig = lostWithScreen()
+        rig.turnBluetooth(on = false)
+        rig.run(10_000)
+        rig.session.show(PodScreen.Clock)
+        rig.run(10_000)
+        val (hurried, light) = rig.pod.scans to rig.pod.quietScanAts.size
+        rig.turnBluetooth(on = true)
+        rig.run(1_000)
+        assertTrue(rig.standing())
+        assertEquals(hurried to light + 1, rig.pod.scans to rig.pod.quietScanAts.size)
     }
 
     @Test
