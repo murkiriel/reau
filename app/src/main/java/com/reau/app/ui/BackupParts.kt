@@ -47,8 +47,9 @@ import com.reau.app.ui.theme.REauSpace
 /** The three numbers side by side, or one under the other when a word of them would be cut. [counts] null, while they are being counted, holds their room. */
 @Composable
 internal fun BackupNumbers(counts: BackupCounts?) {
+    val language = displayLocale().language
     val all = listOf(R.plurals.backup_trips to counts?.trips, R.plurals.backup_bikes to counts?.bikes, R.plurals.backup_photos to counts?.pictures)
-        .map { (name, number) -> (number ?: 0).let { it to pluralStringResource(name, it, it) } }
+        .map { (name, number) -> (number ?: 0).let { it to pluralStringResource(name, formOf(it, language), it) } }
     val (large, small) = MaterialTheme.typography.headlineSmall to MaterialTheme.typography.bodySmall
     val shown = Modifier.fillMaxWidth().then(if (counts == null) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier).testTag("backup_numbers")
     BoxWithConstraints(shown) {
@@ -77,6 +78,9 @@ internal fun BackupNumbers(counts: BackupCounts?) {
         }
     }
 }
+
+/** The number whose form the words of [number] take. Android has 0 as one in Portuguese ("0 foto"), where it is said as many; French says it as one, and Hindi may. */
+internal fun formOf(number: Int, language: String): Int = if (number == 0 && language == "pt") 2 else number
 
 /** What [said] ("48 trajetos") is without its number. */
 internal fun labelOf(number: Int, said: String): String = said.replace("$number", "").trim()
@@ -148,10 +152,14 @@ private const val DIMMED = 0.45f
 @Composable
 internal fun BackupProgress(ui: BackupUi) {
     val gone = backupProgress(ui)
-    if (gone == null) return LinearProgressIndicator(Modifier.fillMaxWidth().testTag("backup_bar"))
-    val (done, of) = gone
-    Text(stringResource(R.string.backup_progress, done, of), Modifier.testTag("backup_progress"), style = MaterialTheme.typography.bodyMedium)
-    LinearProgressIndicator({ done.toFloat() / of }, Modifier.fillMaxWidth().testTag("backup_bar"))
+    if (gone == null) {
+        if (ui.prepares) Text(stringResource(R.string.headline_preparing), Modifier.testTag("backup_preparing"), style = MaterialTheme.typography.bodyMedium)
+        CalmBar(Modifier.fillMaxWidth().testTag("backup_bar"))
+    } else {
+        val (done, of) = gone
+        Text(stringResource(R.string.backup_progress, done, of), Modifier.testTag("backup_progress"), style = MaterialTheme.typography.bodyMedium)
+        LinearProgressIndicator({ done.toFloat() / of }, Modifier.fillMaxWidth().testTag("backup_bar"))
+    }
 }
 
 /** A line of the page with nothing around it. */

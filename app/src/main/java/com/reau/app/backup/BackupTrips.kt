@@ -1,7 +1,9 @@
 package com.reau.app.backup
 
+import com.reau.app.bikes.Bike
 import com.reau.app.bikes.BikeCopy
 import com.reau.app.bikes.BikeReturn
+import com.reau.app.bikes.tidyPrints
 import com.reau.app.settings.PanelType
 import com.reau.app.trips.TripCopy
 import com.reau.app.trips.TripParked
@@ -75,13 +77,24 @@ internal class BackupTrips(private val store: TripStore, private val now: () -> 
     /** Adds the trips of the copy in [folder], until [goOn] throws. Done again after that, or after REau ended in the middle, it adds only what is lacking. */
     fun bring(folder: File, goOn: () -> Unit, done: (Int) -> Unit): TripsBack {
         val copy = File(folder, BackupNames.TRIPS).takeIf { it.isFile } ?: return TripsBack(0, 0, lacking = false)
+        readyBikes(folder, goOn)
         return TripCopy(store, goOn).read({ copy.inputStream().buffered() }, done = done)
+    }
+
+    private fun theirsIn(folder: File): List<Bike> = File(folder, HERE).takeIf { it.isFile }?.let { BikeCopy.read(it.readBytes()) }.orEmpty()
+
+    /** Works out which motorcycles of the copy are here before the first trip, and once for all that asks it after: it takes seconds, in which no trip goes by. Cut by [goOn], the rest is worked out where it is asked. */
+    private fun readyBikes(folder: File, goOn: () -> Unit) {
+        val theirs = theirsIn(folder)
+        val bikes = BikeReturn(store.book ?: return, theirs)
+        for (bike in theirs) if (runCatching(goOn).isSuccess) bikes.ready(bike.number)
     }
 
     /** Adds the motorcycles that no trip is of, after the trips: whose the trips of none are is told by the book as it was. [places]: where a motorcycle was left is kept on this phone. */
     fun bringBikes(folder: File, places: Boolean) {
-        val theirs = File(folder, HERE).takeIf { it.isFile }?.let { BikeCopy.read(it.readBytes()) }.orEmpty()
+        val theirs = theirsIn(folder)
         val ours = store.book?.let { book -> BikeReturn(book, theirs).let { bikes -> theirs.associate { it.number to bikes.local(it.number) } } }.orEmpty()
+        store.book?.tidyPrints(ownSalt = true)
         if (places) File(folder, BackupNames.SPOTS).takeIf { it.isFile }?.useLines { lines -> lines.take(MOST_SPOTS).forEach { bringSpot(it, ours) } }
     }
 

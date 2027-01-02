@@ -72,7 +72,7 @@ class BackupPageIsWiredTest {
     @Test
     fun `with the projection on it says to turn it off, and the buttons do nothing`() {
         assertTrue("isOn(live: Live): Boolean = live.projection.phase != Phase.STOPPED || live.projection.stopping\n" in page)
-        assertTrue("BackupUi(state, here, isOn(live), " in page)
+        assertTrue("    val on = isOn(live)\n" in page && "BackupUi(state, here, on, " in page)
         val screen = own.getValue("BackupScreen")
         assertTrue("if (ui.on) OffFirst()\n            BackupTiles(backupTiles(actions.onSave, actions.onBring), enabled = !ui.on)" in screen)
         assertTrue("the yes too", "actions.onYes, Modifier" in screen && "        enabled = !on, iconSize" in screen.substringAfter("actions.onYes"))
@@ -106,6 +106,15 @@ class BackupPageIsWiredTest {
         assertTrue("|| world.post.isThere || world.saving.isThere) runner.start(world, found)" in backups)
         assertTrue("File(app.noBackupFilesDir, " in source("backup/BackupMark.kt"))
         assertTrue("backupIsCut(it, place != null, Backups.state.value, Backups.saveCut)" in page)
+    }
+
+    @Test
+    fun `the prints are worked out ahead with the projection off, and a bar with no count is REau's own`() {
+        assertTrue("        if (!on && idle) withContext(Dispatchers.IO) { runCatching { BackupCounts.ready(context) { ensureActive() } } }\n" in page)
+        val parts = own.getValue("BackupParts")
+        assertTrue("CalmBar(Modifier" in parts && "if (ui.prepares) Text(stringResource(R.string.headline_preparing)" in parts)
+        assertFalse("Android's goes at every frame", "LinearProgressIndicator(Modifier" in parts)
+        assertTrue("rememberCalmLoop(" in source("ui/CalmBar.kt"))
     }
 
     @Test

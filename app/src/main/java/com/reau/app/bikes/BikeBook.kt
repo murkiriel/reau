@@ -17,7 +17,7 @@ internal data class BikePlan(val bike: Int, val upTo: Long) {
  * is not given again. Every writing is at once and whole ([SharedPreferences.Editor.commit]); whoever reads and then writes does both within [locked]. A motorcycle is only taken out of it once what had its number has another's, since the trips have its number.
  */
 @SuppressLint("ApplySharedPref", "UseKtx") // what is written is asked whether it was: the KTX edit does not say
-internal class BikeBook(private val prefs: SharedPreferences) {
+internal class BikeBook(private val prefs: SharedPreferences, val prints: BikePrintWork = BikePrintWork()) {
     private val lock = Any()
 
     fun <T> locked(step: () -> T): T = synchronized(lock) { step() }
@@ -79,7 +79,7 @@ internal class BikeBook(private val prefs: SharedPreferences) {
     }
 
     /** Puts [bike] in place of the one of its number. */
-    fun put(bike: Bike): Boolean = locked { prefs.edit().putString("$ONE${bike.number}", bike.record()).commit() }
+    fun put(bike: Bike): Boolean = locked { prefs.edit().putString("$ONE${bike.number}", bike.record()).commit().also { tidyPrints() } }
 
     /** What the prints of this book's motorcycles are made with: one for the whole of it, kept in it, so that two copies, and one forgotten, say the same of a key. */
     val salt: String
@@ -94,7 +94,7 @@ internal class BikeBook(private val prefs: SharedPreferences) {
         val edit = prefs.edit().remove("$ONE$number")
         if (current == number) edit.remove(CURRENT)
         if (leaving == number) edit.remove(LEAVING)
-        edit.commit()
+        edit.commit().also { tidyPrints() }
     }
 
     /** The motorcycle that the rider deleted, from before anything of it goes until all of it went: an end of the app in the middle is gone on with at the next start. */

@@ -19,7 +19,14 @@ internal enum class BackupAsk { SAVE, BRING }
  */
 internal data class BackupUi(
     val state: BackupState = BackupState.Idle, val here: BackupCounts? = null, val on: Boolean = false, val cut: BackupAsk? = null, val asks: Boolean = false,
-)
+) {
+    /** No trip has gone yet: which motorcycles there are is being worked out, for some seconds, and "0 of 48" would look stopped. */
+    val prepares: Boolean get() = when (state) {
+        is BackupState.Writing -> state.trips == 0
+        is BackupState.Applying -> state.trips == 0 && !state.waits
+        else -> false
+    }
+}
 
 @Suppress("LongParameterList") // one for each thing that the page does
 internal class BackupActions(
@@ -97,12 +104,12 @@ internal fun backupNumbers(ui: BackupUi): BackupCounts? = when (val state = ui.s
     else -> null
 }
 
-/** How many trips are gone through, of how many; null with nothing to count by. */
+/** How many trips are gone through, of how many; null with nothing to count by, or with none gone yet. */
 internal fun backupProgress(ui: BackupUi): Pair<Int, Int>? = when (val state = ui.state) {
     is BackupState.Writing -> ui.here?.trips?.let { state.trips to it }
     is BackupState.Applying -> state.trips to state.of
     else -> null
-}?.takeIf { it.second > 0 }?.let { (done, of) -> done.coerceIn(0, of) to of }
+}?.takeIf { it.second > 0 && !ui.prepares }?.let { (done, of) -> done.coerceIn(0, of) to of }
 
 /** How many trips came, and how many were here, each null with none; all of it null where nothing is to be said: after REau ended in the middle it is not known. */
 internal fun backupCame(result: BackupResult): Pair<Int?, Int?>? =
