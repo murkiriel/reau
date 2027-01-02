@@ -1931,6 +1931,7 @@
     <string name="backup_permissions">การตั้งค่าในไฟล์ต้องใช้สิทธิ์ในโทรศัพท์นี้</string>
     <string name="backup_allow">อนุญาต</string>
     <string name="backup_failed">ทำไม่สำเร็จ</string>
+    <string name="backup_missed_title">ข้อมูลสำรอง: ทำไม่สำเร็จ</string>
     <string name="backup_projecting">ปิด REau แล้วลองอีกครั้ง</string>
     <string name="backup_no_room">พื้นที่ในโทรศัพท์นี้ไม่พอ เพิ่มพื้นที่ว่างแล้วลองอีกครั้ง</string>
     <string name="backup_not_saved">บันทึกไฟล์ในที่นั้นไม่ได้ เลือกที่อื่น</string>

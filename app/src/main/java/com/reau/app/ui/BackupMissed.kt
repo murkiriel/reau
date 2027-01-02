@@ -45,7 +45,7 @@ internal fun BackupMissedDialog(problem: BackupProblem, onClose: () -> Unit) = D
     AlertDialog(
         onDismissRequest = onClose,
         modifier = Modifier.countsAsTouch().testTag("backup_missed"),
-        title = { Text("${stringResource(R.string.backup_title)}: ${stringResource(R.string.backup_failed)}", style = MaterialTheme.typography.titleLarge) },
+        title = { Text(stringResource(R.string.backup_missed_title), style = MaterialTheme.typography.titleLarge) },
         text = { Text(stringResource(backupProblemText(problem)), Modifier.testTag("backup_missed_text")) },
         confirmButton = { TextButton(onClose, Modifier.testTag("backup_missed_ok")) { Text(stringResource(android.R.string.ok), color = goldWord()) } },
     )

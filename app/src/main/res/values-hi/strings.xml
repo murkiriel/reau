@@ -1961,6 +1961,7 @@
     <string name="backup_permissions">फ़ाइल की सेटिंग्स को इस फ़ोन पर अनुमतियाँ चाहिए।</string>
     <string name="backup_allow">अनुमति दें</string>
     <string name="backup_failed">यह नहीं हो पाया</string>
+    <string name="backup_missed_title">बैकअप: यह नहीं हो पाया</string>
     <string name="backup_projecting">REau बंद करें और फिर से कोशिश करें।</string>
     <string name="backup_no_room">इस फ़ोन में जगह कम है। जगह खाली करें और फिर से कोशिश करें।</string>
     <string name="backup_not_saved">फ़ाइल उस जगह सहेजी नहीं जा सकी। कोई और जगह चुनें।</string>

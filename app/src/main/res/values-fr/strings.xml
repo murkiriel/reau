@@ -1994,6 +1994,7 @@
     <string name="backup_permissions">Les réglages du fichier ont besoin d\'autorisations sur ce téléphone.</string>
     <string name="backup_allow">Autoriser</string>
     <string name="backup_failed">Cela n\'a pas marché</string>
+    <string name="backup_missed_title">Sauvegarde : cela n\'a pas marché</string>
     <string name="backup_projecting">Désactivez REau et réessayez.</string>
     <string name="backup_no_room">Ce téléphone manque d\'espace. Libérez de l\'espace et réessayez.</string>
     <string name="backup_not_saved">Impossible d\'enregistrer le fichier à cet endroit. Choisissez-en un autre.</string>

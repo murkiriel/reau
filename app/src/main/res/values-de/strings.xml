@@ -1972,6 +1972,7 @@
     <string name="backup_permissions">Die Einstellungen aus der Datei brauchen Berechtigungen auf diesem Handy.</string>
     <string name="backup_allow">Erlauben</string>
     <string name="backup_failed">Das hat nicht geklappt</string>
+    <string name="backup_missed_title">Backup: Das hat nicht geklappt</string>
     <string name="backup_projecting">Schalte REau aus und versuche es noch einmal.</string>
     <string name="backup_no_room">Auf diesem Handy fehlt Speicher. Gib Speicher frei und versuche es noch einmal.</string>
     <string name="backup_not_saved">Die Datei konnte dort nicht gespeichert werden. Wähle einen anderen Ort.</string>

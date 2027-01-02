@@ -1950,6 +1950,7 @@
     <string name="backup_permissions">Setelan dari file memerlukan izin di ponsel ini.</string>
     <string name="backup_allow">Izinkan</string>
     <string name="backup_failed">Tidak berhasil</string>
+    <string name="backup_missed_title">Cadangan: tidak berhasil</string>
     <string name="backup_projecting">Nonaktifkan REau, lalu coba lagi.</string>
     <string name="backup_no_room">Ruang di ponsel ini kurang. Kosongkan ruang, lalu coba lagi.</string>
     <string name="backup_not_saved">File tidak bisa disimpan di tempat itu. Pilih tempat lain.</string>

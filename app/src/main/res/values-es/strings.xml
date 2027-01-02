@@ -2022,6 +2022,7 @@
     <string name="backup_permissions">Los ajustes del archivo necesitan permisos en este teléfono.</string>
     <string name="backup_allow">Permitir</string>
     <string name="backup_failed">No funcionó</string>
+    <string name="backup_missed_title">Copia de seguridad: no funcionó</string>
     <string name="backup_projecting">Apaga REau e inténtalo de nuevo.</string>
     <string name="backup_no_room">Falta espacio en este teléfono. Libera espacio e inténtalo de nuevo.</string>
     <string name="backup_not_saved">No se pudo guardar el archivo en ese lugar. Elige otro.</string>

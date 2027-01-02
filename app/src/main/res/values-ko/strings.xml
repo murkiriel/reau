@@ -1950,6 +1950,7 @@
     <string name="backup_permissions">파일의 설정에는 이 휴대전화의 권한이 필요합니다.</string>
     <string name="backup_allow">허용</string>
     <string name="backup_failed">잘되지 않았습니다</string>
+    <string name="backup_missed_title">백업: 잘되지 않았습니다</string>
     <string name="backup_projecting">REau를 끄고 다시 시도하세요.</string>
     <string name="backup_no_room">이 휴대전화의 공간이 부족합니다. 공간을 비우고 다시 시도하세요.</string>
     <string name="backup_not_saved">그곳에는 파일을 저장할 수 없습니다. 다른 곳을 선택하세요.</string>
