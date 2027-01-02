@@ -31,9 +31,8 @@ internal fun addTroubles(state: MainUiState): List<MainLook.Warning> {
 internal fun BikeAddTroubles(live: Live, type: PanelType, found: Boolean) {
     val state = live.state()
     val openWifi = { com.reau.app.service.WifiPanel.open(live.activity) }
-    val extras = MainExtras(
-        onOpenWifiPanel = openWifi, onTurnOnBluetooth = live.activity.podBackHost.bluetooth::turnOn, onAllowPodPermission = live.activity.podBackHost.bluetooth::allowNearby,
-    )
+    val bluetooth = live.activity.podBackHost.bluetooth
+    val extras = MainExtras(onOpenWifiPanel = openWifi, onTurnOnBluetooth = bluetooth::turnOn, onAllowPodPermission = bluetooth::allowNearby)
     for (warning in addTroubles(state)) Warning(warning, state, { live.activity.openAndroidAutoSettings() }, extras)
     if (type != PanelType.DASH || found) return
     val help = DashFindingLook.of(false, live.scanAllowed(), locationOffSeen(live.activity, state.locationOff), live.wifiRadioOff()).help

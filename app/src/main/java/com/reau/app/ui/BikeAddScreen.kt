@@ -67,13 +67,16 @@ import kotlinx.coroutines.delay
 
 // "Adicionar moto": the page of the motorcycle being added, in the place of "Dados da moto" while one is.
 
+/** The dash's Wi-Fi name as it is kept ([name]; empty until the new one's is seen or typed), and the writing of a typed one ([onName]). */
+internal class AddDashName(val name: String, val onName: (String) -> Unit)
+
 /**
- * What "Adicionar moto" has of the app: the dash's Wi-Fi name as it is kept ([dashName]; empty until the new one's is seen or typed, and [onName] writes a typed one), the projection, the Pod's PIN that is asked for,
- * its two ways out, and what it draws of what keeps the new one from connecting ([troubles], given the panel's type and whether the dash was found).
+ * What "Adicionar moto" has of the app: the dash's Wi-Fi name, the projection, the Pod's PIN that is asked for, its two ways out, and what it draws of what keeps the new one from connecting ([troubles], given the
+ * panel's type and whether the dash was found).
  */
 internal class BikeAddHost(
-    val dashName: String, val projection: Projection, val pinTriesLeft: Int?, val onToggle: () -> Unit, val onName: (String) -> Unit,
-    val troubles: @Composable (PanelType, Boolean) -> Unit, val onBack: () -> Unit,
+    val dash: AddDashName, val projection: Projection, val pinTriesLeft: Int?, val onToggle: () -> Unit, val troubles: @Composable (PanelType, Boolean) -> Unit,
+    val onBack: () -> Unit,
 )
 
 /** What "Adicionar moto" draws: [found] is the new dash's Wi-Fi name known, [typed] that name when the rider typed it (masked), [on] a projection that is not stopped. */
@@ -121,13 +124,13 @@ internal fun BikeAddRoute(bikes: BikesShown, host: BikeAddHost, onStop: () -> Un
     val stopped = host.projection.phase == Phase.STOPPED && !host.projection.stopping
     // The time ran out with this page open and nothing on: what was in use before comes back now.
     LaunchedEffect(minutes == 0, stopped) { if (minutes == 0 && stopped) endLateBikeAdd(context) }
-    val found = type == PanelType.DASH && DashName.isDashName(host.dashName)
+    val found = type == PanelType.DASH && DashName.isDashName(host.dash.name)
     // A name typed by hand says nothing of the ignition. The one typed here is kept; [DashSighting] has it too once this page was left and come back to.
     var byHand by rememberSaveable { mutableStateOf("") }
-    val typed = host.dashName.takeIf { found && (it == byHand || it == DashSighting.enteredName) }
+    val typed = host.dash.name.takeIf { found && (it == byHand || it == DashSighting.enteredName) }
     BikeAddScreen(
         BikeAddUi(type, minutes, found, host.projection.phase != Phase.STOPPED, host.projection.stopping, host.pinTriesLeft, typed?.let(SsidMask::of)),
-        BikeAddActions(onStop, host.onToggle, host.onBack, onName = { byHand = it; host.onName(it) }),
+        BikeAddActions(onStop, host.onToggle, host.onBack, onName = { byHand = it; host.dash.onName(it) }),
     ) { host.troubles(type, found) }
 }
 

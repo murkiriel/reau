@@ -85,13 +85,14 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, val
                 true
             }
             !undo || addition.live(world.wallMs()) -> false
-            else -> ((book.of(addition.back)?.let(places::put) ?: !book.has(addition.back)) && kept.add(null)).also { if (it && !addition.givenUp) ranOut() }
+            else -> ((book.of(addition.back)?.let(places::put) ?: !book.has(addition.back)) && kept.add(null)).also {
+                if (it && !addition.givenUp) {
+                    kept.late = true
+                    // The panel's mode goes back too ([SwapWorld.expired]).
+                    book.current?.let(book::of)?.let(world.expired)
+                }
+            }
         }
-    }
-
-    private fun ranOut() {
-        kept.late = true
-        book.current?.let(book::of)?.let(world.expired)
     }
 
     /** The rider adds a motorcycle with the panel [type]: its place is left empty for the next one found, and what was there is kept under its own. False when it cannot be done now: nothing changed. */

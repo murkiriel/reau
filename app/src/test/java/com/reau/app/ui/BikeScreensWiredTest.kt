@@ -170,14 +170,14 @@ class BikeScreensWiredTest {
         assertTrue("BikeAddOver(all)" in screen)
         val route = source("ui/BikeAddScreen.kt")
         assertTrue("LaunchedEffect(Unit) { onShown() }" in route)
-        assertTrue("BikeAddActions(onStop, host.onToggle, host.onBack, onName = { byHand = it; host.onName(it) })," in route)
+        assertTrue("BikeAddActions(onStop, host.onToggle, host.onBack, onName = { byHand = it; host.dash.onName(it) })," in route)
         assertTrue("if (minutes == 0 && stopped) endLateBikeAdd(context)" in route)
         assertTrue("PrimaryPowerButton(ui.on, { null }, actions.onToggle, stopping = ui.stopping)" in route)
         assertTrue("REauTopBar(stringResource(R.string.moto_add_title), actions.onBack," in route)
         assertFalse("back does not give it up", "BackHandler" in route)
         assertTrue("permissionRows = { permissionRows }, activity = this, toggle = { toggle(projection) }," in source("MainActivity.kt"))
         assertTrue(
-            "live.pairing.ssid, live.projection, live.state().podPinTriesLeft, live.toggle, onName = { live.actions.onPairing(live.pairing.copy(ssid = it)) },"
+            "com.reau.app.ui.AddDashName(live.pairing.ssid) { live.actions.onPairing(live.pairing.copy(ssid = it)) },"
                 in source("MainScreens.kt"),
         )
         assertTrue("internal fun endLateBikeAdd(context: Context) = settleBikes(context.applicationContext)" in source("bikes/BikeLinkSteps.kt"))
@@ -190,10 +190,10 @@ class BikeScreensWiredTest {
         assertTrue("if (naming) DashNameDialog({ naming = false; actions.onName(it) }) { naming = false }" in route)
         assertTrue("under = if (pod) null else ({ TypeName(onName) }))" in route)
         assertTrue("AddSteps(ui) { naming = true }" in route)
-        assertTrue("val typed = host.dashName.takeIf { found && (it == byHand || it == DashSighting.enteredName) }" in route)
+        assertTrue("val typed = host.dash.name.takeIf { found && (it == byHand || it == DashSighting.enteredName) }" in route)
         assertTrue("ui.typed != null -> stringResource(R.string.pairing_known_title) to ui.typed" in route)
         assertTrue("typed?.let(SsidMask::of))," in route)
-        assertTrue("val found = type == PanelType.DASH && DashName.isDashName(host.dashName)\n" in route)
+        assertTrue("val found = type == PanelType.DASH && DashName.isDashName(host.dash.name)\n" in route)
         val wifi = source("ui/DashNameField.kt")
         val typing = source("ui/WifiScreen.kt") + wifi
         assertEquals("one field, for both places", 2, Regex("""\sDashNameField\(\s*typed,""").findAll(typing).count())

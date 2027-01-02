@@ -180,7 +180,8 @@ private fun BikeData(nav: Nav, live: Live) {
         onShareLogs = { com.reau.app.util.DiagnosticsExport.shareFrom(live.activity, withRecordings = false) },
         leaveList = { nav.page = SettingsPage.NONE }.takeIf { nav.page == SettingsPage.BIKES },
         host = com.reau.app.ui.BikeAddHost(
-            live.pairing.ssid, live.projection, live.state().podPinTriesLeft, live.toggle, onName = { live.actions.onPairing(live.pairing.copy(ssid = it)) },
+            com.reau.app.ui.AddDashName(live.pairing.ssid) { live.actions.onPairing(live.pairing.copy(ssid = it)) },
+            live.projection, live.state().podPinTriesLeft, live.toggle,
             troubles = { type, found -> BikeAddTroubles(live, type, found) },
         ) { nav.page = SettingsPage.NONE },
     ) { motos ->

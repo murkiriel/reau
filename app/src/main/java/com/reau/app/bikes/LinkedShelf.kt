@@ -51,7 +51,8 @@ internal fun BikeTurns.settle() {
 /**
  * In how long the time of the addition that goes on runs out, with [LATE_SLACK_MS] over: a timer may wake a little early, and its clock is not the one the addition is counted by. Null with none that has time left.
  */
-internal fun BikeTurns.addEndsIn(nowMs: Long): Long? = step { kept.adding?.takeIf { it.live(nowMs) }?.let { it.sinceMs + BikeAddition.MOST_MS - nowMs + LATE_SLACK_MS } }
+internal fun BikeTurns.addEndsIn(nowMs: Long): Long? =
+    step { kept.adding?.takeIf { it.live(nowMs) }?.let { it.sinceMs + BikeAddition.MOST_MS - nowMs + LATE_SLACK_MS } }
 
 private const val LATE_SLACK_MS = 1_000L
 
