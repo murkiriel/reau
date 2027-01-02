@@ -139,10 +139,21 @@ class BackupScreenTest {
             assertTrue(texts.isNotEmpty())
             for (text in texts) {
                 val said = text.layoutInput.text.text
-                assertFalse("$said is cut at $size", text.hasVisualOverflow)
+                assertFalse("$said is cut at $size: ${text.measures()}", text.isCut())
                 assertFalse("a word of $said is broken at $size", breaksAWord(said, (1 until text.lineCount).map(text::getLineStart)))
             }
         }
+    }
+
+    private fun TextLayoutResult.measures() = "box $size, ${layoutInput.constraints}, lines " +
+        (0 until lineCount).map { "${getLineLeft(it)}..${getLineRight(it)} down to ${getLineBottom(it)}" }
+
+    /**
+     * Whether a line is wider than the text's box, falls below it or ends in dots. Not [TextLayoutResult.hasVisualOverflow]: a centred text is measured
+     * again in all the room it had, so its lines begin away from the left of its box, and a title that fits was called cut.
+     */
+    private fun TextLayoutResult.isCut() = (0 until lineCount).any {
+        isLineEllipsized(it) || getLineRight(it) - getLineLeft(it) > size.width + 1 || getLineBottom(it) > size.height + 1
     }
 
     private fun SemanticsNode.all(): List<SemanticsNode> = listOf(this) + children.flatMap { it.all() }
