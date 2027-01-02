@@ -339,6 +339,17 @@ class BikeAddTest {
     }
 
     @Test
+    fun `only the current one takes the password in use, and the other dashes with nothing kept stay with the factory's`() {
+        twoWithOnePassword("mine of both ")
+        val third = "RE_ZZ99_000333"
+        phone.book.connectedDash(third, phone.now)
+        phone.book.current = phone.book.dashNamed(first)!!.number
+        updates()
+        assertEquals("mine of both ", phone.kept.of(phone.book.dashNamed(first)!!.number)!!.password)
+        assertEquals("", phone.kept.of(phone.book.dashNamed(third)!!.number)!!.password)
+    }
+
+    @Test
     fun `a password never goes to another dash once they were kept apart`() {
         // As the version with the switch left it: the first has one of its own kept, and the second is in the place with another.
         asBefore(first)

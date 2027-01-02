@@ -26327,7 +26327,7 @@ MUTATIONS += [
     ('Adicionar moto: a pagina nao diz que ignora as outras', MAIN + 'ui/BikeAddScreen.kt', ' + " " + stringResource(R.string.moto_add_others_wait)', '', ['BikeScreensWiredTest']),
     ('Adicionar moto: um nome pela metade impede a busca', MAIN + 'bikes/BikeTurns.kt', '|| !DashName.isDashName(pairing.ssid)) pairing.ssid = name', '|| pairing.ssid.isBlank()) pairing.ssid = name', ['BikeAddTest']),
     ('Adicionar moto: um nome pela metade marca a moto achada', MAIN + 'ui/BikeAddScreen.kt', 'DashName.isDashName(host.dash.name)', 'host.dash.name.isNotBlank()', ['BikeScreensWiredTest']),
-    ('Adicionar moto: a atual entra com a senha de fabrica', MAIN + 'bikes/BikePlaces.kt', 'shared.takeIf { bike.type == PanelType.DASH }.orEmpty()', '""', ['BikeAddTest']),
+    ('Adicionar moto: a atual entra com a senha de fabrica', MAIN + 'bikes/BikePlaces.kt', 'shared.takeIf { bike.type == PanelType.DASH && bike.number == book.current }.orEmpty()', '""', ['BikeAddTest']),
     ('Adicionar moto: a senha vai a outro painel depois de separadas', MAIN + 'bikes/BikePlaces.kt', 'val apart = kept.takenOn || ', 'val apart = ', ['BikeAddTest']),
     ('Adicionar moto: a senha vai a outro painel com a chave de antes', MAIN + 'bikes/BikePlaces.kt', 'return if (apart) "" else password', 'return password.takeUnless { kept.takenOn }.orEmpty()', ['BikeAddTest']),
     ('Adicionar moto: o modo muda sem a adicao ter comecado', MAIN + 'ui/BikeAdd.kt', 'if (yes) began() else ', 'began(); if (!yes) ', ['BikeScreensWiredTest']),
@@ -26337,6 +26337,7 @@ MUTATIONS += [
     ('Adicionar moto: o servidor desligado nao e dito na pagina', MAIN + 'BikeAddTroubles.kt', 'MainLook.Warning.SERVER_OFF, ', '', ['BikeAddTroublesTest']),
     ('Adicionar moto: a pagina sem a ajuda da localizacao', MAIN + 'BikeAddTroubles.kt', 'help == DashFindingLook.Help.ALLOW_LIST || ', '', ['BikeScreensWiredTest']),
     ('Adicionar moto: esquecer o painel volta para a linha principal', MAIN + 'MainActivity.kt', '            forgetScope.launch {\n                if (on)', '            run {\n                if (on)', ['DashSearchTest']),
+    ('Adicionar moto: a senha em uso vai tambem a quem nao e a atual', MAIN + 'bikes/BikePlaces.kt', ' && bike.number == book.current }.orEmpty()', ' }.orEmpty()', ['BikeAddTest']),
 ]
 
 

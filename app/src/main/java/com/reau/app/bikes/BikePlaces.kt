@@ -74,7 +74,7 @@ internal class BikePlaces(
         val whole = slots.filterValues { it.read() != null && !it.unreadable }
         val shared = sharedPassword(book, kept, slots.getValue(PanelType.DASH))
         for (bike in book.all()) if (!kept.has(bike.number) && bike.type in whole) {
-            link(bike, shared.takeIf { bike.type == PanelType.DASH }.orEmpty())?.let { kept.keep(bike.number, it) }
+            link(bike, shared.takeIf { bike.type == PanelType.DASH && bike.number == book.current }.orEmpty())?.let { kept.keep(bike.number, it) }
         }
     }
 
@@ -102,7 +102,7 @@ internal class BikePlaces(
 }
 
 /**
- * Before each motorcycle had its own pairing there was one password, whichever dash the name was of: the one in use is what this phone would have joined any of them with, and it goes to the ones made now. Empty once
+ * Before each motorcycle had its own pairing there was one password, whichever dash the name was of: the one in use is what this phone would have joined any of them with, and it goes to the current one, made now. Empty once
  * they were kept apart: at a later start, or when a Dash kept has another one.
  */
 private fun sharedPassword(book: BikeBook, kept: BikeLinkStore, dash: LinkSlot): String {
