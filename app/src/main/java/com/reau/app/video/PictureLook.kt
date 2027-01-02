@@ -72,7 +72,8 @@ object PictureLook {
     /**
      * What [rgba] ([width]×[height] RGBA, rows from the top) shows. A picture of another size is [Kind.UNSURE]. [into] is filled with the net's own answer
      * (its class and confidence: the debug build's ride log writes them, [LookAudit]); the default allocates one.
-     * [barNet]: the net made for the side bar reads instead ([ScreenNetBar]), where the bar says it is not a map ([BarJudge]).
+     * [barNet]: the net made for the side bar reads instead ([ScreenNetBar]), where the bar says it is not a map
+     * and, first, with an Android Auto that has no bar ([BarJudge]).
      */
     fun of(rgba: ByteArray, width: Int, height: Int, into: ScreenNet.Result = ScreenNet.Result(), barNet: Boolean = false): Kind {
         val read = if (barNet) ScreenNetBar.classify(rgba, width, height, into) else ScreenNet.classify(rgba, width, height, into)

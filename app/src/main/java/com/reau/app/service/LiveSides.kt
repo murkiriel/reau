@@ -550,6 +550,9 @@ internal class LiveSides(
     /** Whether the side bar reads the picture now, for the instrumented test of the wiring. */
     internal val barReads: Boolean get() = compositor.barJudge.on
 
+    /** Whether the two nets read with no bar now, for the same test. */
+    internal val bothNetsRead: Boolean get() = compositor.barJudge.both
+
     /**
      * The area the stream really runs in when it is not the one the settings ask for: no encoder took the 528x304 and the loop fell back to the dash's 526x300
      * ([VideoLoop.frame]). The fits are then made for it, as the dash's own are ([fitOf]); null while the stream runs in the area of the settings.
@@ -1094,10 +1097,11 @@ internal class LiveSides(
 
     /**
      * The map recognised by Android Auto's side bar: nothing of it acts with an Android Auto under
-     * 18.3 ([com.reau.app.video.BarChoice]). [say]: the ride log gets the session's line.
+     * 18.3 ([com.reau.app.video.BarChoice]), whose picture the two nets read. [say]: the ride log gets the session's line.
      */
     private fun followBarMap(say: Boolean = false) = barChoice.follow(
         judge = { compositor.barJudge.on = it },
+        both = { compositor.barJudge.both = it },
         barOff = { com.reau.app.aa.AaScreens.watch.barOff() },
         say = { line: String -> RideDiagnostics.log("aa-screen", line) }.takeIf { say },
     )
