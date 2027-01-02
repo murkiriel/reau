@@ -26300,5 +26300,27 @@ MUTATIONS += [
 ]
 
 
+# 01/01/2027: o quadro completo a cada segundo (pedido pelo relógio do envio).
+_KC = ["KeyframeClockTest"]
+_KC_GOV = MAIN + "stream/StreamGovernor.kt"
+_KC_LOOP = MAIN + "stream/VideoLoop.kt"
+MUTATIONS += [
+    ("Quadro a cada 1 s: o pedido sai um quadro tarde", MAIN + "stream/DashLogic.kt", "(frames - 1) * frameMs + frameMs / 4", "frames * frameMs + frameMs / 4", _KC),
+    ("Quadro a cada 1 s: pede sem lugar para um quadro entre dois completos", MAIN + "stream/DashLogic.kt", "if (frames < 2) null", "if (frames < 1) null", _KC),
+    ("Quadro a cada 1 s: conta o relógio também do quadro que o codificador fez sozinho", _KC_GOV,
+     "if (askOutstanding) DashLogic.keyframeAskDelayMs", "if (keyframeSec > 0) DashLogic.keyframeAskDelayMs", _KC),
+    ("Quadro a cada 1 s: pede também com a tela parada e no ritmo do codificador", _KC_GOV, "if (clockAsks && !askOutstanding)", "if (!askOutstanding)", _KC),
+    ("Quadro a cada 1 s: pede por cima de um pedido já a caminho", _KC_GOV, "if (clockAsks && !askOutstanding)", "if (clockAsks)", _KC),
+    ("Quadro a cada 1 s: pede no ritmo do próprio codificador", _KC_GOV, "        clockAsks = needed\n", "        clockAsks = true\n", _KC),
+    ("Quadro a cada 1 s: a tela parada deixa o relógio ligado", _KC_GOV, "        clockAsks = false\n        val idleMs", "        val idleMs", _KC),
+    ("Quadro a cada 1 s: o laço não marca o pedido", _KC_LOOP, "onKeyframeStart = { keyframeStarting(g) },", "onKeyframeStart = dash::keyframeStarting,", _KC),
+    ("Quadro a cada 1 s: a sessão deixa de saber que o quadro começou", _KC_LOOP,
+     "        dash.keyframeStarting()\n        timedAsk", "        timedAsk", ["DashSessionKeyframeQuietIsWiredTest"]),
+    ("Quadro a cada 1 s: o pedido antigo fica marcado", _KC_LOOP, "        timedAsk?.cancel(false)\n", "", _KC),
+    ("Quadro a cada 1 s: o pedido marcado não chega ao codificador", _KC_LOOP,
+     "runCatching { apply(g.onClock(SystemClock.elapsedRealtime())) }", "runCatching { g.onClock(SystemClock.elapsedRealtime()) }", _KC),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

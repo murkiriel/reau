@@ -9,7 +9,8 @@ import com.reau.app.dash.DashConfig
  *
  * The encoder places a keyframe every `encoderFps × keyframeSec` frames, so at 6 fps with a hint of 4 (the Original pace) they would come every 0.67 s instead of every second (1.49 a second in the logs of
  * 31/10 and 01/11/2026). The encoder is asked for a longer interval ([DashLogic.encoderKeyframeSec], 2 s = 8 frames on a hint of 4) and the governor asks for the keyframe by the clock at every pace
- * ([DashLogic.paceSyncNeeded]), in the navigation too: a second after the last one came out, that is one every 1.25 to 1.5 s with the answer's time, at 4, 6 and 2 fps (an Original stream started hot is at 4 on every screen, and the keyframes are the encoder's own). The `idr=` of the windows at `target=6` is what to watch on the dash.
+ * ([DashLogic.paceSyncNeeded]), in the navigation too, timed from the keyframe that goes out so that they come one a second and not later ([StreamGovernor.askInMs] and [StreamGovernor.onClock]);
+ * only the poll's fallback would leave them 1.25 to 1.5 s apart. An Original stream started hot is at 4 on every screen, and the keyframes are the encoder's own. The `idr=` of the windows at `target=6` is what to watch on the dash.
  *
  * It always runs ([com.reau.app.settings.REauSettings.lightScreenFps]; it is no longer a setting).
  *

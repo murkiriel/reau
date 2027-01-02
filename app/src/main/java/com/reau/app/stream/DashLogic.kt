@@ -140,6 +140,16 @@ internal object DashLogic {
     }
 
     /**
+     * How long after a keyframe starts to go out the next one is asked for, so that it comes [intervalMs] after it in whole frames of [frameMs] (1000 ms at 4 fps, 999 at 3, 1002 at 6): a request is
+     * answered at the next frame, so it goes a quarter of a frame past the one before the wanted one, which leaves three quarters of a frame for what the encoder took to give the last one.
+     * Null with no room for a frame between two keyframes (1 fps): the poll's clock ([paceAskDue]) does then.
+     */
+    internal fun keyframeAskDelayMs(intervalMs: Long, frameMs: Long): Long? {
+        val frames = (intervalMs + frameMs / 2) / frameMs
+        return if (frames < 2) null else (frames - 1) * frameMs + frameMs / 4
+    }
+
+    /**
      * No frame gets less than this many bits — the share 1024 kbps gives
      * each frame at 30 fps, the top of the range. Real-hardware
      * testing showed a fixed small budget spread over many frames blurs the map.

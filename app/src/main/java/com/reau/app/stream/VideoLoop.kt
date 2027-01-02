@@ -31,6 +31,7 @@ import com.reau.app.video.StatsFeed
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
@@ -309,7 +310,7 @@ internal class VideoLoop(
         val out = RtpOutput(
             tap = rec?.let { r -> { nal, key, ptsMs -> timedRecord(w, r, nal, key, ptsMs) } },
             onKeyframe = ::keyframeWentOut,
-            onKeyframeStart = dash::keyframeStarting,
+            onKeyframeStart = { keyframeStarting(g) },
             onFrame = dash::frameSent,
             log = log,
             sendSpaced = spacedSender(g),
@@ -470,6 +471,21 @@ internal class VideoLoop(
         encoder?.requestSyncFrame()
         g.syncRequested(reason, SystemClock.elapsedRealtime())
         log("stream restart ($reason): keyframe requested, output held until it comes")
+    }
+
+    // The next keyframe's request, timed from the one going out: one at a time, a newer keyframe takes its place.
+    private var timedAsk: ScheduledFuture<*>? = null
+
+    /** A keyframe starts to go out: the dash session is told, and the next request is timed from it ([StreamGovernor.askInMs]). On the output thread: it takes no lock of the loop's. */
+    private fun keyframeStarting(g: StreamGovernor) {
+        dash.keyframeStarting()
+        timedAsk?.cancel(false)
+        // A poller that is shutting down takes no task: the stream is ending.
+        timedAsk = g.askInMs()?.let { inMs -> runCatching { poller?.schedule({ askByTheClock(g) }, inMs, TimeUnit.MILLISECONDS) }.getOrNull() }
+    }
+
+    private fun askByTheClock(g: StreamGovernor) = synchronized(this) {
+        if (governor === g) runCatching { apply(g.onClock(SystemClock.elapsedRealtime())) }.onFailure { log("video loop keyframe clock failed: $it") }
     }
 
     /** A keyframe of [bytes] bytes went out in [packets] RTP packets: the dash session keeps its record, and the owner is told the moment ([onKeyframeOut]). */

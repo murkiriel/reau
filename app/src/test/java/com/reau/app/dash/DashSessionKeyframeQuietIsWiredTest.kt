@@ -61,7 +61,8 @@ class DashSessionKeyframeQuietIsWiredTest {
     @Test
     fun `the video tells the session when a keyframe starts and ends`() {
         assertTrue(live.contains("override fun keyframeStarting() = session.keyframeStarting()"))
-        assertTrue(File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText().contains("onKeyframeStart = dash::keyframeStarting"))
+        val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
+        assertTrue(loop.contains("onKeyframeStart = { keyframeStarting(g) }") && loop.between("fun keyframeStarting(g: StreamGovernor)", "fun askByTheClock(").contains("dash.keyframeStarting()"))
         assertTrue(session.between("fun keyframeSent(", "fun keyframeStarting()").contains("keyframeQuiet.keyframeEnded("))
     }
 }
