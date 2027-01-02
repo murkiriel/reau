@@ -122,10 +122,12 @@ class BackupPicturesTest {
         val bytes = filled().export()
         phone.bring(bytes)
         phone.take(bytes)
-        for (id in phone.gallery.state().users) phone.gallery.discard(id)
+        val gone = phone.gallery.state().users
+        for (id in gone) phone.gallery.discard(id)
         phone.gallery.update { it.copy(users = emptyList(), marked = emptySet(), focus = null) }
         phone.desk().choose()
         assertEquals(listOf("picture two", "picture one"), phone.pictures)
+        assertEquals("under a name that no other had", emptySet<String>(), gone intersect phone.gallery.state().users.toSet())
     }
 
     @Test

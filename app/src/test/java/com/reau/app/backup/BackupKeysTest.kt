@@ -168,7 +168,8 @@ class BackupKeysTest {
 
     @Test
     fun `a file of anybody's goes through the rules of the settings`() {
-        val phone = FakePrefs().apply { map.putAll(stored(mapOf("density" to 200), true)) }
+        // The music is off here: what is of another type does not put it back to the factory's.
+        val phone = FakePrefs().apply { map.putAll(stored(mapOf("density" to 200, "dash_music" to false), true)) }
         val before = phone.map.toMap()
         val text = "i density 99999\ni dash_music 1\nb crop_percent true\ns margin_w 5\ni nobody 5\nb web_view true\nq\nb gemini maybe\ni zoom\n" +
             "s card_image content%3A%2F%2Fsecret\ns map_theme %zz\n"
