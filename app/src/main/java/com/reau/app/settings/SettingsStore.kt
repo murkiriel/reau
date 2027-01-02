@@ -343,7 +343,6 @@ class SettingsStore(
             noDashStopMinutes = prefs.getInt(KEY_NO_DASH_STOP_MINUTES, defaults.noDashStopMinutes),
             resumeAfterKill = prefs.getBoolean(KEY_RESUME_AFTER_KILL, defaults.resumeAfterKill),
             quietReaction = prefs.getBoolean(KEY_QUIET_REACTION, defaults.quietReaction),
-            keyInsist = prefs.getBoolean(Advanced.KEY_INSIST, defaults.keyInsist),
             severalBikes = prefs.getBoolean(Advanced.SEVERAL_BIKES, defaults.severalBikes),
             googleHeadUnit = prefs.getBoolean(KEY_GOOGLE_HEAD_UNIT, defaults.googleHeadUnit),
             aaVehicle = enumOr(prefs.getString(KEY_AA_VEHICLE, null), defaults.aaVehicle),
@@ -450,6 +449,7 @@ class SettingsStore(
             remove(OLD_KEY_PACE_PACKETS)
             remove(OLD_KEY_SEND_ON_CHANGE)
             remove(OLD_KEY_LIGHT_VIDEO)
+            remove(OLD_KEY_INSIST)
             // "Entrada rápida no modo mapa", "Aparecer como o emulador do Google" and "Anunciar como moto" became native, with no switch, on 16/12/2026; what they saved goes (with the keys of their own history).
             remove(OLD_KEY_FAST_NAV_ENTRY)
             remove(OLD_KEY_FAST_NAV_ENTRY_ON)
@@ -509,7 +509,6 @@ class SettingsStore(
             putInt(KEY_NO_DASH_STOP_MINUTES, s.noDashStopMinutes)
             putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
             putBoolean(KEY_QUIET_REACTION, s.quietReaction)
-            putBoolean(Advanced.KEY_INSIST, s.keyInsist)
             putBoolean(Advanced.SEVERAL_BIKES, s.severalBikes)
             remove(OLD_KEY_QUIET_REACTION)
             DashTrial.entries.forEach { putBoolean(it.key, it in s.dashTrials.on) }
@@ -673,6 +672,8 @@ class SettingsStore(
         private const val OLD_KEY_ANALOG_STOPS_VIDEO = "analog_stops_video"
         /** "Vídeo mais leve" (02/12/2026), a debug build's test the owner removed on 03/12/2026 ("não compensa"): what an older build stored is never read and is cleared at the next save. */
         private const val OLD_KEY_LIGHT_VIDEO = "light_video"
+        /** "Insistir quando o painel não responde ao ligar", a debug build's switch until 01/01/2027: the app always insists now; what was stored is never read and is cleared at the next save. */
+        private const val OLD_KEY_INSIST = "key_insist"
         /** The two switches that became the app's fixed behaviour on 02/12/2026 (the packets paced 2 ms apart, only what changed sent to the dash): what an older version stored is never read and is cleared at the next save. */
         private const val OLD_KEY_PACE_PACKETS = "pace_packets"
         private const val OLD_KEY_SEND_ON_CHANGE = "send_on_change"

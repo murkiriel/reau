@@ -335,9 +335,6 @@
     <string name="quiet_reaction_title">Reacción al tablero mudo (experimental)</string>
     <string name="quiet_reaction_sub">Cuando el tablero calla, retiene el video y le da tiempo para reiniciarse antes de reconectar</string>
     <string name="quiet_reaction">Cuando el tablero deja de responder con el Wi-Fi todavía unido, REau deja de mandar video tras 2 s (el latido sigue) y, si el tablero vuelve a hablar, lo manda otra vez con los primeros fotogramas clave más pequeños. Si no habla, tras 10 s REau se aparta hasta 80 s después de su última señal (sin conexión ni pedido de Wi-Fi de la app), para que pueda reiniciarse solo. Apagado, reconecta tras 4 s con el video siguiendo; esto es una prueba y puede desaparecer en una próxima versión, para comparar en los viajes.</string>
-    <string name="key_insist_title">Insistir cuando el tablero no responde al encender (experimental)</string>
-    <string name="key_insist_sub">Si el tablero calla al encender, vuelve a intentarlo en vez de solo esperar</string>
-    <string name="key_insist">Cuando el tablero no responde al encender, REau vuelve a intentarlo a los pocos segundos. Apagado, solo espera. Esto es una prueba y puede desaparecer en una próxima versión.</string>
     <string name="several_bikes_title">Emparejar más de una moto (experimental)</string>
     <string name="several_bikes_sub">Dos motos con el mismo tipo de panel: en Mis motos eliges a cuál se conecta REau</string>
     <string name="several_bikes">REau guarda el emparejamiento de cada moto, también de dos con el mismo tipo de panel. En Datos de la moto eliges una o añades otra (tiene 30 minutos para conectarse), y REau se conecta solo a la elegida, aunque haya otra cerca; con la proyección encendida, el cambio espera a que la apagues. Apagado, REau usa solo un Dash y un Pod, y los demás emparejamientos siguen guardados; esto es una prueba y puede desaparecer en una próxima versión.</string>

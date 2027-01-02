@@ -2608,7 +2608,7 @@ MUTATIONS = [
     ('SettingsStore 30/12: a chave antiga da reação fica no arquivo', MAIN + 'settings/SettingsStore.kt',
      '            remove(OLD_KEY_QUIET_REACTION)\n', '', ['QuietReactionSettingTest']),
     ('SettingsInUse 04/12: a linha de ajustes do registro não diz a reação nova', MAIN + 'settings/SettingsInUse.kt',
-     '"resumeAfterKill", "quietReaction", "keyInsist", "tripperPod", "videoEncoder",', '"resumeAfterKill", "keyInsist", "tripperPod", "videoEncoder",',
+     '"resumeAfterKill", "quietReaction", "tripperPod", "videoEncoder",', '"resumeAfterKill", "tripperPod", "videoEncoder",',
      ['QuietReactionSettingTest', 'SettingsInUseTest']),
     ('AdvancedSection 04/12: o grupo do Dev não tem a linha da reação nova', 'app/src/main/java/com/reau/app/ui/AdvancedSection.kt', '        ModeRow(Advanced.QUIET_REACTION, Serves.DASH) { QuietReaction(s, change, mode(Serves.DASH)) },\n', '', ['AdvancedGroupTest', 'QuietReactionSettingTest']),
     ('AdvancedSection 04/12: a release tem a linha da reação nova', 'app/src/main/java/com/reau/app/ui/AdvancedSection.kt', '    return rows.filter { it.tag in shown }', '    return rows.filter { it.tag in shown || it.tag == Advanced.QUIET_REACTION }', ['AdvancedGroupTest', 'QuietReactionSettingTest']),
@@ -10056,7 +10056,7 @@ MUTATIONS += [
     ('Sempre ligados: o soquete do endereço local sai sem o espaçador', MAIN + 'service/LiveSides.kt',
      'localSocket = { ip, network -> DashSocket.onLocalAddress(ip, network, phoneLink::dashRoutes) },', 'localSocket = { ip, _ -> DashSocket(null, localAddress = ip, pacer = com.reau.app.dash.SendPacer(gapNs = 0L)) },', ['DashSocketPacingTest']),
     ('Sempre ligados: a linha de ajustes do registro volta a dizer o espaçamento', MAIN + 'settings/SettingsInUse.kt',
-     '"resumeAfterKill", "quietReaction", "keyInsist", "tripperPod", "videoEncoder",', '"resumeAfterKill", "quietReaction", "keyInsist", "pacePackets", "videoEncoder",',
+     '"resumeAfterKill", "quietReaction", "tripperPod", "videoEncoder",', '"resumeAfterKill", "quietReaction", "pacePackets", "videoEncoder",',
      ['SettingsInUseTest']),
     ('Sempre ligados: a linha do espaçador deixa de dizer que está ligado', MAIN + 'dash/SendPacer.kt',
      '"pace=on waited=', '"pace=off waited=', ['SendPacerTest', 'DashStatsPaceTest']),
@@ -10081,7 +10081,7 @@ MUTATIONS += [
     ('Vídeo leve removido: a chave velha não é limpa no próximo save', MAIN + 'settings/SettingsStore.kt',
      '            remove(OLD_KEY_LIGHT_VIDEO)\n', '', ['ValidatedBehaviourTest']),
     ('Vídeo leve removido: a linha do registro volta a dizer o vídeo leve', MAIN + 'settings/SettingsInUse.kt',
-     '"resumeAfterKill", "quietReaction", "keyInsist", "tripperPod", "videoEncoder",', '"resumeAfterKill", "quietReaction", "keyInsist", "tripperPod", "videoEncoder", "lightVideo",',
+     '"resumeAfterKill", "quietReaction", "tripperPod", "videoEncoder",', '"resumeAfterKill", "quietReaction", "tripperPod", "videoEncoder", "lightVideo",',
      ['SettingsInUseTest', 'ValidatedBehaviourTest']),
     ('Vídeo leve removido: a taxa é pedida de novo ao codec depois do start', MAIN + 'dash/video/DashEncoder.kt',
      '            EncoderKeys.report(c, reportCodecs = reportCodecs)\n', '            EncoderKeys.report(c, reportCodecs = reportCodecs)\n            c.setParameters(android.os.Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, baseBps) })\n', ['KeyframeCapIsWiredTest']),
@@ -17561,7 +17561,7 @@ MUTATIONS += [
     ("26/12 Saída parada: o laço volta a agir sobre o painel quando a saída para", MAIN + "stream/VideoLoop.kt",
      "        write = log,\n        stalledEnded = ", "        write = { log(it); if (\"output stalled\" in it) dash.keyframeStarting() },\n        stalledEnded = ", STALLN),
     ("26/12 Saída parada: o grupo Avançado volta a ter a chave", MAIN + "settings/Advanced.kt",
-     "QUIET_REACTION, KEY_INSIST, SEVERAL_BIKES,\n", "QUIET_REACTION, KEY_INSIST, SEVERAL_BIKES, \"react_stalled_output\",\n", STALLN + ["AdvancedGroupTest"]),
+     "QUIET_REACTION, SEVERAL_BIKES,\n", "QUIET_REACTION, SEVERAL_BIKES, \"react_stalled_output\",\n", STALLN + ["AdvancedGroupTest"]),
 ]
 
 
@@ -17849,7 +17849,7 @@ MUTATIONS += [
     ("Nativas 16/12: o salvamento deixa a chave de anunciar como moto", NATIVAS_STORE,
      "            remove(OLD_KEY_ANNOUNCE_MOTORCYCLE)\n", "", NATIVAS_OLD),
     ("Nativas 16/12: a linha dos ajustes em uso volta a dizer a entrada rápida", MAIN + "settings/SettingsInUse.kt",
-     '"keyInsist", "tripperPod"', '"keyInsist", "fastNavEntry", "tripperPod"',
+     '"quietReaction", "tripperPod"', '"quietReaction", "fastNavEntry", "tripperPod"',
      ["SettingsInUseTest", "NativeSettingsTest"]),
     ("Nativas 16/12: a linha dos ajustes em uso volta a dizer anunciar como moto", MAIN + "settings/SettingsInUse.kt",
      '        "videoFrame",\n', '        "videoFrame",\n        "announceMotorcycle",\n', ["SettingsInUseTest", "NativeSettingsTest"]),
@@ -21476,8 +21476,8 @@ MUTATIONS += [
 # Chave sem resposta (22/12/2026): o painel cala depois da chave e o mesmo pacote vai de novo.
 _KU = ["DashSessionKeyUnansweredTest"]
 MUTATIONS += [
-    ("Chave sem resposta: o silêncio não reenvia", _DS_KA, " ?: exchange.sentKeyPacket()?.takeIf { waited >= KEY_SILENT_WAIT_MS && keyInsist() }", "", _KU),
-    ("Chave sem resposta: não espera o silêncio", _DS_KA, "?.takeIf { waited >= KEY_SILENT_WAIT_MS && keyInsist() }", "?.takeIf { keyInsist() }", _KU),
+    ("Chave sem resposta: o silêncio não reenvia", _DS_KA, " ?: exchange.sentKeyPacket()?.takeIf { waited >= KEY_SILENT_WAIT_MS }", "", _KU),
+    ("Chave sem resposta: não espera o silêncio", _DS_KA, "?.takeIf { waited >= KEY_SILENT_WAIT_MS }", "", _KU),
     ("Chave sem resposta: espera curta demais", _DS_KA, "KEY_SILENT_WAIT_MS = 3_000L", "KEY_SILENT_WAIT_MS = 1_600L", _KU),
     ("Chave sem resposta: o envio não reinicia a espera", _DS_KA, "        keyAgain++\n        keySentAtMs = now\n", "        keyAgain++\n", _KU),
     ("Chave sem resposta: a chave recusada fica guardada", _DASHAUTH, "        keyPacket = null\n        offeredAgain = false\n", "        offeredAgain = false\n", _KU + ["DashAuthTest"]),
@@ -21485,17 +21485,12 @@ MUTATIONS += [
      '        com.reau.app.data.RideDiagnostics.log("auth", "$why: session key sent again ($keyAgain/$MAX_KEY_AGAIN)")\n', "", _KU),
 ]
 
-# A chave "Insistir quando o painel não responde ao ligar" (Ajustes → Avançado, só no REau Dev).
-_KI = ["DashSessionKeyUnansweredTest", "KeyInsistSettingTest", "AdvancedDefaultsTest", "AdvancedGroupTest"]
-_KI_SET = MAIN + "settings/REauSettings.kt"
+# 01/01/2027: "Insistir" deixou de ser chave; o app insiste sempre.
+_KI = ["KeyInsistGoneTest"]
 MUTATIONS += [
-    ("Chave do insistir: desligada não muda nada", _DS_KA, " && keyInsist()", "", _KI),
-    ("Chave do insistir: a sessão não é avisada", MAIN + "service/LiveSides.kt", "        session.keyInsist = { tuned?.keyInsistInUse() != false }\n", "", _KI),
-    ("Chave do insistir: o app publicado obedece ao guardado", _KI_SET, "!debugBuild || keyInsist", "keyInsist", _KI),
-    ("Chave do insistir: nasce desligada", _KI_SET, "val keyInsist: Boolean = true,", "val keyInsist: Boolean = false,", _KI),
-    ("Chave do insistir: a escolha não é guardada", MAIN + "settings/SettingsStore.kt", "            putBoolean(Advanced.KEY_INSIST, s.keyInsist)\n", "", _KI),
-    ("Chave do insistir: a linha aparece no app publicado", MAIN + "settings/Advanced.kt",
-     "listOf(GOOGLE_HEAD_UNIT, VEHICLE)", "listOf(GOOGLE_HEAD_UNIT, VEHICLE, KEY_INSIST)", _KI),
+    ("Insistir sempre: o valor guardado não é limpo no próximo save", MAIN + "settings/SettingsStore.kt", "            remove(OLD_KEY_INSIST)\n", "", _KI),
+    ("Insistir sempre: a sessão deixa de reenviar no silêncio", _DS_KA,
+     "exchange.sentKeyPacket()?.takeIf { waited >= KEY_SILENT_WAIT_MS }", "exchange.sentKeyPacket()?.takeIf { false }", ["DashSessionKeyUnansweredTest"]),
 ]
 
 # Item 26: enquanto o Android Auto espera a janela do painel, o cartão dele não diz "Conectando".
@@ -26304,6 +26299,36 @@ MUTATIONS += [
      "motos.add, alone, motos.toList)", "motos.add, alone)", MOTOUNICA),
     ("Moto única: o texto de tocar some em coreano", "app/src/main/res/values-ko/strings.xml",
      '<string name="moto_tap_to_change">', '<string name="moto_tap_to_change_x">', MOTOUNICA),
+]
+
+# 01/01/2027: o quadro completo a cada segundo (pedido pelo relógio do envio) e as duas perdas do painel no leitor.
+_KC = ["KeyframeClockTest"]
+_KC_GOV = MAIN + "stream/StreamGovernor.kt"
+_KC_LOOP = MAIN + "stream/VideoLoop.kt"
+_LR2 = ["registro/test_painel_religou_duas_perdas.py"]
+MUTATIONS += [
+    ("Quadro a cada 1 s: o pedido sai um quadro tarde", MAIN + "stream/DashLogic.kt", "(frames - 1) * frameMs + frameMs / 4", "frames * frameMs + frameMs / 4", _KC),
+    ("Quadro a cada 1 s: pede sem lugar para um quadro entre dois completos", MAIN + "stream/DashLogic.kt", "if (frames < 2) null", "if (frames < 1) null", _KC),
+    ("Quadro a cada 1 s: conta o relógio também do quadro que o codificador fez sozinho", _KC_GOV,
+     "if (askOutstanding) DashLogic.keyframeAskDelayMs", "if (keyframeSec > 0) DashLogic.keyframeAskDelayMs", _KC),
+    ("Quadro a cada 1 s: pede também com a tela parada e no ritmo do codificador", _KC_GOV, "if (clockAsks && !askOutstanding)", "if (!askOutstanding)", _KC),
+    ("Quadro a cada 1 s: pede por cima de um pedido já a caminho", _KC_GOV, "if (clockAsks && !askOutstanding)", "if (clockAsks)", _KC),
+    ("Quadro a cada 1 s: pede no ritmo do próprio codificador", _KC_GOV, "        clockAsks = needed\n", "        clockAsks = true\n", _KC),
+    ("Quadro a cada 1 s: a tela parada deixa o relógio ligado", _KC_GOV, "        clockAsks = false\n        val idleMs", "        val idleMs", _KC),
+    ("Quadro a cada 1 s: o laço não marca o pedido", _KC_LOOP, "onKeyframeStart = { keyframeStarting(g) },", "onKeyframeStart = dash::keyframeStarting,", _KC),
+    ("Quadro a cada 1 s: a sessão deixa de saber que o quadro começou", _KC_LOOP,
+     "        dash.keyframeStarting()\n        timedAsk", "        timedAsk", ["DashSessionKeyframeQuietIsWiredTest"]),
+    ("Quadro a cada 1 s: o pedido antigo fica marcado", _KC_LOOP, "        timedAsk?.cancel(false)\n", "", _KC),
+    ("Quadro a cada 1 s: o pedido marcado não chega ao codificador", _KC_LOOP,
+     "runCatching { apply(g.onClock(SystemClock.elapsedRealtime())) }", "runCatching { g.onClock(SystemClock.elapsedRealtime()) }", _KC),
+    ("Leitor 01/01: o sinal firme só na última linha [link]", "scripts/registro/ler_registro.py",
+     "for y in _wifi_antes(grupo, bloco) for m", "for y in _wifi_antes(grupo, bloco)[-1:] for m", _LR2),
+    ("Leitor 01/01: a perda é julgada com as varreduras da seguinte", "scripts/registro/ler_registro.py",
+     "len(bloco), _proxima_perda(grupo, bloco))", "len(bloco))", _LR2),
+    ("Leitor 01/01: ligado desde antes da perda vale como religado (pela assinatura)", "scripts/registro/ler_registro.py",
+     ' or _ligado_desde_antes(interrupcao):\n        return None\n    longa', ':\n        return None\n    longa', _LR2),
+    ("Leitor 01/01: ligado desde antes da perda vale como religado (pelas varreduras)", "scripts/registro/ler_registro.py",
+     "    if _ligado_desde_antes(interrupcao):\n        ok = False\n", "", _LR2),
 ]
 
 

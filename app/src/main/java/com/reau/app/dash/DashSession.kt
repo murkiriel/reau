@@ -1914,24 +1914,20 @@ class DashSession(
      * The key went and the dash has not confirmed it: the same packet goes again, at most [MAX_KEY_AGAIN] times a session, for either of two reasons. The dash offered its
      * public key again, [KEY_ANSWER_WAIT_MS] after the last send (ride log: three offers a second after the key, left unanswered until the wait ran out); or it said nothing
      * for [KEY_SILENT_WAIT_MS] (ride log of 22/12/2026: about 30 s without a picture). Both count the wait from the last send, so one never follows the other at once.
-     * Only while authenticating; after the dash confirmed, an offer is ignored. A rejection is not silence: it drops the packet ([DashAuth.reset]). The resend for silence is
-     * behind [keyInsist]; off, only an offer sends the key again.
+     * Only while authenticating; after the dash confirmed, an offer is ignored. A rejection is not silence: it drops the packet ([DashAuth.reset]).
      */
     private fun sendKeyAgain(sock: DashSocket, now: Long) {
         val waited = now - keySentAtMs
         val exchange = auth?.takeUnless { authConfirmed }
         if (exchange == null || keyAgain >= MAX_KEY_AGAIN || waited < KEY_ANSWER_WAIT_MS) return
         val offered = exchange.takeKeyAskedAgain()
-        val packet = offered ?: exchange.sentKeyPacket()?.takeIf { waited >= KEY_SILENT_WAIT_MS && keyInsist() } ?: return
+        val packet = offered ?: exchange.sentKeyPacket()?.takeIf { waited >= KEY_SILENT_WAIT_MS } ?: return
         keyAgain++
         keySentAtMs = now
         val why = if (offered != null) "public key offered again with no confirmation" else "no answer ${KEY_SILENT_WAIT_MS}ms after the session key"
         com.reau.app.data.RideDiagnostics.log("auth", "$why: session key sent again ($keyAgain/$MAX_KEY_AGAIN)")
         sock.send(packet)
     }
-
-    /** Whether a dash that says nothing about the key is sent it again: always in a release; in the test build, the rider's switch in the group "Avançado". */
-    @Volatile var keyInsist: () -> Boolean = { true }
 
     /**
      * The state of a session's authentication, reset as it opens on [network]. The dash's 10 s mark belongs to the Wi-Fi link, not to the

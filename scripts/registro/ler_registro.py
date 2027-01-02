@@ -1196,6 +1196,35 @@ def _wifi_antes(grupo, bloco):
             and 0 <= grupo[0].segundos - y.segundos <= 70]
 
 
+def _sinal_firme_antes(grupo, bloco):
+    """O sinal bom e quase parado nas últimas amostras da última linha `[link]` com histórico antes da queda (há linhas `[link]` sem ele, como a `channel:`)."""
+    historicos = [m for y in _wifi_antes(grupo, bloco) for m in [HISTORICO_RSSI.search(y.texto)] if m]
+    if not historicos:
+        return False
+    amostras = [int(v) for v in historicos[-1].group(1).split() if re.fullmatch(r"-?\d+", v)][-AMOSTRAS_RSSI:]
+    return bool(amostras) and min(amostras) >= RSSI_FRACO_DBM and max(amostras) - min(amostras) <= RSSI_VARIACAO_DB
+
+
+def _proxima_perda(grupo, bloco):
+    """Onde começa, no bloco, a queda seguinte a esta com o painel de volta entre as duas (ou o fim do bloco): o que vem de lá em diante é dela, ainda que a imagem não tenha voltado."""
+    depois_de = bloco.index(grupo[-1])
+    for outro in _grupos_de_queda(bloco):
+        inicio = bloco.index(outro[0])
+        if inicio > depois_de and any(s in x.texto for x in outro for s in SINAIS_DO_WIFI) and any(
+                any(v in x.texto for v in VOLTA_DO_PAINEL) for x in bloco[depois_de + 1:inicio]):
+            return inicio
+    return len(bloco)
+
+
+def _ligado_desde_antes(interrupcao):
+    """A idade no primeiro pacote da volta é maior que o tempo desde esta perda: o painel não desligou nela. O tempo é o desta perda, não o da linha `image back` do app, que conta
+    desde a primeira queda de uma interrupção. Com mais de 256 s o contador deu a volta e nada se diz."""
+    if interrupcao["voltou"] is None or interrupcao["idade"] is None:
+        return False
+    sem_imagem = tempo.dif(interrupcao["voltou"].segundos, interrupcao["perda"])
+    return sem_imagem < quedas.CONTADOR_VOLTA_S and sem_imagem - interrupcao["idade"] <= IDADE_FOLGA_S
+
+
 def _painel_desligou(grupo, bloco):
     """A queda que é o fim da viagem (o painel desligando junto com a moto), não um problema de rádio. Duas leituras:
     1. o histórico do sinal: um Wi-Fi firme (sinal bom e quase parado nas últimas amostras) que sumiu de uma vez e não voltou em `VOLTA_S`;
@@ -1210,24 +1239,14 @@ def _desligou_pelo_historico(grupo, bloco):
         return False
     if _voltou(grupo, bloco):
         return False  # a dash that comes back within minutes was not switched off for good: its Wi-Fi restarted or hung
-    antes = _wifi_antes(grupo, bloco)
-    historico = HISTORICO_RSSI.search(antes[-1].texto) if antes else None
-    if not historico:
-        return False
-    amostras = [int(v) for v in historico.group(1).split() if re.fullmatch(r"-?\d+", v)][-AMOSTRAS_RSSI:]
-    return bool(amostras) and min(amostras) >= RSSI_FRACO_DBM and max(amostras) - min(amostras) <= RSSI_VARIACAO_DB
+    return _sinal_firme_antes(grupo, bloco)
 
 
 def _sumiu_de_uma_vez(grupo, bloco):
     """O Wi-Fi firme (sinal bom e quase parado nas últimas amostras) que sumiu de uma vez: a assinatura do painel desligando. Não olha se o painel voltou (isso é `_painel_religou`)."""
     if not any("link lost — reconnecting" in x.texto or "bike network lost" in x.texto for x in grupo):
         return False
-    antes = _wifi_antes(grupo, bloco)
-    historico = HISTORICO_RSSI.search(antes[-1].texto) if antes else None
-    if not historico:
-        return False
-    amostras = [int(v) for v in historico.group(1).split() if re.fullmatch(r"-?\d+", v)][-AMOSTRAS_RSSI:]
-    return bool(amostras) and min(amostras) >= RSSI_FRACO_DBM and max(amostras) - min(amostras) <= RSSI_VARIACAO_DB
+    return _sinal_firme_antes(grupo, bloco)
 
 
 def _painel_religou(grupo, bloco):
@@ -1258,7 +1277,7 @@ def _sumiu_das_varreduras(grupo, bloco):
         return None
     voltou = interrupcao["voltou"]
     inicio = bloco.index(grupo[-1]) + 1
-    fim = bloco.index(voltou) if voltou is not None else len(bloco)
+    fim = min(bloco.index(voltou) if voltou is not None else len(bloco), _proxima_perda(grupo, bloco))
     varridas, vistos = set(), []  # `varridas`: os instantes das varreduras sem o painel; `vistos`: quando (s depois da perda) cada varredura diz que o painel estava no ar
     for x in bloco[inicio:fim]:
         if PAINEL_FORA_DA_VARREDURA in x.texto:
@@ -1279,6 +1298,8 @@ def _sumiu_das_varreduras(grupo, bloco):
     religou = interrupcao["religou"]
     ausentes = len(varridas)
     ok = ausentes >= VARREDURAS_SEM_PAINEL
+    if _ligado_desde_antes(interrupcao):
+        ok = False
     if ok and voltou is not None and not longa:
         # Voltou antes de a idade dar a volta: ela tem de dizer que o painel ligou depois da perda (`religou`), e uma varredura que o viu antes disso o desmente (ele estava no ar).
         ok = religou is not None and religou > IDADE_FOLGA_S and all(v >= religou - IDADE_FOLGA_S for v in vistos)
@@ -1295,7 +1316,7 @@ def _religou_pela_assinatura(grupo, bloco):
     if not (grupo[0].saiu_reason3 or _sumiu_de_uma_vez(grupo, bloco)):
         return None
     interrupcao = next(iter(quedas.interrupcoes(bloco, [grupo])), None)
-    if interrupcao is None or interrupcao["voltou"] is None:
+    if interrupcao is None or interrupcao["voltou"] is None or _ligado_desde_antes(interrupcao):
         return None
     longa = interrupcao["bruto"] >= quedas.CONTADOR_VOLTA_S
     if interrupcao["religou"] is None and not longa:

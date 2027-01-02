@@ -328,8 +328,11 @@ internal class StreamGovernor(
     // line is read from (`keygap_max=`).
     private var lastKeyOwn = false
     private var lastKeyMs = -1L
-    private var askOutstanding = false
+    @Volatile private var askOutstanding = false // also read by [askInMs], on the encoder's output thread
     private var askedAtMs = 0L
+
+    // The pace's keyframes are asked for by the loop now, with the picture moving ([DashLogic.paceSyncNeeded]): only then does [onClock] ask.
+    private var clockAsks = false
 
     // The frames sent since the last keyframe or request, for an encoder that does not keep its interval ([DashLogic.keyframeOverdue]); -1 until the stream's first keyframe has come.
     private var framesSinceKey = -1
@@ -543,6 +546,7 @@ internal class StreamGovernor(
      */
     private fun idleSync(full: Boolean, nowMs: Long): List<Action> {
         if (full) return paceSync(nowMs)
+        clockAsks = false
         val idleMs = DashLogic.frameIntervalsMsForFps(fps).second
         val due = DashLogic.idleSyncNeeded(encoderFps, encoderKeyframeSec, idleMs) && nowMs - lastSyncAtMs >= DashLogic.IDLE_SYNC_EVERY_MS
         return if (due) sync("idle", nowMs) else emptyList()
@@ -557,6 +561,7 @@ internal class StreamGovernor(
      */
     private fun paceSync(nowMs: Long): List<Action> {
         val needed = DashLogic.paceSyncNeeded(fps, encoderFps, gopFps)
+        clockAsks = needed
         if (!needed && !ownKeyframesMissed) {
             lastSyncAtMs = nowMs
             return emptyList()
@@ -566,6 +571,19 @@ internal class StreamGovernor(
         val reason = if (needed) "pace" else DashLogic.OVERDUE
         return if (DashLogic.paceAskDue(nowMs, lastSyncAtMs, lastKeyMs, lastKeyOwn, interval)) sync(reason, nowMs) else emptyList()
     }
+
+    /**
+     * Asked as a keyframe starts to go out, on the encoder's output thread: in how many ms [onClock] is due ([DashLogic.keyframeAskDelayMs]). Null for one that no request is waited for: the
+     * encoder's own, after which the poll's clock waits as before ([DashLogic.paceAskDue], R59).
+     */
+    fun askInMs(): Long? =
+        if (askOutstanding) DashLogic.keyframeAskDelayMs(keyframeSec * 1000L, DashLogic.frameIntervalsMsForFps(fps).first) else null
+
+    /**
+     * The pace's request timed from the keyframe that went out ([askInMs]): the poll sees a keyframe up to 250 ms late and asks up to 250 ms after the interval, which was one every 1.25 or
+     * 1.5 s at 4 fps (rides of 01/01/2027). The poll's own request stays, and is what asks an encoder that gave none.
+     */
+    fun onClock(nowMs: Long): List<Action> = if (clockAsks && !askOutstanding) sync("pace", nowMs) else emptyList()
 
     /** The keyframes of a poll by who made them: [encoder] by itself, [asked] because a request was waited for. */
     private class PollKeyframes(val encoder: Int, val asked: Int, val gapMs: Long = 0L)
