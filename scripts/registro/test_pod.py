@@ -311,17 +311,6 @@ class TelaQueAcabou(Base):
         self.assertEqual(117 + 299, pod.fatos(self.bloco(projecao(*self.CAIDO, *self.ACABOU, *self.DE_VOLTA)))["pronto_s"])
         self.assertEqual(117, pod.fatos(self.bloco(projecao(*self.CAIDO, *self.ACABOU)))["pronto_s"])
 
-    def test_o_bluetooth_que_desliga_sem_tela_nao_e_queda_e_o_pod_so_volta_a_estar_pronto_quando_se_liga(self):
-        texto = projecao(
-            *self.CAIDO[:3], linha("10:02:00.000", "pod", "lost, and no screen waits for it; still looked for, with nothing to show"), estado("10:02:00.001", "READY", "BLUETOOTH_OFF"),
-            estado("10:05:00.000", "BLUETOOTH_OFF", "STANDBY"), linha("10:05:00.001", "pod", "nothing to show, looking for it with a light scan"), *self.DE_VOLTA[:4])
-        dito = "\n".join(ler_registro.linha_do_tempo(self.linhas(texto)))
-        self.assertIn("Pod: perdido, sem tela que espere por ele; a busca leve continua", dito)
-        self.assertNotIn("segue perdido", dito)
-        self.assertNotIn("no relógio dele", dito)
-        self.assertIn("0 quedas depois de pronto", "\n".join(pod.texto(self.bloco(texto))))
-        self.assertEqual(117 + 299, pod.fatos(self.bloco(texto))["pronto_s"])
-
     def test_a_busca_que_nao_tinha_como_achar_diz_isso_e_o_pod_segue_como_estava(self):
         texto = projecao(
             *self.CAIDO[:3], estado("10:02:00.000", "READY", "STANDBY"), linha("10:02:02.000", "pod", "nothing to show, looking for it with a light scan"),

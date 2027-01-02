@@ -21,11 +21,13 @@ class PodQuietLinkTest {
         return if (answer == null) tick(dueMs) else answered(answer, dueMs - PodQuietLink.ANSWER_MS + 20L)
     }
 
-    private fun gone(vararg answers: PodSignal?): List<Boolean> {
-        val asked = PodQuietLink(pod) {}
-        asked.begin(0L)
-        return answers.map { asked.round(it) }
+    /** A quiet link of a phone that has answered once. */
+    private fun answering() = PodQuietLink(pod) {}.also {
+        it.begin(0L)
+        assertFalse(it.round(PodSignal.HEARD))
     }
+
+    private fun gone(vararg answers: PodSignal?): List<Boolean> = answering().run { answers.map { round(it) } }
 
     @Test
     fun `the first question comes two minutes after the link is quiet, and the others two minutes after each answer`() {
@@ -53,11 +55,28 @@ class PodQuietLinkTest {
     }
 
     @Test
+    fun `a phone that never answered ends no link, for however long, and from its first answer on it is one that does`() {
+        for (silence in listOf(null, PodSignal.NONE)) {
+            link.begin(0L)
+            repeat(50) { assertFalse("$silence", link.round(silence)) }
+            link.end()
+        }
+        link.begin(0L)
+        assertEquals(listOf(false, false, false), listOf(PodSignal.NOT_ASKED, null, null).map { link.round(it) })
+        assertEquals("nothing of the silence before it counts", listOf(false, false, true), listOf(PodSignal.HEARD, null, null).map { link.round(it) })
+        link.end()
+        link.begin(0L)
+        assertEquals("nor is it forgotten with the link", listOf(false, true), listOf<PodSignal?>(null, null).map { link.round(it) })
+    }
+
+    @Test
     fun `an answer that nobody waits for is not heard, and neither counts nor clears`() {
+        link.begin(0L)
+        assertFalse(link.answered(PodSignal.HEARD, 1_000L))
+        assertEquals("nor does it say that the phone answers", listOf(false, false, false), List(3) { link.round(null) })
         for (late in PodSignal.entries) {
-            val asked = PodQuietLink(pod) {}
-            asked.begin(0L)
-            assertFalse("$late: before any question", asked.answered(late, 1_000L))
+            val asked = answering()
+            assertFalse("$late: before any question", asked.answered(late, asked.dueMs - 1_000L))
             assertFalse("$late", asked.round(null))
             val due = asked.dueMs
             assertFalse("$late: after its time", asked.answered(late, due - 60_000L))
@@ -69,13 +88,14 @@ class PodQuietLinkTest {
     @Test
     fun `the end of the link, or something to show, takes all of it away`() {
         link.begin(0L)
+        assertFalse(link.round(PodSignal.HEARD))
         assertFalse(link.round(null))
         assertFalse(link.tick(link.dueMs))
         link.end()
         assertFalse(link.isDue(Long.MAX_VALUE))
-        assertFalse("the answer that was on its way", link.answered(PodSignal.NONE, 300_000L))
-        link.begin(400_000L)
-        assertEquals("the next link begins from nothing", 520_000L, link.dueMs)
+        assertFalse("the answer that was on its way", link.answered(PodSignal.NONE, 400_000L))
+        link.begin(500_000L)
+        assertEquals("the next link begins from nothing", 620_000L, link.dueMs)
         assertEquals(listOf(false, true), listOf(link.round(null), link.round(null)))
     }
 
@@ -115,6 +135,12 @@ class PodQuietLinkTest {
     private fun PodRig.untilAsked() {
         val before = pod.signalAts.size
         assertTrue(runUntil(3 * 60_000L) { pod.signalAts.size > before })
+    }
+
+    /** The same link once the phone has answered for the first time. */
+    private fun heard(paired: Boolean = true): PodRig = quiet(paired).also { rig ->
+        rig.untilAsked()
+        rig.run(1_000)
     }
 
     @Test
@@ -171,7 +197,7 @@ class PodQuietLinkTest {
 
     @Test
     fun `a link the phone's radio knows nothing of is closed from this side too, and the log says why`() {
-        val rig = quiet()
+        val rig = heard()
         rig.pod.signal = PodSignal.NONE
         rig.untilAsked()
         rig.run(60_000)
@@ -199,6 +225,30 @@ class PodQuietLinkTest {
     }
 
     @Test
+    fun `a phone whose radio never answers keeps its links, and only the Bluetooth ends them`() {
+        for (silence in listOf(null, PodSignal.NONE)) {
+            val rig = quiet()
+            rig.pod.signal = silence
+            rig.run(5 * 60 * 60_000L)
+            assertTrue("$silence", rig.ready() && rig.pod.linked)
+            assertEquals("$silence: said once", 1, rig.log.count { "has no answer about the link" in it })
+            rig.pod.bluetoothOn = false
+            assertTrue("$silence", rig.runUntil(PodQuietLink.EVERY_MS + PodQuietLink.ANSWER_MS) { rig.session.state == PodState.BLUETOOTH_OFF })
+        }
+    }
+
+    @Test
+    fun `a phone that answered of one link is taken at its word for the next`() {
+        val rig = heard()
+        rig.pod.dropByPod()
+        rig.run(20)
+        assertTrue(rig.runUntil(10_000) { rig.ready() })
+        rig.run(1_000)
+        rig.goUntold()
+        assertTrue(rig.runUntil(PodQuietLink.MISSES * (PodQuietLink.EVERY_MS + PodQuietLink.ANSWER_MS) + 100) { !rig.ready() })
+    }
+
+    @Test
     fun `a question that Android does not take ends nothing, however many there are`() {
         val rig = quiet()
         rig.pod.signal = PodSignal.NOT_ASKED
@@ -209,7 +259,7 @@ class PodQuietLinkTest {
 
     @Test
     fun `the answer about a link that is over is not the next one's`() {
-        val rig = quiet()
+        val rig = heard()
         rig.pod.signal = PodSignal.NONE
         rig.pod.signalDelayMs = 4_000L
         rig.untilAsked()
@@ -224,7 +274,7 @@ class PodQuietLinkTest {
 
     @Test
     fun `an answer that comes right behind the end of its link ends nothing more`() {
-        val rig = quiet()
+        val rig = heard()
         rig.pod.signal = null
         rig.untilAsked()
         rig.untilAsked()
@@ -245,7 +295,7 @@ class PodQuietLinkTest {
             busy.show()
             busy.run(10 * 60_000L)
             assertTrue(busy.ready() && busy.pod.signalAts.isEmpty())
-            val rig = quiet()
+            val rig = heard()
             rig.pod.signal = null
             rig.untilAsked()
             rig.untilAsked()
@@ -255,7 +305,7 @@ class PodQuietLinkTest {
             rig.over()
             rig.run(4_000)
             assertTrue("the pod has not ended it yet", rig.ready() && rig.pod.linked)
-            assertEquals(2 to 0, rig.pod.signalAts.size to rig.pod.localDisconnects)
+            assertEquals(3 to 0, rig.pod.signalAts.size to rig.pod.localDisconnects)
         }
         val rig = quiet()
         rig.run(5 * 60_000L)
@@ -294,9 +344,8 @@ class PodQuietLinkTest {
 
     @Test
     fun `a pod not known to be paired goes back to its clock when its quiet link is gone, and shows no PIN for it`() {
-        val rig = quiet(paired = false)
+        val rig = heard(paired = false)
         assertTrue(rig.session.pairingPresumed)
-        rig.run(1_000)
         val (connects, seen) = rig.pod.connectCalls to rig.pod.received.size
         rig.pod.silentLoss()
         rig.pod.advertisesForMs = null

@@ -16249,7 +16249,7 @@ MUTATIONS += [
     ('Pod Bluetooth desligado: a linha do registro diz que ligou', POD + 'PodSession.kt',
      'log("pod: Bluetooth turned off")', 'log("pod: Bluetooth turned on")', PBT_SESSION),
     ('Pod Bluetooth desligado: o desligado duas vezes é dito duas vezes', POD + 'PodSession.kt',
-     '            if (state == PodState.BLUETOOTH_OFF) return\n            offToStandby = state', '            offToStandby = state', PBT_SESSION),
+     '            if (state == PodState.BLUETOOTH_OFF) return\n            val quietLink', '            val quietLink', PBT_SESSION),
     ('Pod Bluetooth desligado: a espera pelo Bluetooth acaba em desistência', POD + 'PodSession.kt',
      '            log("pod: Bluetooth is off, waiting for it")\n            offToStandby = false\n            bluetoothPollAtMs = now + BLUETOOTH_POLL_MS\n            setState(PodState.BLUETOOTH_OFF)', '            log("pod: Bluetooth is off, waiting for it")\n            giveUp(PodFailure.NOT_FOUND)', PBT_SESSION),
     ('Pod Bluetooth desligado: o estado da sessão vira busca na máquina', MAIN + 'service/PodLinks.kt',
@@ -16304,7 +16304,7 @@ MUTATIONS += [
     ('Pod Bluetooth desligado: o Bluetooth desligando na espera do Pod é contado como perda', POD + 'PodSession.kt',
      '        if (state == PodState.STANDBY && !rests.looking) return\n', '', PBT_SESSION),
     ('Pod Bluetooth desligado: o link pronto sem tela volta a procurar ao ligar', POD + 'PodSession.kt',
-     'offToStandby = state == PodState.READY && !wantsLink()', 'offToStandby = false', PBT_SESSION),
+     'offToStandby = quietLink || rest', 'offToStandby = rest', PBT_SESSION),
     ('Pod Bluetooth desligado: a tela pedida enquanto esperava o Bluetooth volta à espera', POD + 'PodSession.kt',
      'val standby = offToStandby && !wantsLink()', 'val standby = offToStandby', PBT_SESSION),
     ('Pod Bluetooth desligado: a olhada no Bluetooth não é agendada', POD + 'PodSession.kt',
@@ -26988,7 +26988,7 @@ MUTATIONS += [
 ]
 
 # O enlace calado (02/01/2027): sem tela para mostrar nada se escreve no Pod, e o fim que o Android não conta só aparece perguntando ao rádio do celular. E com o Bluetooth desligado o Pod sem tela
-# está sumido, com a hora inteira.
+# segue em repouso, com a hora inteira.
 _PQ = "Pod calado: "
 _PQL = POD + "PodQuietLink.kt"
 _PQT = ["PodQuietLinkTest"]
@@ -27015,8 +27015,12 @@ MUTATIONS += [
     (_PQ + "a espera da resposta dura o intervalo inteiro", _PQL, "dueMs = now + ANSWER_MS", "dueMs = now + EVERY_MS", _PQT),
     (_PQ + "a resposta atrasada conta", _PQL, "        if (!waiting) return false\n", "", _PQT),
     (_PQ + "a pergunta seguinte vem logo depois da resposta", _PQL, "        waiting = false\n        dueMs = now + EVERY_MS\n        when", "        waiting = false\n        when", _PQT),
-    (_PQ + "a resposta boa não zera a conta", _PQL, "PodSignal.HEARD -> misses = 0", "PodSignal.HEARD -> Unit", _PQT),
-    (_PQ + "a falta de resposta não conta", _PQL, "PodSignal.NONE -> misses++", "PodSignal.NONE -> Unit", _PQT + _PAO),
+    (_PQ + "a resposta boa não zera a conta", _PQL, "                answers = true\n                misses = 0\n", "                answers = true\n", _PQT),
+    (_PQ + "a falta de resposta não conta", _PQL, "PodSignal.NONE -> if (answers) misses++", "PodSignal.NONE -> Unit", _PQT + _PAO),
+    (_PQ + "o celular que nunca respondeu perde um enlace bom", _PQL, "PodSignal.NONE -> if (answers) misses++", "PodSignal.NONE -> misses++", _PQT),
+    (_PQ + "a primeira resposta não é guardada", _PQL, "                answers = true\n                misses = 0\n", "                misses = 0\n", _PQT + _PAO),
+    (_PQ + "o enlace seguinte esquece que o celular responde", _PQL, "        dueMs = NEVER\n        waiting = false\n", "        dueMs = NEVER\n        answers = false\n        waiting = false\n", _PQT),
+    (_PQ + "a resposta que ninguém espera diz que o celular responde", _PQL, "        if (!waiting) return false\n", "        if (signal == PodSignal.HEARD) answers = true\n        if (!waiting) return false\n", _PQT),
     (_PQ + "a pergunta recusada conta como falta", _PQL, "PodSignal.NOT_ASKED -> Unit", "PodSignal.NOT_ASKED -> misses++", _PQT),
     (_PQ + "a pergunta recusada zera a conta", _PQL, "PodSignal.NOT_ASKED -> Unit", "PodSignal.NOT_ASKED -> misses = 0", _PQT),
     (_PQ + "uma falta só derruba um enlace bom", _PQL, "const val MISSES = 2", "const val MISSES = 1", _PQT),
@@ -27030,14 +27034,15 @@ MUTATIONS += [
     (_PQ + "toda recusa do Android vale como falta", _PRN, "listener?.onSignal(if (gone) PodSignal.NONE else PodSignal.NOT_ASKED)", "listener?.onSignal(PodSignal.NONE)", WIRED),
     (_PQ + "a recusa de um enlace que o Android já não tem não é falta", _PRN, "listener?.onSignal(if (gone) PodSignal.NONE else PodSignal.NOT_ASKED)", "listener?.onSignal(PodSignal.NOT_ASKED)", WIRED),
     (_PQ + "o sinal que não pôde ser medido vale como enlace", POD + "PodGatt.kt", "if (status == 0) PodSignal.HEARD else PodSignal.NONE", "PodSignal.HEARD", ["PodGattTest"]),
-    (_PQ + "o Bluetooth desligado sem tela tem o prazo curto", PODS, "            if (nobodyWaits()) rests.lost()\n            rests.hold()\n", "            rests.hold()\n", PBT_SESSION + _PAO),
+    (_PQ + "o Bluetooth desligado sem tela tem o prazo curto", PODS, "            if (quietLink) rests.wait(readClock(), NEVER)\n", "", PBT_SESSION + _PAO),
+    (_PQ + "o que estava ligado é dito sumido quando o Bluetooth desliga, e a tela tem o prazo curto", PODS, "if (quietLink) rests.wait(readClock(), NEVER)", "if (quietLink) rests.lost()", ["PodScreenKeepTest"]),
     (_PQ + "a tela que acaba com o Bluetooth desligado tem o prazo curto", PODS, "        if (nobodyWaits()) rests.lost()\n        if (now < bluetoothPollAtMs) return\n", "        if (now < bluetoothPollAtMs) return\n", PBT_SESSION + _PAO),
     (_PQ + "o do relógio é dito sumido com o Bluetooth desligado", _PRR, "if (rest == PodRest.NONE) gone(\"lost, and", "gone(\"lost, and", PBT_SESSION),
     (_PQ + "o que nunca se ligou é dito sumido com o Bluetooth desligado", PODS, "        if (nobodyWaits()) rests.lost()\n        if (now < bluetoothPollAtMs) return\n", "        if (!wantsLink()) rests.lost()\n        if (now < bluetoothPollAtMs) return\n", PBT_SESSION),
-    (_PQ + "o de PIN só presumido é dito sumido quando o Bluetooth desliga", PODS, "            if (nobodyWaits()) rests.lost()\n            rests.hold()\n", "            if (!wantsLink()) rests.lost()\n            rests.hold()\n", PBT_SESSION),
-    (_PQ + "o Bluetooth desligado é dito antes de o Pod ser dito sumido", PODS,
-     "            if (nobodyWaits()) rests.lost()\n            rests.hold()\n            transport.stopScan()\n            transport.disconnect()\n            reset()\n            log(\"pod: Bluetooth turned off\")\n            setState(PodState.BLUETOOTH_OFF)\n",
-     "            rests.hold()\n            transport.stopScan()\n            transport.disconnect()\n            reset()\n            log(\"pod: Bluetooth turned off\")\n            setState(PodState.BLUETOOTH_OFF)\n            if (nobodyWaits()) rests.lost()\n", PBT_SESSION),
+    (_PQ + "o de PIN só presumido tem o prazo curto com o Bluetooth desligado", PODS, "if (quietLink) rests.wait(readClock(), NEVER)", "if (quietLink && findable()) rests.wait(readClock(), NEVER)", _PAO),
+    (_PQ + "o Bluetooth desligado é dito antes de o Pod ser dito no relógio", PODS,
+     "            if (quietLink) rests.wait(readClock(), NEVER)\n            rests.hold()\n            transport.stopScan()\n            transport.disconnect()\n            reset()\n            log(\"pod: Bluetooth turned off\")\n            setState(PodState.BLUETOOTH_OFF)\n",
+     "            rests.hold()\n            transport.stopScan()\n            transport.disconnect()\n            reset()\n            log(\"pod: Bluetooth turned off\")\n            setState(PodState.BLUETOOTH_OFF)\n            if (quietLink) rests.wait(readClock(), NEVER)\n", PBT_SESSION),
 ]
 
 

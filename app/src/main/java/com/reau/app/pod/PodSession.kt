@@ -128,8 +128,8 @@ class PodSession(
         fun onHeld(delayMs: Long) {}
 
         /**
-         * What is known of the pod with nothing to show on it is now [rest]. When the state changes too, [onState] comes first; but a pod with no link that no screen waits for is told as gone before its
-         * [PodState.STANDBY], which alone would be a pod on its clock, and before its [PodState.BLUETOOTH_OFF], which alone would be one that a screen waits for.
+         * What is known of the pod with nothing to show on it is now [rest]. When the state changes too, [onState] comes first; but a lost pod that no screen waits for any more is told as gone before its
+         * [PodState.STANDBY], which alone would be a pod on its clock, and one whose link had nothing to show as on its clock before its [PodState.BLUETOOTH_OFF], which alone would be one that a screen waits for.
          */
         fun onRest(rest: PodRest) {}
     }
@@ -284,7 +284,8 @@ class PodSession(
      * Nothing happens when the session is not running ([PodState.IDLE]) or gave up ([start] looks at the Bluetooth itself), nor in a [PodState.STANDBY] in which the pod is not looked for (not known to be
      * paired): there is no link to lose and none is wanted, so the rider is not told of a loss; when a screen is asked for ([show]) the search begins and finds the Bluetooth as it is then
      * ([beginSearch]). With no screen wanted, a link that was ready and a pod at rest ([rest]) come back to STANDBY and its light search, not to the other one, when the Bluetooth is on again; and so does a
-     * pod whose screen was over while the Bluetooth was off ([searchOn]). Meanwhile it is told as gone, from when no screen waits for it ([tickBluetoothOff]), as by a search that is left with nothing to show.
+     * pod whose screen was over while the Bluetooth was off ([searchOn]). Meanwhile they are told as at rest, the first two as they were, on the clock ([PodRest.CLOCK]) for a link that was ready, and the last as gone
+     * from when no screen waits for it ([tickBluetoothOff]).
      */
     @Synchronized
     fun bluetoothChanged(on: Boolean) {
@@ -292,8 +293,9 @@ class PodSession(
         if (state == PodState.STANDBY && !rests.looking) return
         if (!on) {
             if (state == PodState.BLUETOOTH_OFF) return
-            offToStandby = state == PodState.READY && !wantsLink() || rest != PodRest.NONE
-            if (nobodyWaits()) rests.lost()
+            val quietLink = state == PodState.READY && !wantsLink()
+            offToStandby = quietLink || rest != PodRest.NONE
+            if (quietLink) rests.wait(readClock(), NEVER)
             rests.hold()
             transport.stopScan()
             transport.disconnect()

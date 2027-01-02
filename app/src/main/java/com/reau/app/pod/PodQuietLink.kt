@@ -24,7 +24,7 @@ enum class PodSignal {
  * [EVERY_MS] the phone's radio is asked how strong the link is, which sends the pod nothing.
  *
  * One question without an answer in [ANSWER_MS] is no proof: another app that asks at the same moment can take it, and a pod whose link the phone ends is silent until the next ignition. It takes [MISSES] of them, one after
- * the other.
+ * the other, and on a phone that gave an answer before, since Ligar: one that never gives any would have each good link ended for it, and is left as if it had not been asked.
  *
  * No clock, no lock and no thread of its own, as [PodRestSearch].
  */
@@ -34,6 +34,9 @@ internal class PodQuietLink(private val radio: PodRadio, private val log: (Strin
         private set
     private var waiting = false
     private var misses = 0
+
+    /** The phone's radio told how strong a link was, this one or one before it since Ligar: it is a phone that answers. */
+    private var answers = false
 
     /** What was last told of this link, in the log: a line for each change, and not one for each question. */
     private var said: PodSignal? = null
@@ -68,8 +71,11 @@ internal class PodQuietLink(private val radio: PodRadio, private val log: (Strin
         waiting = false
         dueMs = now + EVERY_MS
         when (signal) {
-            PodSignal.HEARD -> misses = 0
-            PodSignal.NONE -> misses++
+            PodSignal.HEARD -> {
+                answers = true
+                misses = 0
+            }
+            PodSignal.NONE -> if (answers) misses++
             PodSignal.NOT_ASKED -> Unit
         }
         if (signal != said) log("pod: nothing to show, and the phone's radio ${words(signal)}")

@@ -233,14 +233,31 @@ class PodAutoOffTest {
             ride.run(20 * MINUTE)
             ride.rig.pod.bluetoothOn = true
             ride.rig.session.bluetoothChanged(true)
-            ride.run(5_000L)
-            assertEquals("$way: silent since the phone ended its link, it is not told as on its clock", PodLink.SCANNING, ride.controller.state.pod)
+            ride.run(20_000L)
+            assertEquals("$way: silent since the phone ended its link, it is not told as on its clock for long", PodLink.SCANNING, ride.controller.state.pod)
             ride.rig.pod.ignition()
             ride.run(MINUTE)
             assertTrue(way, ride.controller.state.podLinked)
             ride.run(60 * MINUTE)
             assertTrue("$way: and it holds the projection", ride.running)
         }
+    }
+
+    @Test
+    fun `and the Bluetooth off leaves the hour to a pod whose PIN was only presumed too`() {
+        val ride = Ride(minutes = 5, paired = false)
+        ride.rig.pod.holdsIdleLink = true
+        ride.rig.pod.answerPin = false
+        assertTrue(ride.rig.runUntil { ride.rig.session.state == PodState.PIN_NEEDED })
+        assertTrue(ride.rig.session.submitPin("123456"))
+        ride.run(MINUTE)
+        assertTrue(ride.controller.state.podLinked)
+        ride.bluetoothOff()
+        val off = ride.rig.clock.nowMs
+        ride.run(59 * MINUTE)
+        assertTrue(ride.running)
+        ride.run(2 * MINUTE)
+        ride.assertStopped(60, off)
     }
 
     @Test

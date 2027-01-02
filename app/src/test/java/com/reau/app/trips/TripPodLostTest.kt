@@ -1,8 +1,11 @@
 package com.reau.app.trips
 
+import com.reau.app.pod.PodRest
+import com.reau.app.pod.PodState
 import com.reau.app.service.Phase
 import com.reau.app.service.PodAway
 import com.reau.app.service.PodLink
+import com.reau.app.service.PodLinks
 import com.reau.app.service.PodRiderSigns
 import com.reau.app.service.Projection
 import com.reau.app.service.ProjectionController
@@ -85,11 +88,11 @@ class TripPodLostTest {
         /** The Pod is looked for with nothing to show on it: it was not found at its clock, or the route ended with it away. */
         fun missed() = apply { controller.submit(ProjectionEvent.PodChanged(PodLink.SCANNING, goneAtRest = true)) }
 
-        /** The phone's Bluetooth is off, with nothing to show on the Pod. */
-        fun noBluetooth() = apply { controller.submit(ProjectionEvent.PodChanged(PodLink.BLUETOOTH_OFF, goneAtRest = true)) }
+        /** The Pod's session says this of it, with nothing to show. */
+        fun told(state: PodState, rest: PodRest) = apply { controller.submit(PodLinks.change(state, null, rest)) }
 
         /** Where the bike is, as kept. */
-        fun spot(): String? = trips.store.parkedPod.read()?.line()
+        fun spot(): String? = trips.store.parkedPod.read()?.place
 
         /** [seconds] in which the phone goes at [mps]. */
         fun go(seconds: Int, mps: Double = 15.0, errorM: Float = 5f) = apply {
@@ -191,11 +194,13 @@ class TripPodLostTest {
     @Test
     fun `the Bluetooth off for a while with the bike away is no Pod that comes, and leaves where the bike is`() {
         for (missed in listOf(false, true)) {
-            val ride = riding().onClock().stand(30)
+            val ride = riding().stand(30)
             val spot = ride.spot()
             assertNotNull(spot)
-            if (missed) ride.missed()
-            ride.stand(60).noBluetooth().stand(600).missed().stand(60)
+            val rest = if (missed) PodRest.GONE else PodRest.CLOCK
+            // The quiet link is up, or the Pod went from its clock before.
+            ride.told(if (missed) PodState.STANDBY else PodState.READY, rest).stand(if (missed) 60 else 0).told(PodState.BLUETOOTH_OFF, rest)
+            ride.stand(600).told(PodState.STANDBY, rest).stand(20).told(PodState.STANDBY, PodRest.GONE).stand(60)
             assertEquals("$missed", spot, ride.spot())
         }
     }
