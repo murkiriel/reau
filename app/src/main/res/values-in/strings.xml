@@ -1885,7 +1885,7 @@
     <string name="moto_add_confirm_sub">Di pemberitahuan Android, ketuk Sambungkan</string>
     <string name="moto_add_pin">Ketik PIN yang ditampilkan Pod</string>
     <string name="moto_add_kept">Motor lainnya tetap tersimpan.</string>
-    <string name="moto_add_others_wait">Sampai tersambung, REau tidak tersambung ke motor yang lain.</string>
+    <string name="moto_add_others_wait">Sampai motor baru tersambung, REau tidak tersambung ke motor yang lain.</string>
     <string name="moto_add_over_title">Waktu habis</string>
     <string name="moto_add_over">Motor baru tidak tersambung dalam 30 menit. Motor lainnya tetap tersimpan.</string>
     <string name="moto_add_late">%1$s · waktu habis</string>

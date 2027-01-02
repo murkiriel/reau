@@ -11,6 +11,7 @@ import com.reau.app.ui.addMinutesLeft
 import com.reau.app.ui.addSteps
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -263,7 +264,10 @@ class BikeAddTest {
         val mine = BikeTurns(
             BikeTurns.Phone({ true }, { phone.kept }, { projection }, { false }) { idle ->
                 val world = SwapWorld(idle) { phone.now }
-                world.expired = { back += it.number }
+                world.expired = {
+                    back += it.number
+                    assertNotNull("the mode is written while the addition is still kept", phone.kept.adding)
+                }
                 BikeSwap(phone.book, phone.kept, phone.places, world)
             },
         )

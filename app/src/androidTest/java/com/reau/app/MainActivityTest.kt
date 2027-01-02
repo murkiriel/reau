@@ -184,10 +184,11 @@ class MainActivityTest {
         compose.onNodeWithTag("wifi_title").assertIsDisplayed()
         compose.onNodeWithTag("ssid_known").performScrollTo().assertTextContains("RE_••••34")
         tap("forget_dash")
-        assertEquals("", DashPairing.open(context).ssid)
+        // Forgotten off the main thread.
+        waitFor { DashPairing.open(context).ssid.isEmpty() }
         tap("back")
         compose.onNodeWithTag("title").assertIsDisplayed()
-        compose.onNodeWithTag("tile_wifi_sub", useUnmergedTree = true).assertTextEquals("Nenhum painel conhecido")
+        waitFor { runCatching { compose.onNodeWithTag("tile_wifi_sub", useUnmergedTree = true).assertTextEquals("Nenhum painel conhecido") }.isSuccess }
     }
 
     /**

@@ -85,12 +85,11 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, val
                 true
             }
             !undo || addition.live(world.wallMs()) -> false
-            else -> ((book.of(addition.back)?.let(places::put) ?: !book.has(addition.back)) && kept.add(null)).also {
-                if (it && !addition.givenUp) {
-                    kept.late = true
-                    // The panel's mode goes back too ([SwapWorld.expired]).
-                    book.current?.let(book::of)?.let(world.expired)
-                }
+            else -> {
+                val back = book.of(addition.back)?.let(places::put) ?: !book.has(addition.back)
+                // The panel's mode goes back too ([SwapWorld.expired]), while the addition is still kept: a process that ends between the two writes does both again.
+                if (back && !addition.givenUp) book.current?.let(book::of)?.let(world.expired)
+                (back && kept.add(null)).also { if (it && !addition.givenUp) kept.late = true }
             }
         }
     }

@@ -571,7 +571,7 @@
     <string name="video_pace_sub">Original+ (de fábrica): 4 fps no A e 2 no B, mais leve. REau: 6 e 4, mais fluido.</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">Original+</string>
-    <string name="video_pace_info">O perfil A é a imagem mais fluida; o B, de ritmo menor e mais leve, entra longe da manobra ou em velocidade alta. O Original+ é o ritmo de fábrica (4 fps no A, 2 no B), mais leve para o painel e o Wi-Fi, e no perfil A o mapa aparece um pouco antes; o REau é o mais fluido (6 fps no A, 4 no B); nos dois, o A roda a %1$d kbps e o B a %2$d kbps. No menu de apps e em outros, como música, são sempre 6 fps, e a troca vale na hora.</string>
+    <string name="video_pace_info">O perfil A é a imagem mais fluida; o B, mais leve, entra longe da manobra ou em velocidade alta. O Original+ é o ritmo de fábrica (4 fps no A, 2 no B), mais leve para o painel e o Wi-Fi, e no perfil A o mapa aparece um pouco antes; o REau é o mais fluido (6 fps no A, 4 no B); nos dois, o A roda a %1$d kbps e o B a %2$d kbps. No menu de apps e em outros, como música, são sempre 6 fps, e a troca vale na hora.</string>
     <string name="profile_fixed">Fixo</string>
     <string name="maneuver_fps_title">Perfil por manobra</string>
     <string name="maneuver_profile_info">Escolhe o perfil de vídeo pela distância até a próxima manobra da rota: a menos de 1 km dela vale o A; mais longe, o B, depois que a distância muda uns 200 m (para não ficar trocando). Só decide com uma rota ativa. Se o perfil por velocidade pedir o B, o B vale.</string>
@@ -1953,7 +1953,7 @@
     <string name="moto_add_confirm_sub">No aviso do Android, toque em Conectar</string>
     <string name="moto_add_pin">Digite o PIN que o Pod mostra</string>
     <string name="moto_add_kept">As outras motos continuam guardadas.</string>
-    <string name="moto_add_others_wait">Até ela se conectar, o REau não se conecta às outras.</string>
+    <string name="moto_add_others_wait">Até a moto nova se conectar, o REau não se conecta às outras.</string>
     <string name="moto_add_over_title">O tempo acabou</string>
     <string name="moto_add_over">A moto nova não se conectou em 30 minutos. As outras motos continuam guardadas.</string>
     <string name="moto_add_late">%1$s · o tempo acabou</string>
