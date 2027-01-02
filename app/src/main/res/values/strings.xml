@@ -375,9 +375,6 @@
     <string name="quiet_reaction_title">Quiet dash reaction (experimental)</string>
     <string name="quiet_reaction_sub">When the dash goes quiet, hold the video and give it time to restart before reconnecting</string>
     <string name="quiet_reaction">When the dash stops answering with its Wi-Fi still joined, REau stops sending video after 2 s (the heartbeat goes on) and, if the dash speaks again, sends it again with the first keyframes smaller. If it does not, after 10 s REau stays out of its way until 80 s after its last sign (no connection, no Wi-Fi request from the app), so it can restart itself. Off, it reconnects after 4 s with the video going on; this is a test and may be removed in a later version, to compare the two on the rides.</string>
-    <string name="key_insist_title">Insist when the dash does not answer (experimental)</string>
-    <string name="key_insist_sub">If the dash stays quiet as you turn it on, tries again instead of just waiting</string>
-    <string name="key_insist">When the dash does not answer as you turn it on, REau tries again after a few seconds. Off, it only waits. This is a test and may be removed in a later version.</string>
     <string name="several_bikes_title">Pair more than one motorcycle (experimental)</string>
     <string name="several_bikes_sub">Two motorcycles with the same kind of panel: in My motorcycles you choose which one REau connects to</string>
     <string name="several_bikes">REau keeps the pairing of each motorcycle, also of two with the same kind of panel. In Bike data you choose one or add another (it has 30 minutes to connect), and REau connects only to the chosen one, even with another nearby; with the projection on, the change waits for you to turn it off. Off, REau uses only one dash and one Pod, and the other pairings stay saved; this is a test and may be removed in a later version.</string>

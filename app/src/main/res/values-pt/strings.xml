@@ -334,9 +334,6 @@
     <string name="quiet_reaction_title">Reação ao painel mudo (experimental)</string>
     <string name="quiet_reaction_sub">Quando o painel cala, segura o vídeo e dá tempo para ele reiniciar antes de reconectar</string>
     <string name="quiet_reaction">Quando o painel para de responder com o Wi-Fi ainda unido, o REau para de mandar vídeo depois de 2 s (o batimento continua) e, se o painel falar de novo, manda outra vez com os primeiros quadros-chave menores. Se não falar, depois de 10 s o REau sai da frente até 80 s do último sinal dele (sem conexão e sem pedido de Wi-Fi do app), para ele poder reiniciar sozinho. Desligado, reconecta depois de 4 s com o vídeo seguindo; isto é um teste e pode ser retirado numa próxima versão, para comparar nas viagens.</string>
-    <string name="key_insist_title">Insistir quando o painel não responde ao ligar (experimental)</string>
-    <string name="key_insist_sub">Se o painel ficar calado ao ligar, tenta de novo em vez de só esperar</string>
-    <string name="key_insist">Quando o painel não responde ao ligar, o REau tenta de novo depois de alguns segundos. Desligado, ele só espera. Isto é um teste e pode ser retirado numa próxima versão.</string>
     <string name="several_bikes_title">Parear mais de uma moto (experimental)</string>
     <string name="several_bikes_sub">Duas motos com o mesmo tipo de painel: em Minhas motos você escolhe a qual o REau se conecta</string>
     <string name="several_bikes">O REau guarda o pareamento de cada moto, também de duas com o mesmo tipo de painel. Em Dados da moto você escolhe uma ou adiciona outra (ela tem 30 minutos para se conectar), e o REau se conecta só à escolhida, mesmo com outra por perto; com a projeção ligada, a troca espera você desligar. Desligado, o REau usa só um Dash e um Pod, e os outros pareamentos continuam guardados; isto é um teste e pode ser retirado numa próxima versão.</string>

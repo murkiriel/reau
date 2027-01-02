@@ -67,28 +67,6 @@ class DashSessionKeyUnansweredTest {
     private fun gapsMs() = fake.arrivalsMs(0x08, 0x00).zipWithNext { a, b -> b - a }
 
     @Test
-    fun `with the insisting off, a silent dash is sent the key once, as before`() {
-        session.keyInsist = { false }
-        fake.ignoreSessionKeys = true
-        connect()
-        await("the key") { keys().isNotEmpty() }
-        Thread.sleep(WAIT_MS * 2 + 700)
-        assertEquals(1, keys().size)
-        assertEquals(emptyList<String>(), resendLines())
-        assertEquals(DashState.AUTHENTICATING, session.state.value)
-    }
-
-    @Test
-    fun `with the insisting off, a public key offered again still sends it again`() {
-        session.keyInsist = { false }
-        fake.loseSessionKeys = 1
-        connect()
-        await("the session to be ready") { session.state.value == DashState.READY }
-        assertEquals(2, keys().size)
-        assertTrue("on the offer's wait, not the silence's: ${gapsMs()}", gapsMs().single() < WAIT_MS - 500)
-    }
-
-    @Test
     fun `while the key waits, the heartbeats go on and every packet takes the next sequence number`() {
         fake.swallowSessionKeys = 1
         connect()

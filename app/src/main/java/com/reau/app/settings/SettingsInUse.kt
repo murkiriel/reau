@@ -19,7 +19,7 @@ object SettingsInUse {
         "autoJoinWifi", "detailedLog", "rideLog", "useLocation", "logKeepDays",
         "noDashStopMinutes",
         // The keys of the group "Avançado", then the video encoder (a line of its own, which keeps the lines under the limit).
-        "resumeAfterKill", "quietReaction", "keyInsist", "tripperPod", "videoEncoder",
+        "resumeAfterKill", "quietReaction", "tripperPod", "videoEncoder",
         "googleHeadUnit", "aaVehicle",
         // Only whether each motorcycle keeps its own pairing: nothing of one is ever in the log.
         "severalBikes",

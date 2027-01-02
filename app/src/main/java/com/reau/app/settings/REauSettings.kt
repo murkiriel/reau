@@ -154,12 +154,6 @@ data class REauSettings(
      */
     val quietReaction: Boolean = false,
     /**
-     * "Insistir quando o painel não responde ao ligar": the session key goes again to a dash that says nothing about it ([com.reau.app.dash.DashSession.KEY_SILENT_WAIT_MS]).
-     * The row is the Dev build's (30/12/2026, to switch it off on the road), on as it comes; a release has no row and always does it ([keyInsistInUse]). Read at each look
-     * of the wait, so a change counts at the next connection.
-     */
-    val keyInsist: Boolean = true,
-    /**
      * "Parear mais de uma moto": each motorcycle keeps its own pairing, also two with the same kind of panel, and the one the rider chooses is the one REau connects to ([com.reau.app.bikes.BikeLinks]). Off by
      * default, and the Dev build's alone (01/01/2027, until the owner approves it): a release has no row and never does it, whatever is stored ([severalBikesInUse]).
      */
@@ -405,9 +399,6 @@ data class REauSettings(
     /** Whether the new reaction to a quiet dash is in force: the rider's choice ([quietReaction]) in a debug build, where the row is; never in a release (the owner's decision of 04/12/2026). */
     fun quietReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && quietReaction
 
-    /** Whether the key goes again to a silent dash: the rider's choice ([keyInsist]) in a debug build, where the row is; always in a release. */
-    fun keyInsistInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = !debugBuild || keyInsist
-
     /** Whether each motorcycle keeps its own pairing: the rider's choice ([severalBikes]) in a debug build, where the row is; never in a release. */
     fun severalBikesInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && severalBikes
 
@@ -581,8 +572,6 @@ data class REauSettings(
             resumeAfterKill = resumeAfterKillInUse(debugBuild),
             // The reaction to a quiet dash is a debug build's too: a release reads, logs and stores it off.
             quietReaction = quietReactionInUse(debugBuild),
-            // The switch of the insisting on a silent dash is a debug build's: a release always insists, whatever a file stored.
-            keyInsist = keyInsistInUse(debugBuild),
             // One pairing for each motorcycle is a debug build's too: a release reads, logs and stores it off.
             severalBikes = severalBikesInUse(debugBuild),
             // The Google head unit identity follows the rider's choice in every build.
