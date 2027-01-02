@@ -80,7 +80,10 @@ class HeartBeatWiringTest {
             Beat(seen, heart.asked(), heart.clock.hasAwaiters)
         }
 
-    private fun tops(scales: List<Float>) = scales.indices.filter { i -> i > 0 && i < scales.size - 1 && scales[i] > scales[i - 1] && scales[i] >= scales[i + 1] && scales[i] > 1.02f }
+    /** The scale stays for the frames between two turns of [CalmLoop]: only its changes are looked at. */
+    private fun tops(read: List<Float>) = read.filterIndexed { i, it -> i == 0 || it != read[i - 1] }.let { scales -> topsOf(scales) }
+
+    private fun topsOf(scales: List<Float>) = scales.indices.filter { i -> i > 0 && i < scales.size - 1 && scales[i] > scales[i - 1] && scales[i] >= scales[i + 1] && scales[i] > 1.02f }
 
     @Test
     fun `composed, the heart beats through the effect and the frames up to the scale the layer reads`() {

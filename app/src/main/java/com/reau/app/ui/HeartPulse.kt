@@ -41,8 +41,12 @@ object HeartPulse {
         while (true) {
             val start = frameMs()
             var at = 0L
+            var turn: Long? = null
             while (at < BEAT_MS) {
-                onScale(scaleAt(at))
+                // No more often than what else moves, and in the same frames: each one draws the whole window.
+                val now = CalmLoop.turnOf(start + at)
+                if (now != turn) onScale(scaleAt(at))
+                turn = now
                 at = frameMs() - start
             }
             onScale(1f)

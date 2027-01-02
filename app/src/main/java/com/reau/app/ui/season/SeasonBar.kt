@@ -30,6 +30,7 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.reau.app.R
 import com.reau.app.data.RideDiagnostics
+import com.reau.app.ui.CalmLoop
 import com.reau.app.ui.nextFrameMs
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
@@ -144,8 +145,7 @@ internal fun SeasonBar(season: Season, day: LocalDate, pace: SeasonPace, modifie
         var last = nextFrameMs()
         // A drawing that was given up asks for no more frames.
         while (scene === made) {
-            if (rest > 0L) delay(rest)
-            val now = nextFrameMs()
+            val now = CalmLoop.next(last, rest, ::nextFrameMs, { delay(it) })
             val moved = runCatching { made.goOn(now - last) }
             moved.exceptionOrNull()?.let { return@LaunchedEffect giveUp(it) }
             last = now

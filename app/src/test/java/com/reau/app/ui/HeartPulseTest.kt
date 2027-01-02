@@ -71,6 +71,7 @@ class HeartPulseTest {
         assertEquals(listOf(HeartPulse.PAUSE_MS, HeartPulse.PAUSE_MS), run.pauses)
         assertEquals("the heart is back at 1 before each rest", 1f, run.scales.last(), 0f)
         assertEquals(1.10f, run.scales.max(), 0.01f)
+        assertTrue("30 a second: ${run.scales.size}", run.scales.size in 2 * 18..2 * 20)
         val tops = run.scales.indices.filter { i -> i > 0 && i < run.scales.size - 1 && run.scales[i] > run.scales[i - 1] && run.scales[i] >= run.scales[i + 1] && run.scales[i] > 1.02f }
         assertEquals("two tops in each of the two cycles: $tops", 4, tops.size)
         assertTrue("it asks for frames while it beats: ${run.frames}", run.frames > 2 * (HeartPulse.BEAT_MS / 16) - 4)

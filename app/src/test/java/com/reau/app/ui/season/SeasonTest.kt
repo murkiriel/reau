@@ -1,6 +1,5 @@
 package com.reau.app.ui.season
 
-import com.reau.app.ui.CalmLoop
 import java.io.File
 import java.time.LocalDate
 import kotlin.math.abs
@@ -48,7 +47,7 @@ class SeasonTest {
         assertEquals("calmer: the processor is the video's", SeasonPace.CALM, Season.pace(projecting = true, covered = false))
         assertEquals(SeasonPace.STILL, Season.pace(projecting = false, covered = true))
         assertEquals(SeasonPace.STILL, Season.pace(projecting = true, covered = true))
-        assertTrue("30 a second with the projection off, as everything that moves: each frame costs an old phone", SeasonPace.FULL.restMs == CalmLoop.REST_MS)
+        assertTrue("30 a second with the projection off, as everything that moves: each frame costs an old phone", SeasonPace.FULL.restMs == 0L)
         assertTrue("some 7 a second with it on", SeasonPace.CALM.restMs in 100L..130L)
     }
 
@@ -185,7 +184,7 @@ class SeasonTest {
         val drawings = File("src/main/java/com/reau/app/ui/season/SeasonBar.kt").readText()
         assertTrue("the date at each return", "        day = today()\n        onPauseOrDispose" in drawings)
         val layer = File(src, "season/SeasonBar.kt").readText()
-        assertTrue("the rest is before each frame, and the scene goes on when it changes", "            if (rest > 0L) delay(rest)\n            val now = nextFrameMs()\n" in layer && "LaunchedEffect(season, day, moving, size)" in layer)
+        assertTrue("the rest is before each frame, and the scene goes on when it changes", "            val now = CalmLoop.next(last, rest, ::nextFrameMs, { delay(it) })\n" in layer && "LaunchedEffect(season, day, moving, size)" in layer)
         assertTrue("still, no frame is asked", "        if (!moving) return@LaunchedEffect\n        var last = nextFrameMs()" in layer)
         assertFalse("the drawings take no touch and say nothing", Regex("clickable|pointerInput|contentDescription").containsMatchIn(layer))
         assertNotNull(Season.of(day("2026-12-24")))

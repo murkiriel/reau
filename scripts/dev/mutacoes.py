@@ -20205,8 +20205,10 @@ MUTATIONS += [
 # O enfeite do nome no Natal e na virada do ano (23/12/2026).
 FESTA = MAIN + "ui/season/"
 MUTATIONS += [
-    ("Animações: não descansa entre os quadros", MAIN + "ui/CalmLoop.kt", "            pause(REST_MS)\n", "", ["CalmLoopTest"]),
-    ("Animações: descansa demais", MAIN + "ui/CalmLoop.kt", "REST_MS = 25L", "REST_MS = 200L", ["CalmLoopTest"]),
+    ("Animações: não descansa entre os quadros", MAIN + "ui/CalmLoop.kt", "            now = next(now, frameMs = frameMs, pause = pause)\n", "            now = frameMs()\n", ["CalmLoopTest"]),
+    ("Animações: descansa demais", MAIN + "ui/CalmLoop.kt", "A_SECOND = 30L", "A_SECOND = 5L", ["CalmLoopTest"]),
+    ("Animações: cada desenho tem os seus próprios quadros", MAIN + "ui/CalmLoop.kt", "        while (turnOf(now) <= turn) now = frameMs()\n", "", ["CalmLoopTest"]),
+    ("Animações: o coração bate em todo quadro da tela", MAIN + "ui/HeartPulse.kt", "if (now != turn) onScale(", "onScale(", ["HeartPulseTest"]),
     ("Animações: a volta não volta", MAIN + "ui/CalmLoop.kt", "else (1f - way) / HALF", "else 1f", ["CalmLoopTest"]),
     ("Animações: andam embaixo do bloqueio", MAIN + "ui/CalmLoop.kt", "if (!covered) CalmLoop.run", "CalmLoop.run", ["CalmLoopTest"]),
     ("Festas: o Natal começa no dia 23", FESTA + "Season.kt", "day.dayOfMonth in 24..25", "day.dayOfMonth in 23..25", ["SeasonTest"]),
@@ -20217,7 +20219,7 @@ MUTATIONS += [
     ("Festas: o desenho não se acalma com a projeção ligada", FESTA + "Season.kt", "            projecting -> SeasonPace.CALM\n", "", ["SeasonTest"]),
     ("Festas: o desenho se mexe embaixo da tela de bloqueio", FESTA + "Season.kt", "            covered -> SeasonPace.STILL\n", "", ["SeasonTest"]),
     ("Festas: com a projeção desligada, o desenho não descansa", FESTA + "Season.kt", "FULL(25L)", "FULL(0L)", ["SeasonTest"]),
-    ("Festas: o descanso entre os quadros some", FESTA + "SeasonBar.kt", "            if (rest > 0L) delay(rest)\n", "", ["SeasonTest"]),
+    ("Festas: o descanso entre os quadros some", FESTA + "SeasonBar.kt", "CalmLoop.next(last, rest, ::nextFrameMs, { delay(it) })", "nextFrameMs()", ["SeasonTest"]),
     ("Festas: depois do descanso a cena fica para trás", FESTA + "SeasonScenes.kt", "private const val MOST_S = 0.2f", "private const val MOST_S = 0.05f", ["SeasonTest"]),
     ("Festas: uma parada longa do celular pula a cena", FESTA + "SeasonScenes.kt", ".coerceIn(0f, MOST_S)", ".coerceIn(0f, 60f)", ["SeasonTest"]),
     ("Festas: o ano passa por baixo dos ícones numa barra estreita", FESTA + "SeasonStage.kt", "((room - 4f) / DIGITS_ROOM).coerceIn(0.33f, 1f)", "1f", ["SeasonTest"]),
