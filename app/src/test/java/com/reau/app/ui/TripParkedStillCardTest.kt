@@ -35,8 +35,8 @@ class TripParkedStillCardTest {
     @Test
     fun `the light of the search goes round, redraws alone, and has no words`() {
         val seeking = dial.substringAfter("internal fun ParkedSeekingDial(size: Dp) {").substringBefore("\n}\n")
-        assertTrue(seeking, "val turn by rememberInfiniteTransition(" in seeking)
-        assertTrue("read where it is drawn", "rotate(turn, centre)" in seeking.substringAfter("Canvas("))
+        assertTrue(seeking, "val turn by rememberCalmLoop(SWEEP_MS)" in seeking)
+        assertTrue("read where it is drawn", "rotate(turn * FULL_TURN, centre)" in seeking.substringAfter("Canvas("))
         assertTrue("in a layer of its own, as the bike close by", "Canvas(Modifier.size(size).testTag(\"parked_seeking\").graphicsLayer()) {" in seeking)
         assertTrue("Canvas(Modifier.matchParentSize().graphicsLayer()) {" in dial.substringAfter("internal fun ParkedNearMark(size: Dp) {").substringBefore("\n}\n"))
         assertEquals("made, and read once", 2, Regex("""\bturn\b""").findAll(seeking).count())

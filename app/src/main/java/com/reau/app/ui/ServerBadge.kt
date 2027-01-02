@@ -1,10 +1,5 @@
 package com.reau.app.ui
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -35,9 +30,8 @@ private fun rememberServerAlpha(on: Boolean): () -> Float = when {
     !on -> DIM_ALPHA
     LocalScreenCovered.current -> FULL_ALPHA
     else -> {
-        val pulse = infiniteRepeatable<Float>(tween(BLINK_MS), RepeatMode.Reverse)
-        val blink = rememberInfiniteTransition(label = "server").animateFloat(1f, BLINK_LOW, pulse, label = "server")
-        val read: () -> Float = { blink.value }
+        val blink = rememberCalmLoop(BLINK_MS)
+        val read: () -> Float = { 1f - (1f - BLINK_LOW) * CalmLoop.thereAndBack(blink.value) }
         read
     }
 }
@@ -67,7 +61,8 @@ internal fun ServerBadge(on: Boolean, onClick: () -> Unit, modifier: Modifier = 
 
 private const val BADGE_DP = 40
 private const val ICON_DP = 20
-private const val BLINK_MS = 700
+/** From full to dim and back. */
+private const val BLINK_MS = 1_400
 private const val BLINK_LOW = 0.25f
 private const val DIM = 0.55f
 private val FULL_ALPHA: () -> Float = { 1f }

@@ -2215,7 +2215,7 @@ MUTATIONS = [
     ("Recuo do clima: sem rede também espera (nada foi enviado)", MAIN + "weather/WeatherKeeper.kt",
      "            whyState.value = Why.NO_NETWORK\n", "            whyState.value = Why.NO_NETWORK\n            backoff.failed(monoNowMs)\n", ["PlaceAndWeatherAreWiredTest"]),
     ("Interface: o ícone que gira lê o ângulo fora do bloco da camada", MAIN + "ui/components/Basics.kt",
-     "modifier.graphicsLayer { rotationZ = turn?.value ?: 0f }", "modifier.graphicsLayer { rotationZ = 0f }", ["ComposeReadsAreLocalTest"]),
+     "modifier.graphicsLayer { rotationZ = (turn?.value ?: 0f) * FULL_TURN }", "modifier.graphicsLayer { rotationZ = 0f }", ["ComposeReadsAreLocalTest"]),
     ("Interface: o ícone do servidor pisca lendo a opacidade fora do bloco da camada", MAIN + "ui/ServerBadge.kt",
      "modifier.graphicsLayer { this.alpha = alpha() }", "modifier.graphicsLayer { this.alpha = 1f }", ["ComposeReadsAreLocalTest"]),
     ("Interface: o relógio da tela principal é lido na tela toda e não no texto do tempo", MAIN + "ui/MainScreen.kt",
@@ -20154,6 +20154,10 @@ MUTATIONS += [
 # O enfeite do nome no Natal e na virada do ano (23/12/2026).
 FESTA = MAIN + "ui/season/"
 MUTATIONS += [
+    ("Animações: não descansa entre os quadros", MAIN + "ui/CalmLoop.kt", "            pause(REST_MS)\n", "", ["CalmLoopTest"]),
+    ("Animações: descansa demais", MAIN + "ui/CalmLoop.kt", "REST_MS = 25L", "REST_MS = 200L", ["CalmLoopTest"]),
+    ("Animações: a volta não volta", MAIN + "ui/CalmLoop.kt", "else (1f - way) / HALF", "else 1f", ["CalmLoopTest"]),
+    ("Animações: andam embaixo do bloqueio", MAIN + "ui/CalmLoop.kt", "if (!covered) CalmLoop.run", "CalmLoop.run", ["CalmLoopTest"]),
     ("Festas: o Natal começa no dia 23", FESTA + "Season.kt", "day.dayOfMonth in 24..25", "day.dayOfMonth in 23..25", ["SeasonTest"]),
     ("Festas: o Natal vai até o dia 26", FESTA + "Season.kt", "day.dayOfMonth in 24..25", "day.dayOfMonth in 24..26", ["SeasonTest"]),
     ("Festas: o 1º de cada mês é ano novo", FESTA + "Season.kt", "day.month == Month.JANUARY && day.dayOfMonth == 1", "day.dayOfMonth == 1", ["SeasonTest"]),
@@ -20161,7 +20165,7 @@ MUTATIONS += [
     ("Festas: o desenho para com a projeção ligada", FESTA + "Season.kt", "projecting -> SeasonPace.CALM", "projecting -> SeasonPace.STILL", ["SeasonTest"]),
     ("Festas: o desenho não se acalma com a projeção ligada", FESTA + "Season.kt", "            projecting -> SeasonPace.CALM\n", "", ["SeasonTest"]),
     ("Festas: o desenho se mexe embaixo da tela de bloqueio", FESTA + "Season.kt", "            covered -> SeasonPace.STILL\n", "", ["SeasonTest"]),
-    ("Festas: com a projeção desligada, o desenho não descansa", FESTA + "Season.kt", "FULL(20L)", "FULL(0L)", ["SeasonTest"]),
+    ("Festas: com a projeção desligada, o desenho não descansa", FESTA + "Season.kt", "FULL(25L)", "FULL(0L)", ["SeasonTest"]),
     ("Festas: o descanso entre os quadros some", FESTA + "SeasonBar.kt", "            if (rest > 0L) delay(rest)\n", "", ["SeasonTest"]),
     ("Festas: depois do descanso a cena fica para trás", FESTA + "SeasonScenes.kt", "private const val MOST_S = 0.2f", "private const val MOST_S = 0.05f", ["SeasonTest"]),
     ("Festas: uma parada longa do celular pula a cena", FESTA + "SeasonScenes.kt", ".coerceIn(0f, MOST_S)", ".coerceIn(0f, 60f)", ["SeasonTest"]),
