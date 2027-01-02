@@ -167,6 +167,12 @@ data class REauSettings(
      */
     val aaVehicle: AaVehicle = AaVehicle.MOTORCYCLE,
     /**
+     * "Sempre recortar o mapa" (the owner's request of 02/01/2027): off (the default of every build), REau recognises Android Auto's screen and picks the crop; on, the map's crop stays on every screen,
+     * for the rider whose maps REau does not recognise well. Only the crop on the glass goes by it ([mappingFor]): the screen recognised, the joystick, its zoom and the music are as ever. In the group
+     * "Avançado" ([Advanced]), in every build; counts at once.
+     */
+    val mapCropAlways: Boolean = false,
+    /**
      * The type of the panel on the motorcycle: `false` is the Tripper Dash (the round panel with the map, the default), `true` the Tripper Pod (the small round display of turn arrows, over Bluetooth, with
      * Android Auto's picture thrown away). It was the experimental switch "Tripper Pod instead of the dash" (the owner's request of 11/12/2026) and is now the choice of the panel's type
      * ([PanelChoice]): asked right after the terms of a clean install and changed in the settings, in every build (the Pod is a normal feature of the published app, the owner's decision of 18/12/2026; its lab
@@ -447,12 +453,15 @@ data class REauSettings(
 
     /**
      * The mapping for the screen Android Auto shows (com.reau.app.aa.AaScreens): two crops only, the navigation apps' (Waze, Google Maps)
-     * and the rest's (the app menu and every other app, and a screen not known yet).
+     * and the rest's (the app menu and every other app, and a screen not known yet). With [mapCropAlways], the navigation apps' on them all.
      */
-    fun mappingFor(screen: com.reau.app.aa.AaScreen): FrameFit.Mapping = when (screen) {
+    fun mappingFor(screen: com.reau.app.aa.AaScreen): FrameFit.Mapping = when (cropScreen(screen)) {
         com.reau.app.aa.AaScreen.NAV -> navMapping
         else -> mapping
     }
+
+    /** The screen whose crop is used while Android Auto shows [shown]: the map's for every one with [mapCropAlways]. */
+    fun cropScreen(shown: com.reau.app.aa.AaScreen): com.reau.app.aa.AaScreen = if (mapCropAlways) com.reau.app.aa.AaScreen.NAV else shown
 
     /**
      * Whether Android Auto is told REau takes its sound: with any mode that is not the phone only, whatever the browser switch says. The

@@ -1550,6 +1550,10 @@
     <string name="google_head_unit_title">Google की Desktop Head Unit के रूप में पेश हों</string>
     <string name="google_head_unit_sub">REau Android Auto को जो नाम बताता है, उसे बदलता है</string>
     <string name="google_head_unit">डिफ़ॉल्ट रूप से REau, Android Auto के सामने अपने ही नाम से पेश होता है। चालू करने पर वह Google के हेड यूनिट एमुलेटर Desktop Head Unit के रूप में पेश होता है, जिससे Android Auto शायद Play Store के बाहर से इंस्टॉल किए ऐप भी दिखाए; REau के नाम के साथ वे तभी दिखते हैं जब आप Android Auto की डेवलपर सेटिंग्स में “अनजान स्रोत” चालू करें। हर नाम के साथ पहली बार Android Auto फ़ोन पर अनुमतियाँ फिर माँग सकता है, और यह अगली बार चालू करने से लागू होता है।</string>
+    <string name="map_crop_always_title">हमेशा मैप के हिसाब से क्रॉप करें</string>
+    <string name="map_crop_always_sub">नेविगेशन का क्रॉप सभी स्क्रीन पर रखता है</string>
+    <string name="map_crop_always_info">आम तौर पर REau, Android Auto की स्क्रीन पहचानकर क्रॉप अपने आप बदलता है। चालू होने पर नेविगेशन टैब का क्रॉप सभी स्क्रीन पर रहता है: अगर आपका मैप किनारों के साथ या ग़लत जगह दिखता है, तो इसे इस्तेमाल करें। मेन्यू, संगीत और दूसरे ऐप में किनारे कट सकते हैं।</string>
+    <string name="map_crop_always_note">“हमेशा मैप के हिसाब से क्रॉप करें” चालू है: सिर्फ़ नेविगेशन टैब का क्रॉप लागू होता है।</string>
     <string name="aa_vehicle_title">REau Android Auto के सामने किस रूप में पेश हो</string>
     <string name="aa_vehicle_moto">बाइक</string>
     <string name="aa_vehicle_car">कार</string>

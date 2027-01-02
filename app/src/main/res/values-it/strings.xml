@@ -1575,6 +1575,10 @@
     <string name="google_head_unit_title">Presentarsi come Desktop Head Unit di Google</string>
     <string name="google_head_unit_sub">Cambia il nome con cui REau si presenta ad Android Auto</string>
     <string name="google_head_unit">Per impostazione predefinita REau si presenta ad Android Auto con il proprio nome. Attiva, si presenta come il Desktop Head Unit, l\'emulatore di unità principale di Google, e questo può far mostrare ad Android Auto le app installate fuori dal Play Store; con il nome di REau compaiono solo se attivi «Origini sconosciute» nelle impostazioni sviluppatore di Android Auto. La prima volta con ciascun nome Android Auto può chiedere di nuovo le autorizzazioni sul telefono, e vale dalla prossima attivazione.</string>
+    <string name="map_crop_always_title">Ritaglia sempre la mappa</string>
+    <string name="map_crop_always_sub">Mantiene il ritaglio della navigazione in tutte le schermate</string>
+    <string name="map_crop_always_info">Di solito REau riconosce la schermata di Android Auto e cambia il ritaglio da solo. Se attivo, il ritaglio della scheda Navigazione resta in tutte le schermate: usalo se la mappa appare con dei bordi o fuori posto. Nel menu, nella musica e nelle altre app i bordi possono risultare tagliati.</string>
+    <string name="map_crop_always_note">“Ritaglia sempre la mappa” è attivo: vale solo il ritaglio della scheda Navigazione.</string>
     <string name="aa_vehicle_title">Come REau si presenta ad Android Auto</string>
     <string name="aa_vehicle_moto">Moto</string>
     <string name="aa_vehicle_car">Auto</string>

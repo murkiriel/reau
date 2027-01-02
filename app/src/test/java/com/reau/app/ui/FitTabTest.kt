@@ -24,7 +24,10 @@ class FitTabTest {
     @Test
     fun `a tap only changes the tab in sight, and both tabs have their subtitle`() {
         val panel = File("src/main/java/com/reau/app/ui/FitPanel.kt").readText()
-        assertTrue("var tab by remember(screen) { mutableStateOf(FitTab.opening(screen)) }" in panel)
+        assertTrue("val cropped = s.cropScreen(screen)" in panel)
+        assertTrue("var tab by remember(cropped) { mutableStateOf(FitTab.opening(cropped)) }" in panel)
+        assertTrue("the assistant goes by the screen shown", "FitAssistantCard(s, change, screen)" in panel)
+        assertTrue("the other tab says it is not in use", "if (s.mapCropAlways && tab == FitTab.APPS) {" in panel && "R.string.map_crop_always_note" in panel)
         assertTrue("val onTab = { to: FitTab -> tab = to }" in panel)
         assertTrue("FitBlocks(tab, onTab, s, change)" in panel)
         for (sub in listOf("tab_nav_sub", "tab_apps_sub")) assertTrue(sub, "stringResource(R.string.$sub), FitTab." in panel)

@@ -31,8 +31,8 @@ import com.reau.app.ui.components.hairline
 
 /**
  * The rows of the group "Avançado" ([AdvancedGroup]), in the order the owner gave (18/12/2026): the Google head unit identity ([GoogleHeadUnit]), the kind of
- * vehicle announced ([AaVehicleChoice], 25/12/2026), "Retomar sozinho" ([ResumeAfterKill]) and "Reação ao painel mudo" ([QuietReaction]);
- * then the dash's trials ([dashTrialRows]). A release shows only those of [Advanced.RELEASE_SHOWN] (two keys); the others are not
+ * vehicle announced ([AaVehicleChoice], 25/12/2026), "Sempre recortar o mapa" ([MapCropAlways], 02/01/2027), "Retomar sozinho" ([ResumeAfterKill]) and "Reação ao painel mudo" ([QuietReaction]);
+ * then the dash's trials ([dashTrialRows]). A release shows only those of [Advanced.RELEASE_SHOWN] (three keys); the others are not
  * there, and what they do is off whatever a file stored ([REauSettings.resumeAfterKillInUse] and its sister). The identity's and the vehicle's rows have no "(experimental)" mark ([ExperimentalMark]). In the pod mode ([pod]) the ones that serve both panels (the identity, the vehicle, "Retomar sozinho")
  * are as they are ("Retomar sozinho" says so in its line) and the dash's own are dimmed ([ExperimentalMode]); the identity's line is never replaced.
  */
@@ -43,6 +43,7 @@ internal fun advancedRows(
     val rows = listOf(
         ModeRow(Advanced.GOOGLE_HEAD_UNIT, Serves.BOTH) { GoogleHeadUnit(s, change) },
         ModeRow(Advanced.VEHICLE, Serves.BOTH) { AaVehicleChoice(s, change) },
+        ModeRow(Advanced.MAP_CROP, Serves.DASH) { MapCropAlways(s, change, mode(Serves.DASH)) },
         ModeRow(Advanced.RESUME_AFTER_KILL, Serves.BOTH) { ResumeAfterKill(s, change, mode(Serves.BOTH)) },
         ModeRow(Advanced.QUIET_REACTION, Serves.DASH) { QuietReaction(s, change, mode(Serves.DASH)) },
     ) + dashTrialRows(s, change, mode(Serves.DASH))

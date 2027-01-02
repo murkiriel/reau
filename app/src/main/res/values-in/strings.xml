@@ -1553,6 +1553,10 @@
     <string name="google_head_unit_title">Tampil sebagai Desktop Head Unit milik Google</string>
     <string name="google_head_unit_sub">Mengubah nama yang disampaikan REau ke Android Auto</string>
     <string name="google_head_unit">Secara default REau memperkenalkan diri ke Android Auto dengan namanya sendiri. Saat aktif, REau tampil sebagai Desktop Head Unit, emulator unit utama dari Google, yang dapat membuat Android Auto menampilkan aplikasi yang dipasang dari luar Play Store; dengan nama REau, aplikasi itu hanya muncul jika Anda mengaktifkan “Sumber tidak dikenal” di setelan developer Android Auto. Saat pertama kali memakai tiap nama, Android Auto dapat meminta izin di ponsel lagi, dan ini berlaku saat Anda mengaktifkan berikutnya.</string>
+    <string name="map_crop_always_title">Selalu pangkas sesuai peta</string>
+    <string name="map_crop_always_sub">Mempertahankan pangkasan navigasi di semua layar</string>
+    <string name="map_crop_always_info">Biasanya REau mengenali layar Android Auto dan mengganti pangkasannya sendiri. Jika aktif, pangkasan tab Navigasi tetap dipakai di semua layar: gunakan jika peta Anda tampil dengan tepi kosong atau tidak pada tempatnya. Di menu, musik, dan aplikasi lain, bagian tepi bisa terpotong.</string>
+    <string name="map_crop_always_note">“Selalu pangkas sesuai peta” aktif: hanya pangkasan tab Navigasi yang berlaku.</string>
     <string name="aa_vehicle_title">Cara REau memperkenalkan diri ke Android Auto</string>
     <string name="aa_vehicle_moto">Motor</string>
     <string name="aa_vehicle_car">Mobil</string>

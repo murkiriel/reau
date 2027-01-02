@@ -89,7 +89,9 @@ import com.reau.app.video.StatsOverlay
 @Composable
 internal fun FitPanel(s: REauSettings, change: (REauSettings) -> Unit, screen: AaScreen = AaScreen.APPS, assistant: FitAssistantAsk = FitAssistantAsk()) {
     // Which screen Android Auto shows is read from the picture (the little neural net, PictureLook).
-    var tab by remember(screen) { mutableStateOf(FitTab.opening(screen)) }
+    // The tab is the crop in use's ("Sempre recortar o mapa" keeps the navigation's); the assistant goes by the screen really shown.
+    val cropped = s.cropScreen(screen)
+    var tab by remember(cropped) { mutableStateOf(FitTab.opening(cropped)) }
     val onTab = { to: FitTab -> tab = to }
     var asking by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
@@ -190,6 +192,12 @@ private fun FitBlocks(tab: FitTab, onTab: (FitTab) -> Unit, s: REauSettings, cha
             ),
             tab.ordinal, { onTab(FitTab.entries[it]) },
         )
+        if (s.mapCropAlways && tab == FitTab.APPS) {
+            Text(
+                stringResource(R.string.map_crop_always_note), Modifier.testTag("map_crop_always_note"),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     TabFit(tab, s, change)
 }

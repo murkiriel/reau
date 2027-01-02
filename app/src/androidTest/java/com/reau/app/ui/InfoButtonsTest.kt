@@ -107,7 +107,7 @@ class InfoButtonsTest {
         o("trial_video_numbers"), o("trial_direct_commands"), o("trial_second_keyframe"), o("trial_signal_steps"), o("trial_route_place"), o("trial_no_time"),
         o("video_pace"), o("driving_side"),
         o("lock_mode"),
-        o("parked_place"), o("android_auto_vehicle"), o("trial_aa_high_res"), o("trial_closing_picture"), o("trial_test_dash"),
+        o("parked_place"), o("android_auto_vehicle"), o("map_crop_always"), o("trial_aa_high_res"), o("trial_closing_picture"), o("trial_test_dash"),
     )
 
     private val settingsWithout = listOf(
