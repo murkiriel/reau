@@ -478,6 +478,7 @@ CONTADOR_VOLTA_S = quedas.CONTADOR_VOLTA_S
 # com o Wi-Fi ainda de pé não muda (o grupo da queda é o mesmo).
 VARREDURAS_SEM_PAINEL = 2
 IDADE_FOLGA_S = 1.0
+VISTO_DEPOIS_S = 20
 VOLTA_DO_PAINEL = ("bike network available", "→ STREAMING")
 # A request for the dash's Wi-Fi that ran out with the dash in the scan: what the driver said around it (`Join Failure Timeout`: the dash did not answer the join in time) and
 # whether another app had the dash's Wi-Fi in the 60 s before (the dash answers one phone at a time, and takes a moment to let go of the other).
@@ -1118,21 +1119,20 @@ def _resumo_da_queda(grupo, bloco):
         quando = volta or f"voltou em {religou['voltou']:.0f} s"
         ligou = f"; a idade do painel no primeiro pacote mostra que ele ligou de novo {religou['religou']:.0f} s depois da queda" if religou["religou"] is not None else ""
         minimo = "; a queda passou de 256 s, o contador de idade do painel dá a volta e a idade é um mínimo: não se separa de um Wi-Fi do painel que reiniciou sozinho" if religou["minimo"] else ""
+        provas = [f"o sistema registrou a saída do painel (reason 3) às {grupo[0].saiu_reason3}"] if grupo[0].saiu_reason3 else []
         if religou["varreduras"] is not None:
             # The scans are what says it was the bike (the dash off), not the signature of the Wi-Fi; the age's wrap (a fall of more than 256 s: the age is a minimum) is still told.
-            varreduras = f"o painel sumiu das varreduras ({religou['varreduras']} sem ele, `the dash not among them`) e voltou recém-ligado"
-            saida = [f"{grupo[0].hora}  painel desligou e religou (moto desligada e ligada de novo?): {', '.join(partes)}; {quando}; {varreduras}{ligou}{minimo}"]
-        else:
-            saida = [f"{grupo[0].hora}  painel desligou e religou (moto desligada e ligada de novo?): {', '.join(partes)}; {quando}; "
-                     f"{'o sistema registrou a saída do painel (reason 3) às ' + grupo[0].saiu_reason3 if grupo[0].saiu_reason3 else 'sem o log do sistema: o Wi-Fi estava firme e sumiu de uma vez'}{ligou}{minimo}"]
+            provas.append(f"o painel sumiu das varreduras ({religou['varreduras']} sem ele, `the dash not among them`) e voltou recém-ligado")
+        prova = "; ".join(provas) or "sem o log do sistema: o Wi-Fi estava firme e sumiu de uma vez"
+        saida = [f"{grupo[0].hora}  painel desligou e religou (moto desligada e ligada de novo?): {', '.join(partes)}; {quando}; {prova}{ligou}{minimo}"]
     elif volta:
         # Another channel is the access point restarting; the same one, or none known, only says it came back.
         reiniciou = "→" in volta and "mesmo canal" not in volta
         saida = [f"{grupo[0].hora}  Wi-Fi do painel {'reiniciou' if reiniciou else 'caiu e voltou'} ({volta})"]
-    elif _desligou_pelo_historico(grupo, bloco):
-        saida = [f"{grupo[0].hora}  painel desligou (moto desligada?): o Wi-Fi estava firme e sumiu de uma vez ({', '.join(partes)})"]
     elif (fim := _fim_de_viagem(grupo, bloco)) is not None:
         saida = [f"{grupo[0].hora}  painel desligou (moto desligada?): fim de viagem, não queda ({', '.join(partes)}); {fim}"]
+    elif _desligou_pelo_historico(grupo, bloco):
+        saida = [f"{grupo[0].hora}  painel desligou (moto desligada?): o Wi-Fi estava firme e sumiu de uma vez ({', '.join(partes)})"]
     else:
         saida = [f"{grupo[0].hora}  queda ({', '.join(partes)})"]
     if grupo[0].tipo_da_perda:
@@ -1234,10 +1234,22 @@ def _painel_desligou(grupo, bloco):
     return _desligou_pelo_historico(grupo, bloco) or _fim_de_viagem(grupo, bloco) is not None or _painel_religou(grupo, bloco) is not None
 
 
+def _visto_depois(grupo, bloco):
+    """O painel no ar entre `VISTO_DEPOIS_S` e `VOLTA_S` s depois da perda sem antes ter faltado numa varredura: o ponto de acesso dele continuava ligado, não foi a ignição.
+    Depois de uma varredura sem ele (desligou) ou de `VOLTA_S` (a moto ligada de novo mais tarde), vê-lo não desmente o desligamento."""
+    for x in bloco[bloco.index(grupo[-1]) + 1:]:
+        if PAINEL_FORA_DA_VARREDURA in x.texto:
+            return False
+        visto = quedas.PAINEL_VISTO.search(x.texto)
+        if visto and VISTO_DEPOIS_S < tempo.assinado(x.segundos, grupo[0].segundos) - int(visto.group(1)) <= VOLTA_S:
+            return True
+    return False
+
+
 def _desligou_pelo_historico(grupo, bloco):
     if not any("link lost — reconnecting" in x.texto or "bike network lost" in x.texto for x in grupo):
         return False
-    if _voltou(grupo, bloco):
+    if _voltou(grupo, bloco) or grupo[0].sistema_viu_outra_causa or _visto_depois(grupo, bloco):
         return False  # a dash that comes back within minutes was not switched off for good: its Wi-Fi restarted or hung
     return _sinal_firme_antes(grupo, bloco)
 
@@ -1255,10 +1267,10 @@ def _painel_religou(grupo, bloco):
     "religou": quanto depois da queda a idade diz que o painel ligou, ou None, "minimo": o contador de idade deu a volta (a queda passou de 256 s) e a leitura é por isso,
     "varreduras": None ou o número de varreduras sem o painel}; None se não é."""
     achado = _religou_pela_assinatura(grupo, bloco)
-    if achado is not None:
-        return {**achado, "varreduras": None}
     # What the system saw comes first: a Wi-Fi that the phone itself turned off (or any other cause the system tells) is not the bike, whatever the scans say.
     sumiu = None if grupo[0].sistema_viu_outra_causa else _sumiu_das_varreduras(grupo, bloco)
+    if achado is not None:
+        return {**achado, "varreduras": sumiu["varreduras"] if sumiu is not None and sumiu["voltou"] is not None else None}
     if sumiu is not None and sumiu["voltou"] is not None:
         return {"voltou": sumiu["voltou"], "religou": sumiu["religou"], "minimo": sumiu["minimo"], "varreduras": sumiu["varreduras"]}
     return None

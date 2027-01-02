@@ -26325,5 +26325,24 @@ MUTATIONS += [
 ]
 
 
+# 01/01/2027, a revisão do leitor: a causa que o sistema vê e o painel ainda no ar deixam a queda como queda, e cada prova é dita.
+_LR3 = ["registro/test_painel_religou_provas.py"]
+_LR3_PY = "scripts/registro/ler_registro.py"
+MUTATIONS += [
+    ("Leitor: a causa vista pelo sistema vira moto desligada", _LR3_PY, "_voltou(grupo, bloco) or grupo[0].sistema_viu_outra_causa or", "_voltou(grupo, bloco) or", _LR3),
+    ("Leitor: o painel no ar depois da perda vira moto desligada", _LR3_PY, " or _visto_depois(grupo, bloco):", ":", _LR3),
+    ("Leitor: visto depois de faltar na varredura desmente o desligamento", _LR3_PY,
+     "        if PAINEL_FORA_DA_VARREDURA in x.texto:\n            return False\n", "", _LR3),
+    ("Leitor: visto muito depois desmente o desligamento", _LR3_PY, "<= VOLTA_S:\n            return True", "<= 10**9:\n            return True", _LR3),
+    ("Leitor: a lembrança da varredura desmente o desligamento", _LR3_PY, "VISTO_DEPOIS_S = 20", "VISTO_DEPOIS_S = 0", _LR3),
+    ("Leitor: o histórico fala antes do fim de viagem", _LR3_PY,
+     "elif (fim := _fim_de_viagem(grupo, bloco)) is not None:", "elif not _desligou_pelo_historico(grupo, bloco) and (fim := _fim_de_viagem(grupo, bloco)) is not None:", _LR3),
+    ("Leitor: religado pela assinatura esquece as varreduras", _LR3_PY,
+     'return {**achado, "varreduras": sumiu["varreduras"] if sumiu is not None and sumiu["voltou"] is not None else None}', 'return {**achado, "varreduras": None}', _LR3),
+    ("Leitor: as varreduras escondem a saída vista pelo sistema", _LR3_PY,
+     "            provas.append(f\"o painel sumiu", "            provas.clear()\n            provas.append(f\"o painel sumiu", _LR3),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

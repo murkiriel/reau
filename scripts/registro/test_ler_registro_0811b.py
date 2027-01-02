@@ -20,6 +20,10 @@ from test_ler_registro import LOGCAT_WIFI, escreve, linha, projecao, resumo_com_
 from test_ler_registro_0811 import coleta, dumpsys, uniao  # noqa: E402
 
 
+# The Wi-Fi that went by the other side's word (`locally_generated=0`): the dash left. With `1` the phone itself left, and that is not the bike.
+LOGCAT_DO_PAINEL = LOGCAT_WIFI.replace("locally_generated=1", "locally_generated=0")
+
+
 def lido(texto, nome="ride-20261004-100000.log"):
     d = Path(tempfile.mkdtemp())
     escreve(d, nome, texto)
@@ -143,7 +147,7 @@ class MotoDesligada(unittest.TestCase):
     def coleta(self, historico, *depois):
         raiz = Path(tempfile.mkdtemp())
         escreve(raiz, "diag/ride-20261004-100000.log", self.ride(historico, *depois))
-        escreve(raiz, "logcat-sistema.txt", LOGCAT_WIFI)
+        escreve(raiz, "logcat-sistema.txt", LOGCAT_DO_PAINEL if historico == self.FIRME else LOGCAT_WIFI)
         return raiz
 
     def do_sistema(self, raiz):
