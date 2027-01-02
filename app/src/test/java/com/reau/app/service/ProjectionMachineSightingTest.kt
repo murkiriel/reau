@@ -2,6 +2,7 @@ package com.reau.app.service
 
 import com.reau.app.aa.AaLinkState
 import com.reau.app.service.ProjectionEffect.CancelDashRetry
+import com.reau.app.service.ProjectionEffect.NotifyNoDash
 import com.reau.app.service.ProjectionEffect.RetryDashIn
 import com.reau.app.service.ProjectionEffect.StartDash
 import com.reau.app.service.ProjectionEvent.AndroidAutoChanged
@@ -22,8 +23,8 @@ import org.junit.Test
 class ProjectionMachineSightingTest {
     private var state = Projection()
 
-    private fun on(event: ProjectionEvent, nowMs: Long = 0L): List<ProjectionEffect> {
-        val step = ProjectionMachine.step(state, event, nowMs)
+    private fun on(event: ProjectionEvent, nowMs: Long = 0L, limitMs: Long = ProjectionMachine.NO_DASH_STOP_MS): List<ProjectionEffect> {
+        val step = ProjectionMachine.step(state, event, nowMs, limitMs)
         state = step.state
         return step.effects
     }
@@ -83,5 +84,30 @@ class ProjectionMachineSightingTest {
         on(Stop)
         on(ProjectionEvent.StopDone)
         assertTrue(on(DashSighted).isEmpty())
+    }
+
+    /** The retry that falls due is who looks at the rider's time, and a sighting that cuts every wait leaves none to fall due. */
+    @Test
+    fun `a bike seen just past the rider's time still has its try, and a minute past it the sighting stops as a retry does`() {
+        for (limitMs in listOf(5 * 60_000L, 20 * 60_000L)) {
+            state = Projection()
+            running()
+            on(DashChanged(DashLink.DROPPED), 1_000L)
+            val waiting = state
+            assertEquals("$limitMs", listOf(CancelDashRetry, StartDash), on(DashSighted, 1_000L + limitMs + 59_999L, limitMs))
+            assertEquals(waiting.copy(dash = DashLink.CONNECTING), state)
+            state = waiting
+            val stop = on(DashSighted, 1_000L + limitMs + 60_000L, limitMs)
+            assertEquals(listOf(CancelDashRetry, NotifyNoDash(limitMs)), stop.take(2))
+            assertTrue("nothing is tried", StartDash !in stop)
+            assertEquals(Phase.STOPPED, state.phase)
+        }
+    }
+
+    @Test
+    fun `with no time to stop the sighting tries the dash however long it has been gone`() {
+        running()
+        on(DashChanged(DashLink.DROPPED), 0L)
+        assertEquals(listOf(CancelDashRetry, StartDash), on(DashSighted, 24 * 60 * 60_000L, limitMs = 0L))
     }
 }
