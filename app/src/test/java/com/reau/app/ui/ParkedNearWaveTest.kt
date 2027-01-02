@@ -39,7 +39,7 @@ class ParkedNearWaveTest {
     @Test
     fun `the mark moves, and is read where it is drawn`() {
         val mark = File("src/main/java/com/reau/app/ui/TripParkedDial.kt").readText().substringAfter("fun ParkedNearMark(").substringBefore("\n}\n")
-        assertTrue("val step by rememberInfiniteTransition(" in mark)
+        assertTrue("val step by rememberCalmLoop(WAVE_MS)" in mark)
         assertTrue("read where it is drawn", "nearWave(step, second)" in mark.substringAfter("Canvas("))
     }
 }

@@ -1,12 +1,6 @@
 package com.reau.app.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
+import com.reau.app.ui.rememberCalmLoop
 import com.reau.app.ui.theme.LocalREauDark
 import com.reau.app.ui.theme.LocalREauStatus
 
@@ -79,12 +74,11 @@ internal val LocalScreenCovered = compositionLocalOf { false }
 @Composable
 fun StatusIcon(kind: StatusKind, size: Dp, modifier: Modifier = Modifier) {
     val turn = if (kind == StatusKind.CONNECTING && !LocalScreenCovered.current) {
-        rememberInfiniteTransition(label = "spin")
-            .animateFloat(0f, FULL_TURN, infiniteRepeatable(tween(SPIN_MS, easing = LinearEasing), RepeatMode.Restart), label = "spin")
+        rememberCalmLoop(SPIN_MS)
     } else {
         null
     }
-    MsIcon(kind.icon(), size, kind.color(), modifier.graphicsLayer { rotationZ = turn?.value ?: 0f })
+    MsIcon(kind.icon(), size, kind.color(), modifier.graphicsLayer { rotationZ = (turn?.value ?: 0f) * FULL_TURN })
 }
 
 /** Ouro suave at [darkAlpha] in the dark theme; solid in the light one, where every thin border is solid. */

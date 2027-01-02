@@ -23,8 +23,8 @@ class ComposeReadsAreLocalTest {
         for ((name, source) in listOf("Basics" to basics, "Bridge" to bridge, "ServerBadge" to server)) {
             assertFalse("$name reads an animation's value at composition", Regex("""label = "\w+"\)\.value""").containsMatchIn(source))
         }
-        assertTrue(basics.contains("graphicsLayer { rotationZ = turn?.value ?: 0f }"))
-        assertTrue(bridge.substringAfter("fun BridgeLine(").substringBefore("fun PrimaryPowerButton").contains("-(shift?.value ?: 0f).dp.toPx()"))
+        assertTrue(basics.contains("graphicsLayer { rotationZ = (turn?.value ?: 0f) * FULL_TURN }"))
+        assertTrue(bridge.substringAfter("fun BridgeLine(").substringBefore("fun PrimaryPowerButton").substringAfter("    Canvas(").contains("val slid = ((shift?.value ?: 0f) * DASH_PERIOD_DP).dp.toPx()"))
         assertTrue(server.contains("graphicsLayer { this.alpha = alpha() }"))
         assertFalse("the plain alpha modifier reads the value at composition", server.contains("import androidx.compose.ui.draw.alpha"))
     }

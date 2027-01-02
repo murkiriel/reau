@@ -1,11 +1,6 @@
 package com.reau.app.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -91,8 +86,7 @@ internal fun ParkedStillDial(size: Dp) {
 internal fun ParkedSeekingDial(size: Dp) {
     val ink = dialInk()
     val light = MaterialTheme.colorScheme.primary
-    val turn by rememberInfiniteTransition(label = "parked")
-        .animateFloat(0f, FULL_TURN, infiniteRepeatable(tween(SWEEP_MS, easing = LinearEasing), RepeatMode.Restart), label = "parked")
+    val turn by rememberCalmLoop(SWEEP_MS)
     // A layer of its own: each frame draws this again and not the screen around it. So does the bike close by.
     Canvas(Modifier.size(size).testTag("parked_seeking").graphicsLayer()) {
         scale(this.size.width / GRID, Offset.Zero) {
@@ -100,7 +94,7 @@ internal fun ParkedSeekingDial(size: Dp) {
                 val centre = Offset(GRID / 2, GRID / 2)
                 // The sweep begins at three o'clock: the head of the light is at the end of it, and is turned to where the angle says.
                 val tail = Brush.sweepGradient(1f - TAIL_TURN to light.copy(alpha = 0f), 1f to light.copy(alpha = HEAD), center = centre)
-                rotate(turn, centre) { drawCircle(tail, RADIUS - RING / 2, centre) }
+                rotate(turn * FULL_TURN, centre) { drawCircle(tail, RADIUS - RING / 2, centre) }
             }
         }
     }
@@ -115,8 +109,7 @@ internal fun ParkedNearMark(size: Dp) {
     val colors = MaterialTheme.colorScheme
     val wave = if (LocalREauDark.current) colors.primary else colors.secondary
     val disc = colors.primary
-    val step by rememberInfiniteTransition(label = "near")
-        .animateFloat(0f, 1f, infiniteRepeatable(tween(WAVE_MS, easing = LinearEasing), RepeatMode.Restart), label = "near")
+    val step by rememberCalmLoop(WAVE_MS)
     Box(Modifier.size(size).testTag("parked_near"), Alignment.Center) {
         Canvas(Modifier.matchParentSize().graphicsLayer()) {
             scale(this.size.width / GRID, Offset.Zero) {

@@ -1,5 +1,6 @@
 package com.reau.app.ui.season
 
+import com.reau.app.ui.CalmLoop
 import java.io.File
 import java.time.LocalDate
 import kotlin.math.abs
@@ -47,7 +48,7 @@ class SeasonTest {
         assertEquals("calmer: the processor is the video's", SeasonPace.CALM, Season.pace(projecting = true, covered = false))
         assertEquals(SeasonPace.STILL, Season.pace(projecting = false, covered = true))
         assertEquals(SeasonPace.STILL, Season.pace(projecting = true, covered = true))
-        assertTrue("some 25 a second with the projection off: each frame costs an old phone", SeasonPace.FULL.restMs in 15L..25L)
+        assertTrue("30 a second with the projection off, as everything that moves: each frame costs an old phone", SeasonPace.FULL.restMs == CalmLoop.REST_MS)
         assertTrue("some 7 a second with it on", SeasonPace.CALM.restMs in 100L..130L)
     }
 

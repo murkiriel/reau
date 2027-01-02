@@ -3,12 +3,6 @@
 package com.reau.app.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -63,10 +57,11 @@ import androidx.compose.ui.unit.sp
 import com.reau.app.R
 import com.reau.app.settings.PanelType
 import com.reau.app.ui.PanelArt
+import com.reau.app.ui.rememberCalmLoop
 import com.reau.app.ui.theme.LocalREauDark
-import com.reau.app.ui.theme.reauTracking
 import com.reau.app.ui.theme.LocalREauStatus
 import com.reau.app.ui.theme.REauMono
+import com.reau.app.ui.theme.reauTracking
 
 /**
  * The bridge card of the main screen: the headline and its line, the two sides joined by the bridge line, and the
@@ -200,8 +195,7 @@ fun StatusSide(
 fun BridgeLine(kind: StatusKind, modifier: Modifier = Modifier) {
     val color = if (kind == StatusKind.IDLE) MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f) else kind.color()
     val shift = if (kind == StatusKind.CONNECTING && !LocalScreenCovered.current) {
-        rememberInfiniteTransition(label = "bridge")
-            .animateFloat(0f, DASH_PERIOD_DP, infiniteRepeatable(tween(SLIDE_MS, easing = LinearEasing), RepeatMode.Restart), label = "bridge")
+        rememberCalmLoop(SLIDE_MS)
     } else {
         null
     }
@@ -209,7 +203,8 @@ fun BridgeLine(kind: StatusKind, modifier: Modifier = Modifier) {
         val y = size.height / 2
         val dash = (DASH_PERIOD_DP / 2).dp.toPx()
         // The shift is read here, in the draw step: each frame of the sliding redraws the line and recomposes nothing.
-        val effect = if (kind == StatusKind.OK) null else PathEffect.dashPathEffect(floatArrayOf(dash, dash), -(shift?.value ?: 0f).dp.toPx())
+        val slid = ((shift?.value ?: 0f) * DASH_PERIOD_DP).dp.toPx()
+        val effect = if (kind == StatusKind.OK) null else PathEffect.dashPathEffect(floatArrayOf(dash, dash), -slid)
         drawLine(color, Offset(0f, y), Offset(size.width, y), strokeWidth = size.height, cap = StrokeCap.Butt, pathEffect = effect)
     }
 }
