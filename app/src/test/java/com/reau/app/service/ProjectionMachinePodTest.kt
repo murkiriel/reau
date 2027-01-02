@@ -191,6 +191,56 @@ class ProjectionMachinePodTest {
     }
 
     @Test
+    fun `the time with no link runs from the end of the last one of either kind, and a quiet link on the clock ends it`() {
+        fun at(nowMs: Long, event: PodChanged) {
+            val step = ProjectionMachine.step(state, event, nowMs)
+            state = step.state
+            assertTrue(step.effects.isEmpty())
+        }
+        val clock = PodChanged(PodLink.READY, onClock = true)
+        running()
+        at(500L, PodChanged(PodLink.CONNECTING))
+        assertEquals("there was none yet", null, state.podUnlinkedAtMs)
+        assertFalse(state.podConnected)
+        at(1_000L, PodChanged(PodLink.READY))
+        assertEquals(null, state.podUnlinkedAtMs)
+        assertTrue(state.podConnected)
+        at(5_000L, clock)
+        assertEquals(5_000L, state.podUnlinkedAtMs)
+        assertFalse("its clock with no link", state.podConnected)
+        at(8_000L, clock.copy(quietLink = true))
+        assertEquals(null, state.podUnlinkedAtMs)
+        assertTrue(state.podConnected)
+        assertTrue("for the screen and the trips it is on its clock all along", state.podOnClock && !state.podLinked)
+        assertEquals(5_000L, state.podLostAtMs)
+        at(60_000L, clock)
+        assertEquals("the quiet link is over", 60_000L, state.podUnlinkedAtMs)
+        for ((i, link) in listOf(PodLink.SCANNING, PodLink.CONNECTING, PodLink.SCANNING, PodLink.BLUETOOTH_OFF).withIndex()) {
+            at(70_000L + i * 1_000L, PodChanged(link, goneAtRest = true))
+            assertEquals("$link: the same absence", 60_000L, state.podUnlinkedAtMs)
+            assertFalse("$link", state.podConnected)
+        }
+        at(95_000L, PodChanged(PodLink.READY))
+        assertEquals(null, state.podUnlinkedAtMs)
+        at(99_000L, PodChanged(PodLink.DROPPED))
+        assertEquals("a link lost with something to show counts too", 99_000L, state.podUnlinkedAtMs)
+        assertEquals(99_000L, state.podLostAtMs)
+    }
+
+    @Test
+    fun `a route that begins with the quiet link up makes the pod a linked one, on the same link`() {
+        running()
+        on(PodChanged(PodLink.READY))
+        on(PodChanged(PodLink.READY, onClock = true))
+        on(PodChanged(PodLink.READY, onClock = true, quietLink = true))
+        assertTrue(state.podOnClock && state.podConnected)
+        assertFalse(state.podLinked)
+        on(PodChanged(PodLink.READY))
+        assertTrue(state.podLinked && state.podConnected)
+        assertFalse(state.podOnClock || state.podIdle)
+    }
+
+    @Test
     fun `a route that begins with the pod gone makes it a lost one, though the link told is the same`() {
         running()
         on(PodChanged(PodLink.READY, onClock = true))

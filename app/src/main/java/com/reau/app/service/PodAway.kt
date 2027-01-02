@@ -13,7 +13,8 @@ import kotlin.math.abs
  * ([PodRiderSigns]: a touch on REau, a route that moves, a call). A Pod at rest ([Projection.podAtRest]: with no route it ends its link and is on its clock, or was there when the bike was switched off)
  * is what a ride with no route looks like, and also what is left after arriving: it counts, with far longer limits ([screenLimitMs], [stopLimitMs]) than a Pod that is lost (a link fallen with something
  * to show, or never made). Between the two, one lost with something to show that is over since has the longer limit of the turn off alone ([Projection.podIdle]). The limit is always the one of the
- * state now; the count runs from the loss of the link (the Pod going to its clock is one, and a link made again at rest, with nothing sent on it, does not end it) or the last sign, whichever is later.
+ * state now; the count runs from the loss of the link or the last sign, whichever is later. For the screen the Pod going to its clock is a loss, and a link made again at rest, with nothing sent on it, does not end
+ * it ([goneMs]). For the turn off that quiet link is a Pod that is there, a bike that is on: it never comes with one up, and counts from when the last one ended ([unlinkedMs]).
  */
 internal object PodAway {
     /** With the Pod on its clock the screen is lit again, and held on by the full screen, for this long. */
@@ -42,12 +43,21 @@ internal object PodAway {
     fun comingBack(link: PodLink): Boolean = link == PodLink.CONNECTING || link == PodLink.PIN_NEEDED
 
     /**
-     * Null when there is nothing to count: not a running pod mode, or the Pod is linked. Else the time since the latest of: the Pod was last linked ([Projection.podLostAtMs], or
-     * [originMs] for a Pod never linked in this run), and the last sign of the rider ([riderSignMs], null when there was none). All on [MonotonicClock].
+     * How long the Pod has been away for the screen. Null when there is nothing to count: not a running pod mode, or the Pod is linked. Else the time since the latest of: the Pod was last linked
+     * ([Projection.podLostAtMs], or [originMs] for a Pod never linked in this run), and the last sign of the rider ([riderSignMs], null when there was none). All on [MonotonicClock].
      */
     fun goneMs(state: Projection, nowMs: Long, originMs: Long, riderSignMs: Long?): Long? {
         if (state.phase != Phase.RUNNING || !state.podMode || state.podLinked) return null
         return since(nowMs, state.podLostAtMs ?: originMs, riderSignMs)
+    }
+
+    /**
+     * The same for the turn off by itself: null with the quiet link of a Pod on its clock up too ([Projection.podConnected]), and counted from the end of the last link of either kind
+     * ([Projection.podUnlinkedAtMs]): with the Pod there the projection stays on, route or no route (the owner's decision of 02/01/2027).
+     */
+    fun unlinkedMs(state: Projection, nowMs: Long, originMs: Long, riderSignMs: Long?): Long? {
+        if (state.phase != Phase.RUNNING || !state.podMode || state.podConnected) return null
+        return since(nowMs, state.podUnlinkedAtMs ?: originMs, riderSignMs)
     }
 
     /**

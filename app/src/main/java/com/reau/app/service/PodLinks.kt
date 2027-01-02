@@ -26,8 +26,8 @@ internal object PodLinks {
 
     /**
      * [state] as the machine is told it: the link it is ([of]), why it gave up, whether the ready one is a pod on its clock and not a link, and whether the one that is missing has nothing to show on it.
-     * With nothing to show it is the pod that is told, not each step of the link made again meanwhile: on its clock it is ready and on its clock all along ([PodRest.CLOCK]); looked for and not there
-     * ([PodRest.GONE]) it is a link being searched for, and never the ready one of a standby.
+     * With nothing to show it is the pod that is told, not each step of the link made again meanwhile: on its clock it is ready and on its clock all along ([PodRest.CLOCK]), and of that link only whether
+     * it is up goes with it; looked for and not there ([PodRest.GONE]) it is a link being searched for, and never the ready one of a standby.
      */
     fun change(state: PodState, failure: PodFailure?, rest: PodRest = PodRest.NONE): ProjectionEvent.PodChanged {
         val onClock = if (rest == PodRest.CLOCK) state in restful else state == PodState.STANDBY && rest == PodRest.NONE
@@ -37,6 +37,7 @@ internal object PodLinks {
             else -> of(state)
         }
         val goneAtRest = rest != PodRest.NONE && link != PodLink.READY && link != PodLink.OFF
-        return ProjectionEvent.PodChanged(link, failure.takeIf { state == PodState.GAVE_UP }, onClock, goneAtRest)
+        val quietLink = onClock && state == PodState.READY
+        return ProjectionEvent.PodChanged(link, failure.takeIf { state == PodState.GAVE_UP }, onClock, goneAtRest, quietLink)
     }
 }

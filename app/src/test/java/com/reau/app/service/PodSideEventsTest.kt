@@ -104,7 +104,10 @@ class PodSideEventsTest {
         val from = s.reported.size
         s.rig.run(60_000)
         assertTrue("linked again, and the link ended by the pod, some times", s.rig.pod.podDrops > 2)
-        assertEquals(listOf(ProjectionEvent.PodChanged(PodLink.READY, onClock = true)), s.toldAfter(from))
+        val told = s.toldAfter(from)
+        val clock = ProjectionEvent.PodChanged(PodLink.READY, onClock = true)
+        assertEquals("with a link up and with none, in turns", setOf<ProjectionEvent>(clock, clock.copy(quietLink = true)), told.toSet())
+        assertTrue("each link that was up is told as such: $told", told.count { it != clock } in s.rig.pod.podDrops - 1..s.rig.pod.podDrops)
         val line = s.events.summary(frames = 0)
         assertTrue(line, "ready 1 time(s), lost 0 time(s)" in line)
     }

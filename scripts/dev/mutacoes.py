@@ -14442,11 +14442,11 @@ MUTATIONS += [
     ('Pod E4: o Pod perdido pronto de novo diz perdido', MAIN + 'service/ProjectionMachine.kt',
      '            pod == PodLink.READY -> Headline.POD_READY\n            // A link', '            // A link', PODMACHINE),
     ('Pod E4: o Pod pronto não é lembrado', MAIN + 'service/ProjectionMachine.kt',
-     'podWasReady = state.podWasReady || link == PodLink.READY, podFailure = why,', 'podWasReady = state.podWasReady, podFailure = why,', PODMACHINE),
+     'podWasReady = seen,', 'podWasReady = state.podWasReady,', PODMACHINE),
     ('Pod E4: o Pod que não é do modo Pod muda a máquina', MAIN + 'service/ProjectionMachine.kt',
-     'if (state.phase != Phase.RUNNING || !state.podMode || unchanged) {', 'if (state.phase != Phase.RUNNING || unchanged) {', PODMACHINE),
+     'if (state.phase != Phase.RUNNING || !state.podMode) return Step(state, emptyList())\n        val link', 'if (state.phase != Phase.RUNNING) return Step(state, emptyList())\n        val link', PODMACHINE),
     ('Pod E4: o Pod que muda fora do rodar muda a máquina', MAIN + 'service/ProjectionMachine.kt',
-     'if (state.phase != Phase.RUNNING || !state.podMode || unchanged) {', 'if (!state.podMode || unchanged) {', PODMACHINE),
+     'if (state.phase != Phase.RUNNING || !state.podMode) return Step(state, emptyList())\n        val link', 'if (!state.podMode) return Step(state, emptyList())\n        val link', PODMACHINE),
     ('Pod E4: a sessão do Android Auto de pé começa o painel no modo Pod', MAIN + 'service/ProjectionNetworkRule.kt',
      '!state.networkServer && !state.podMode ->', '!state.networkServer ->', PODMACHINE),
     ('Pod E4: o servidor de rede é ouvido no modo Pod', MAIN + 'service/ProjectionNetworkRule.kt',
@@ -14662,11 +14662,9 @@ MUTATIONS += [
     ('Pod E4: o Pod que desistiu diz que procura', MAIN + 'service/ProjectionMachine.kt',
      'pod == PodLink.GAVE_UP -> Headline.POD_GAVE_UP', 'pod == PodLink.GAVE_UP -> Headline.POD_SEARCHING', PODMACHINE),
     ('Pod E4: o motivo da desistência não é guardado', MAIN + 'service/ProjectionMachine.kt',
-     'podWasReady = state.podWasReady || link == PodLink.READY, podFailure = why,', 'podWasReady = state.podWasReady || link == PodLink.READY, podFailure = null,', PODMACHINE),
+     'podFailure = event.failure.takeIf { link == PodLink.GAVE_UP },', 'podFailure = null,', PODMACHINE),
     ('Pod E4: o motivo vale em qualquer estado do Pod', MAIN + 'service/ProjectionMachine.kt',
-     'val why = event.failure.takeIf { link == PodLink.GAVE_UP }', 'val why = event.failure', PODMACHINE),
-    ('Pod E4: a mudança de motivo da desistência é ignorada', MAIN + 'service/ProjectionMachine.kt',
-     'val unchanged = link == state.pod && why == state.podFailure', 'val unchanged = link == state.pod', PODMACHINE),
+     'podFailure = event.failure.takeIf { link == PodLink.GAVE_UP },', 'podFailure = event.failure,', PODMACHINE),
     ('Pod E4: a desistência da sessão é uma queda', MAIN + 'service/PodLinks.kt',
      'PodState.GAVE_UP -> PodLink.GAVE_UP', 'PodState.GAVE_UP -> PodLink.DROPPED', PODEVENTS),
     ('Pod E4: o motivo da desistência não vai à máquina', MAIN + 'service/PodLinks.kt',
@@ -20068,8 +20066,7 @@ MUTATIONS += [
      "state.podMode -> PodAway.goneMs(state, nowMs, originMs = nowMs - sinceStartMs.coerceAtLeast(0L), riderSignMs = riderSignMs)", "state.podMode -> null", _PAT),
     ("Pod ausente: o Pod no relógio dele conta como ligado", _PAM, "val up = link == PodLink.READY && !event.onClock", "val up = link == PodLink.READY", _PAT),
     ("Pod ausente: cada tentativa de reconexão reinicia a conta", _PAM, "state.podLostAtMs ?: nowMs.takeIf", "nowMs.takeIf", _PAT),
-    ("Pod ausente: a entrada no relógio não muda o estado", _PAM, "why == state.podFailure && lostAt == state.podLostAtMs", "why == state.podFailure", _PAT),
-    ("Pod ausente: o STANDBY não é dito como sem ligação", MAIN + "service/PodLinks.kt", "state == PodState.GAVE_UP }, onClock, goneAtRest)", "state == PodState.GAVE_UP }, false, goneAtRest)", _PAT + ["PodLinksTest"]),
+    ("Pod ausente: o STANDBY não é dito como sem ligação", MAIN + "service/PodLinks.kt", "state == PodState.GAVE_UP }, onClock, goneAtRest, quietLink)", "state == PodState.GAVE_UP }, false, goneAtRest, quietLink)", _PAT + ["PodLinksTest"]),
     ("Sinais do piloto: o fim da rota conta como sinal", _PA,
      '        if (!guidance.active) return\n', '', _PAT + ["PodRouteSignsTest"]),
     ("Sinais do piloto: sem chamada também conta", _PA, "if (on) touched()", "touched()", _PAT),
@@ -26596,8 +26593,7 @@ MUTATIONS += [
     (_PR + "a corrida nova começa em repouso", MAIN + "service/PodSideEvents.kt", "        rest = PodRest.NONE\n", "", ["PodSideEventsTest"]),
     (_PR + "a corrida nova começa pronta", MAIN + "service/PodSideEvents.kt", "        told = PodLink.OFF\n", "", ["PodSideEventsTest"]),
     (_PR + "o caso simulado esquece o repouso", MAIN + "service/PodSides.kt", "PodLinks.change(session.state, session.failure, session.rest)", "PodLinks.change(session.state, session.failure)", ["PodFaultInjectionTest"]),
-    (_PR + "a máquina não guarda que foi em repouso", _PAM, "now.copy(podGoneAtRest = event.goneAtRest, podGoneFromClock = fromClock)", "now.copy(podGoneFromClock = fromClock)", ["ProjectionMachinePodTest"]),
-    (_PR + "só a mudança do repouso não é mudança", _PAM, " && event.goneAtRest == state.podGoneAtRest", "", ["ProjectionMachinePodTest"]),
+    (_PR + "a máquina não guarda que foi em repouso", _PAM, "            podGoneAtRest = event.goneAtRest,\n", "", ["ProjectionMachinePodTest"]),
     (_PR + "o sumido em repouso tem o prazo curto", _PAM, "get() = podOnClock || podGoneAtRest", "get() = podOnClock", ["PodAutoOffTest"]),
     (_PR + "o sumido em repouso é dito perdido na voz", LOSTW, " && !state.podGoneAtRest", "", PLOST),
 ]
@@ -26654,6 +26650,26 @@ MUTATIONS += [
     (_PR + "o perdido em rota que acabou tem o prazo curto", _PAM, "get() = podOnClock || podGoneAtRest", "get() = podOnClock || podGoneFromClock", _PRMT),
     (_PR + "o sumido do relógio não conta mais para o trajeto", MAIN + "trips/TripGpsRule.kt", "podOnClock = state.podAtRest,", "podOnClock = state.podOnClock,", _PRTT),
     (_PR + "o perdido em rota conta para o trajeto como no relógio", MAIN + "trips/TripGpsRule.kt", "podOnClock = state.podAtRest,", "podOnClock = state.podIdle,", _PRTT),
+]
+
+# O Pod conectado (02/01/2027): com ele ligado, com ou sem rota, o REau não se desliga sozinho; o tempo conta do fim da última ligação, a calada também.
+_PC = "Pod conectado: "
+_PCL = MAIN + "service/PodLinks.kt"
+_PCM = ["ProjectionMachinePodTest"]
+MUTATIONS += [
+    (_PC + "a parada conta desde a ida ao relógio", _PAM, "PodAway.unlinkedMs(state, nowMs, originMs", "PodAway.goneMs(state, nowMs, originMs", _PAO),
+    (_PC + "ligado ele ainda conta", _PA, " || state.podConnected) return null", ") return null", _PAO),
+    (_PC + "só a ligação com algo a mostrar segura o REau", _PA, " || state.podConnected) return null", " || state.podLinked) return null", _PAO),
+    (_PC + "a conta ignora o fim da última ligação", _PA, "since(nowMs, state.podUnlinkedAtMs ?: originMs, riderSignMs)", "since(nowMs, originMs, riderSignMs)", _PAO),
+    (_PC + "os sinais do piloto não contam", _PA, "since(nowMs, state.podUnlinkedAtMs ?: originMs, riderSignMs)", "since(nowMs, state.podUnlinkedAtMs ?: originMs, null)", _PAO),
+    (_PC + "a ligação calada não é dita", _PCL, "val quietLink = onClock && state == PodState.READY", "val quietLink = false", ["PodLinksTest"]),
+    (_PC + "o relógio sem ligação é dito ligado", _PCL, "val quietLink = onClock && state == PodState.READY", "val quietLink = onClock", ["PodLinksTest"]),
+    (_PC + "a máquina não ouve a ligação calada", _PAM, "if (up || event.quietLink) null", "if (up) null", _PCM),
+    (_PC + "cada passo sem ligação recomeça a hora", _PAM, "state.podUnlinkedAtMs ?: nowMs.takeIf { seen }", "nowMs.takeIf { seen }", _PCM),
+    (_PC + "o que nunca ligou já conta uma ligação perdida", _PAM, "state.podUnlinkedAtMs ?: nowMs.takeIf { seen }", "state.podUnlinkedAtMs ?: nowMs", _PCM),
+    (_PC + "a máquina não guarda desde quando não há ligação", _PAM, "            podUnlinkedAtMs = if (up || event.quietLink) null else state.podUnlinkedAtMs ?: nowMs.takeIf { seen },\n", "", _PCM),
+    (_PC + "o que só é procurado vale como conectado", _PAM, "pod == PodLink.READY && podUnlinkedAtMs == null", "podUnlinkedAtMs == null", _PAO),
+    (_PC + "parado ele ainda vale como conectado", _PAM, "get() = phase == Phase.RUNNING && podMode && pod == PodLink.READY && podUnlinkedAtMs == null", "get() = podMode && pod == PodLink.READY && podUnlinkedAtMs == null", _PAO),
 ]
 
 

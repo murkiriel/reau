@@ -16,8 +16,8 @@ import org.junit.Test
  * timers. The rider's time is the one of "Turn off by itself without the dash".
  */
 class PodAutoOffTest {
-    private class Ride(minutes: Int = 20, known: Boolean = true) {
-        val rig = PodRig(paired = true)
+    private class Ride(minutes: Int = 20, known: Boolean = true, paired: Boolean = true) {
+        val rig = PodRig(paired = paired)
         val signs = PodRiderSigns { rig.clock.nowMs }
         var onCall = false
 
@@ -142,16 +142,42 @@ class PodAutoOffTest {
     }
 
     @Test
-    fun `linked to again with nothing to show, the hour goes on counting from the end of its last screen`() {
-        val ride = Ride(minutes = 5)
+    fun `with the pod connected and no route it never turns itself off, and the hour counts from when the pod is gone`() {
+        // A pod that keeps the quiet link, as a real one does, and one that ends it over and over.
+        for (holds in listOf(true, false)) {
+            val ride = Ride(minutes = 5)
+            ride.rig.pod.holdsIdleLink = holds
+            ride.linkWithScreen()
+            ride.rig.session.show(PodScreen.Clock)
+            ride.run(4 * 60 * MINUTE)
+            assertTrue("$holds: four hours with no route", ride.running)
+            assertTrue("$holds: for the screen it is on its clock all along", ride.controller.state.podOnClock)
+            if (holds) assertEquals("the quiet link is up", PodState.READY, ride.rig.session.state)
+            val off = ride.rig.clock.nowMs
+            ride.rig.pod.ignitionOff()
+            ride.run(MINUTE)
+            val gone = checkNotNull(ride.controller.state.podUnlinkedAtMs)
+            assertTrue("$holds: $gone for $off", gone - off in -MINUTE..MINUTE)
+            ride.run(57 * MINUTE)
+            assertTrue("$holds", ride.running)
+            ride.run(3 * MINUTE)
+            ride.assertStopped(60, gone)
+        }
+    }
+
+    @Test
+    fun `a pod that cannot be linked to again with no route, its PIN only presumed, keeps the hour from the end of its link`() {
+        val ride = Ride(minutes = 5, paired = false)
         ride.rig.pod.holdsIdleLink = true
+        ride.rig.pod.answerPin = false
+        assertTrue(ride.rig.runUntil { ride.rig.session.state == PodState.PIN_NEEDED })
+        assertTrue(ride.rig.session.submitPin("123456"))
         ride.linkWithScreen()
         ride.rig.session.show(PodScreen.Clock)
         assertTrue(ride.rig.runUntil { ride.rig.session.state == PodState.STANDBY })
-        val ended = checkNotNull(ride.controller.state.podLostAtMs)
+        val ended = ride.rig.clock.nowMs
         ride.run(59 * MINUTE)
-        assertEquals("the quiet link is up", PodState.READY, ride.rig.session.state)
-        assertTrue(ride.controller.state.podOnClock)
+        assertEquals("not looked for", PodState.STANDBY, ride.rig.session.state)
         assertTrue(ride.running)
         ride.run(2 * MINUTE)
         ride.assertStopped(60, ended)
@@ -175,7 +201,7 @@ class PodAutoOffTest {
         assertTrue("past the hour of before", ride.running)
         ride.rig.pod.ignitionOff()
         ride.run(MINUTE)
-        val lost = checkNotNull(ride.controller.state.podLostAtMs)
+        val lost = checkNotNull(ride.controller.state.podUnlinkedAtMs)
         ride.run(58 * MINUTE)
         assertTrue(ride.running)
         ride.run(2 * MINUTE)
@@ -202,9 +228,10 @@ class PodAutoOffTest {
     }
 
     @Test
-    fun `with the trips recorded a ride with no route is not turned off, and the hour counts from the last movement`() {
+    fun `with the trips recorded a ride with no route whose pod went silent is not turned off, and the hour counts from the last movement`() {
         val ride = Ride(minutes = 5)
         ride.toTheClock()
+        ride.rig.pod.ignitionOff()
         ride.rideRecorded(3 * 60 * MINUTE)
         assertTrue("three hours with no route", ride.running)
         val arrived = checkNotNull(ride.movedMs)
@@ -218,6 +245,7 @@ class PodAutoOffTest {
     fun `leaving again before the hour is over goes on, and a touch still counts`() {
         val ride = Ride()
         ride.toTheClock()
+        ride.rig.pod.ignitionOff()
         ride.rideRecorded(30 * MINUTE)
         ride.run(50 * MINUTE)
         ride.rideRecorded(30 * MINUTE)
@@ -265,7 +293,7 @@ class PodAutoOffTest {
     }
 
     private val lost = 1_000_000L
-    private val away = Projection(phase = Phase.RUNNING, podMode = true, pod = PodLink.DROPPED, podWasReady = true, podLostAtMs = lost)
+    private val away = Projection(phase = Phase.RUNNING, podMode = true, pod = PodLink.DROPPED, podWasReady = true, podLostAtMs = lost, podUnlinkedAtMs = lost)
 
     private fun stops(state: Projection, goneMs: Long, settingMin: Long) =
         ProjectionMachine.step(state, ProjectionEvent.PodAwayDue(null), nowMs = lost + goneMs, noDashStopMs = settingMin * MINUTE).state.phase == Phase.STOPPED
@@ -286,6 +314,26 @@ class PodAutoOffTest {
         assertTrue(stops(onClock, 90 * MINUTE, 90))
         assertEquals(false, stops(away, 24 * 60 * MINUTE, 0))
         assertEquals(false, stops(onClock, 24 * 60 * MINUTE, 0))
+    }
+
+    @Test
+    fun `with a link of either kind up the machine never stops, and with none it counts from the end of the last one, not from the clock`() {
+        val onClock = away.copy(pod = PodLink.READY)
+        val quiet = onClock.copy(podUnlinkedAtMs = null)
+        val linked = quiet.copy(podLostAtMs = null)
+        for ((name, state) in listOf("quiet" to quiet, "linked" to linked)) for (setting in listOf(5L, 20L, 90L)) {
+            assertTrue(name, state.podConnected)
+            assertEquals("$name, $setting", false, stops(state, 24 * 60 * MINUTE, setting))
+        }
+        val since = onClock.copy(podUnlinkedAtMs = lost + 45 * MINUTE)
+        assertEquals(false, since.podConnected)
+        assertEquals("an hour from the clock", false, stops(since, 60 * MINUTE, 5))
+        assertEquals(false, stops(since, 105 * MINUTE - 1, 5))
+        assertTrue(stops(since, 105 * MINUTE, 5))
+        assertEquals("the screen goes on counting from the clock", 60 * MINUTE, PodAway.goneMs(since, lost + 60 * MINUTE, 0L, null))
+        assertEquals("with the quiet link up too", 60 * MINUTE, PodAway.goneMs(quiet, lost + 60 * MINUTE, 0L, null))
+        val none = listOf(Projection(), Projection(phase = Phase.RUNNING), quiet.copy(phase = Phase.STOPPED), quiet.copy(podMode = false))
+        for (state in none) assertEquals("$state", false, state.podConnected)
     }
 
     @Test

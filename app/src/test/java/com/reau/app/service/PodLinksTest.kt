@@ -27,7 +27,7 @@ class PodLinksTest {
     }
 
     @Test
-    fun `at rest it is the pod that is told, on its clock or gone, and not each step of the link made again`() {
+    fun `at rest it is the pod that is told, on its clock or gone, and of the link made again only that it is up`() {
         fun told(link: PodLink, gone: Boolean = false) = ProjectionEvent.PodChanged(link, goneAtRest = gone)
         val clock = ProjectionEvent.PodChanged(PodLink.READY, onClock = true)
         // How each state is told with the pod not at rest, on its clock, and gone: the order of PodRest.
@@ -37,7 +37,7 @@ class PodLinksTest {
             PodState.CONNECTING to listOf(told(PodLink.CONNECTING), clock, told(PodLink.CONNECTING, gone = true)),
             PodState.HANDSHAKE to listOf(told(PodLink.CONNECTING), clock, told(PodLink.CONNECTING, gone = true)),
             PodState.PIN_NEEDED to listOf(told(PodLink.PIN_NEEDED), told(PodLink.PIN_NEEDED, gone = true), told(PodLink.PIN_NEEDED, gone = true)),
-            PodState.READY to listOf(told(PodLink.READY), clock, told(PodLink.READY)),
+            PodState.READY to listOf(told(PodLink.READY), clock.copy(quietLink = true), told(PodLink.READY)),
             PodState.STANDBY to listOf(clock, clock, told(PodLink.SCANNING, gone = true)),
             PodState.RETRY_WAIT to listOf(told(PodLink.DROPPED), told(PodLink.DROPPED, gone = true), told(PodLink.DROPPED, gone = true)),
             PodState.GAVE_UP to listOf(told(PodLink.GAVE_UP), told(PodLink.GAVE_UP, gone = true), told(PodLink.GAVE_UP, gone = true)),
