@@ -79,6 +79,7 @@ class PodFaultInjectionTest {
         assertTrue(sides.contains("com.reau.app.devtools.PodFaultInjection.take()?.let(::simulate)"))
         assertTrue(sides.contains("holdMs = com.reau.app.devtools.PodFaultInjection.HOLD_MS,"))
         assertTrue(sides.contains("caseHold.serve(fake)"))
+        assertTrue("what is told after it is the session's own, a pod at rest with it", sides.contains("real = { PodLinks.change(session.state, session.failure, session.rest) },"))
         assertTrue(sides.contains("handler.removeCallbacks(ticker)\n        caseHold.cancel()\n        session.stop()"))
         assertTrue(sides.contains("com.reau.app.devtools.PodFaultInjection.reset()"))
         // The session itself is not touched by a case: no drop, no stop, no give-up from here.

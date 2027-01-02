@@ -247,6 +247,9 @@ object PodGatt {
         else -> null
     }
 
+    /** Whether a scan that Android took can find anything on an Android of this [sdk]: on 10 and 11 one taken with the phone's Location off brings no result, and nothing else says so. */
+    fun scanSees(sdk: Int, locationOn: () -> Boolean): Boolean = !PodPermissions.needsLocationSwitch(sdk) || locationOn()
+
     /** The line of the ride log for a scan that cannot start, one for each cause. */
     fun scanBlockLine(block: ScanBlock): String = when (block) {
         ScanBlock.PERMISSION -> "scan: the nearby devices permission is missing, the pod will not be found until it is given"

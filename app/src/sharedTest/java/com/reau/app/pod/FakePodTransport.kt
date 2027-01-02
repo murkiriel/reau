@@ -15,7 +15,8 @@ data class PodRx(val atMs: Long, val bytes: ByteArray) {
 /**
  * A simple pod of our own and the Bluetooth in front of it, for the tests of [PodSession]: it advertises, takes a connection, checks every frame's
  * CRC (a bad one gets a NACK), answers the handshake and the PIN, draws the screens it is sent and drops the link by itself when no frame comes for
- * [watchdogMs] (and then advertises again at once). A link the phone ends makes it silent until [ignition]. Written from the protocol's facts alone.
+ * [watchdogMs] (and then advertises again at once). A link the phone ends makes it silent until [ignition]. Written from the protocol's facts alone. By default it is more eager
+ * than a real one, which is found for a while only ([advertisesForMs]) and keeps a link on which nothing was drawn ([holdsIdleLink]).
  *
  * Everything the transport tells the session is delayed (it is posted, as a real stack does) and delivered by [step], which the test rig calls as the
  * virtual time goes on. The knobs are plain properties.
@@ -27,11 +28,26 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
     /** The phone's Bluetooth: off, nothing is found (the session does not scan then; the knob is read when it starts a search). */
     override var bluetoothOn: Boolean = true
 
+    /** Off, a scan is taken and brings nothing, as on a phone that keeps its results back. */
+    override var scanSees: Boolean = true
+
+    /** Off, no pod is kept: any other may be the one found. */
+    override var podKept: Boolean = true
+
     // The pod.
     var advertising = true
+
+    /** How long it can be found after the ignition and after a link it ends, as a real one (some 30 s); null is for ever. */
+    var advertisesForMs: Long? = null
+    private var adverts = 0
+    private var off = false
     var pin = "123456"
     var pairedWith = false
     var watchdogMs = 5_000L
+
+    /** The watchdog counts only on a link on which a screen or a call was drawn: one that got nothing but the handshake stays up. */
+    var holdsIdleLink = false
+    private var drawn = false
     var answerPin = true
     var answerNav = true
 
@@ -57,9 +73,10 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
 
     override fun confirmPod() = onConfirm()
 
-    /** The virtual time of each [connect] and each [startScan]. */
+    /** The virtual time of each [connect], each [startScan] and each [startQuietScan]. */
     val connectAts = ArrayList<Long>()
     val scanAts = ArrayList<Long>()
+    val quietScanAts = ArrayList<Long>()
 
     // What the pod saw and shows.
     val received = ArrayList<PodRx>()
@@ -84,6 +101,9 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
     var podDrops = 0
         private set
     private var connects = 0
+
+    /** Counts the connections asked for and ended: one that was ended while under way does not come up. */
+    private var dials = 0
     private var lastRxMs = 0L
     private var lastScreenMs = -1L
 
@@ -102,13 +122,24 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
     override fun startScan() {
         scans++
         scanAts += clock.nowMs
+        listen()
+    }
+
+    override fun startQuietScan() {
+        quietScanAts += clock.nowMs
+        listen()
+    }
+
+    private fun listen() {
         scanning = true
-        if (advertising && !linked) {
-            post(scanDelayMs) {
-                if (scanning && advertising && !linked) {
-                    hasKnownPod = true
-                    listener?.onPodFound()
-                }
+        if (advertising && !linked) hear()
+    }
+
+    private fun hear() {
+        post(scanDelayMs) {
+            if (scanning && scanSees && advertising && !linked) {
+                hasKnownPod = true
+                listener?.onPodFound()
             }
         }
     }
@@ -125,12 +156,14 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
             return
         }
         if (!advertising || linked) return
+        val mine = ++dials
         post(connectDelayMs) {
-            if (advertising && !linked) {
+            if (mine == dials && advertising && !linked) {
                 linked = true
                 advertising = false
                 lastRxMs = clock.nowMs
                 showingPin = false
+                drawn = false
                 listener?.onConnected()
                 dropAfterLinkMs?.let { after -> post(after) { dropByPod() } }
             }
@@ -155,6 +188,7 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
     }
 
     override fun disconnect() {
+        dials++
         if (linked) {
             linked = false
             advertising = false
@@ -167,24 +201,31 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
 
     // ---- The pod ----
 
-    /** Switches the pod off and on: it advertises again. */
+    private fun advertise() {
+        val mine = ++adverts
+        advertising = !off
+        advertisesForMs?.let { ms -> post(ms) { if (mine == adverts) advertising = false } }
+    }
+
+    /** Switches the pod on, or off and on: it advertises again. */
     fun ignition() {
-        advertising = true
-        if (scanning && !linked) {
-            post(scanDelayMs) {
-                if (scanning && advertising && !linked) {
-                    hasKnownPod = true
-                    listener?.onPodFound()
-                }
-            }
-        }
+        off = false
+        advertise()
+        if (scanning && !linked) hear()
+    }
+
+    /** Switches the pod off: it is not found until [ignition], and the phone takes its link, if there is one, as lost [noticedMs] later. */
+    fun ignitionOff(noticedMs: Long = 5_000L) {
+        off = true
+        advertising = false
+        if (linked) post(noticedMs) { loseLink() }
     }
 
     /** The pod ends the link itself (its watchdog, or the rider switches it off) and advertises again at once. */
     fun dropByPod(advertiseAgain: Boolean = true) {
         if (!linked) return
         linked = false
-        advertising = advertiseAgain
+        if (advertiseAgain) advertise() else advertising = false
         screen = null
         callOverlay = false
         podDrops++
@@ -200,7 +241,7 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
     fun loseLink() {
         if (!linked) return
         linked = false
-        advertising = true
+        advertise()
         screen = null
         post(postDelayMs) { listener?.onDisconnected(PodDropCause.OTHER) }
     }
@@ -226,10 +267,14 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
             PodProtocol.OP_NAV -> {
                 screen = bytes
                 callOverlay = false
+                drawn = true
                 lastScreenMs = clock.nowMs
                 if (answerNav) say(PodProtocol.seal(byteArrayOf(PodProtocol.RX_NAV_ACK.toByte())))
             }
-            PodProtocol.OP_CALL -> callOverlay = bytes[1].toInt() == PodCallState.RINGING.code
+            PodProtocol.OP_CALL -> {
+                callOverlay = bytes[1].toInt() == PodCallState.RINGING.code
+                drawn = true
+            }
         }
     }
 
@@ -257,9 +302,11 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
     /** The time of the next thing that will happen on its own (an event posted, or the watchdog), [Long.MAX_VALUE] when nothing. */
     fun nextEventMs(): Long {
         val posted = events.minOfOrNull { it.atMs } ?: Long.MAX_VALUE
-        val watchdog = if (linked) lastRxMs + watchdogMs else Long.MAX_VALUE
+        val watchdog = if (watched) lastRxMs + watchdogMs else Long.MAX_VALUE
         return minOf(posted, watchdog)
     }
+
+    private val watched get() = linked && !off && (drawn || !holdsIdleLink)
 
     /** Runs what is due at the current virtual time, then the pod's watchdog. */
     fun step() {
@@ -268,6 +315,6 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
             events.remove(due)
             due.run()
         }
-        if (linked && clock.nowMs - lastRxMs >= watchdogMs) dropByPod()
+        if (watched && clock.nowMs - lastRxMs >= watchdogMs) dropByPod()
     }
 }

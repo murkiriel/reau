@@ -19,6 +19,7 @@ import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -78,6 +79,13 @@ class AndroidPodTransport(
 
     /** Whether the phone's Bluetooth is on (no permission asked); a phone with no adapter counts as on, and the scan says it is not there. */
     override val bluetoothOn: Boolean get() = adapter?.isEnabled ?: true
+
+    /** Whether the scan last asked for was started and Android said of no failure since ([ScanCallback.onScanFailed]). */
+    @Volatile private var scanTaken = false
+
+    /** With the phone's Location off an older Android takes the scan and keeps the results back ([PodGatt.scanSees]): it is started all the same, since not every phone does. */
+    override val scanSees: Boolean get() = scanTaken &&
+        PodGatt.scanSees(Build.VERSION.SDK_INT) { appContext.getSystemService(LocationManager::class.java)?.isLocationEnabled != false }
 
     /** Counts the links tried: a callback of an older one is not the current one's and is dropped. */
     @Volatile private var generation = 0
@@ -144,8 +152,11 @@ class AndroidPodTransport(
 
     override fun startScan() = post { doStartScan() }
 
-    private fun doStartScan() {
+    override fun startQuietScan() = post { doStartScan(quiet = true) }
+
+    private fun doStartScan(quiet: Boolean = false) {
         doStopScan()
+        scanTaken = false
         picker.newWindow()
         // The permission and the Bluetooth are two causes, told apart and once each: the scan comes again every 30 s with the same trouble.
         val block = PodGatt.scanBlock(allowed(), adapter?.isEnabled == true)
@@ -163,17 +174,30 @@ class AndroidPodTransport(
         val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(PodGatt.SERVICE_UUID))
         store.address?.let { filter.setDeviceAddress(it) }
         val filters = listOf(filter.build())
-        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+        // The light scan listens a quarter of the time, with the screen on or off. The lowest mode is half a second in ten with the screen off: three moments in the 30 s a pod calls for, too few to count on.
+        val mode = if (quiet) ScanSettings.SCAN_MODE_BALANCED else ScanSettings.SCAN_MODE_LOW_LATENCY
+        val settings = ScanSettings.Builder().setScanMode(mode).build()
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) = post { scanned(result) }
 
-            override fun onScanFailed(errorCode: Int) = say("scan: failed, error $errorCode")
+            override fun onScanFailed(errorCode: Int) {
+                val failed = this
+                post { scanFailed(failed, errorCode) }
+            }
         }
         if (secure("scan") { scanner.startScan(filters, settings, callback) } != null) {
             scanCallback = callback
             blockNote.started()
-            say("scan: started")
+            scanTaken = true
+            // The light one comes again every 30 s for as long as the pod is away: the session says when it begins and what it finds.
+            if (!quiet) say("scan: started")
         }
+    }
+
+    /** Android gave the scan up. One that was stopped already says nothing of the one after it. */
+    private fun scanFailed(callback: ScanCallback, errorCode: Int) {
+        if (callback === scanCallback) scanTaken = false
+        say("scan: failed, error $errorCode")
     }
 
     /** A result of the scan: a device named as the pod is wins at once; any other that offers the service is taken only if no such pod shows in [PodGatt.OTHERS_GRACE_MS]. */

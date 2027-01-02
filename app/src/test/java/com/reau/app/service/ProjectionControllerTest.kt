@@ -184,6 +184,70 @@ class ProjectionControllerTest {
         assertEquals(listOf("noDashStopped 5", "stopAndroidAuto", "stopDash", "release"), calls.filterNot { it.startsWith("cancel") || it.startsWith("schedule") })
     }
 
+    /** A Wi-Fi that comes and goes, or a radio switched off and on, cuts every wait, so that no retry ever falls due: the return itself looks at the rider's limit. */
+    @Test
+    fun `a Wi-Fi that keeps coming back is held to the rider's limit too, and what its returns are worth is in the log`() {
+        val network = Triple(listOf(BikeNetworkAvailable), "the bike's Wi-Fi came back", "the bike's Wi-Fi is back or the dash was seen")
+        val phone = "the phone's Wi-Fi is on again"
+        val radio = Triple(listOf(ProjectionEvent.WifiRadio(false), ProjectionEvent.WifiRadio(true)), phone, phone)
+        for ((back, came, cut) in listOf(network, radio)) for ((limitMs, tap) in listOf(5 * 60_000L to false, 5 * 60_000L to true, 0L to false)) {
+            var now = 0L
+            val said = mutableListOf<Pair<Long, String>>()
+            val ports = object : Recording() {
+                override fun dashTapPending() = tap
+            }
+            val c = ProjectionController(ports, { said += now / 1_000 to it }, clock = { now }, noDashStopMs = { limitMs })
+            c.submit(Start)
+            c.submit(DashChanged(DashLink.DROPPED))
+            while (c.state.phase == Phase.RUNNING && now < 30 * 60_000L) {
+                now += 20_000L
+                back.forEach(c::submit)
+                c.submit(DashChanged(DashLink.DROPPED))
+            }
+            fun saidAt(text: String) = said.filter { text in it.second }.map { it.first }
+            val stops = limitMs > 0L && !tap
+            assertEquals("no limit is none, nor is there one with only the rider's tap missing", stops, c.state.phase == Phase.STOPPED)
+            // The third return is told again at 120 s, and there the dash goes for the last time the limit counts from: the later return, at 400 s, does not move the stop.
+            assertEquals(if (stops) 420_000L else 30 * 60_000L, now)
+            val began = "projection: $came with no dash up yet"
+            val (over, stop) = "in this absence): the waits between tries start over" to "the time to stop by itself"
+            assertEquals(listOf(20L, 60L, 100L), (1..3).flatMap { saidAt("$began ($it $over, as does $stop") })
+            assertEquals(listOf(400L), saidAt("$began (4 $over, $stop does not"))
+            assertEquals("nothing else is said of them", if (stops) 4 else 8, saidAt("start over").size)
+            val tries = (20L..(if (stops) 400L else 1_800L) step 20L).toList()
+            assertEquals("a try for each return, and none for the one that stops it", tries, saidAt("projection: $cut: the dash is tried now, not when the wait ends"))
+            assertEquals("and nothing of another cause", tries, saidAt("the dash is tried now"))
+        }
+    }
+
+    /** As with the returns: a dash seen at every scan, with no link made, cuts each wait, and no retry would ever fall due to look at the limit. */
+    @Test
+    fun `a dash seen again and again with no link is held to the rider's own limit, with the longest wait over it`() {
+        for ((minutes, tap) in listOf(5 to false, 20 to false, 5 to true, 0 to false)) {
+            calls.clear()
+            var now = 0L
+            val said = mutableListOf<Pair<Long, String>>()
+            val ports = object : Recording() {
+                override fun dashTapPending() = tap
+            }
+            val c = ProjectionController(
+                ports, { said += now to it }, clock = { now }, onNoDashStop = { calls += "noDashStopped $it" }, noDashStopMs = { minutes * 60_000L },
+            )
+            c.submit(Start)
+            c.submit(DashChanged(DashLink.DROPPED))
+            while (c.state.phase == Phase.RUNNING && now < 60 * 60_000L) {
+                now += 1_500L
+                c.submit(ProjectionEvent.DashSighted)
+                c.submit(DashChanged(DashLink.DROPPED))
+            }
+            val stops = minutes > 0 && !tap
+            assertEquals(if (stops) (minutes + 1) * 60_000L else 60 * 60_000L, now)
+            assertEquals(if (stops) listOf("noDashStopped $minutes") else emptyList<String>(), calls.filter { it.startsWith("noDash") })
+            val tried = said.filter { it.second == "projection: the bike's Wi-Fi is back or the dash was seen: the dash is tried now, not when the wait ends" }
+            assertEquals("each sighting but the one that stops it", now - if (stops) 1_500L else 0L, tried.last().first)
+        }
+    }
+
     @Test
     fun `there is no limit while only the rider's tap is missing, and a link that cannot tell keeps it`() {
         var now = 0L

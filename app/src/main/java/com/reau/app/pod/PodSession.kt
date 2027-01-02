@@ -25,7 +25,10 @@ enum class PodState {
     /** The link was lost; another try comes after a pause. */
     RETRY_WAIT,
 
-    /** The pod ended the link while nothing was to be shown (it is back on its clock); a new screen connects again. */
+    /**
+     * There is no link and nothing is to be shown: the pod is back on its clock, or gone ([PodSession.rest]). A light scan looks for it all the while ([PodRestSearch]); a new screen starts the search of a lost one,
+     * which comes back here when that screen is over before the pod is found.
+     */
     STANDBY,
 
     /** Stopped trying; [PodSession.failure] says why. [PodSession.start] begins again. */
@@ -66,9 +69,11 @@ enum class PodFailure { NOT_FOUND, PIN_REFUSED, PIN_TIMEOUT }
  *    gives up only when none does.
  * 3. READY: the screen asked for ([show]) is written at once if it is news and again every second whatever it is (the pod drops the link some 5 s after
  *    the last one). While a call rings ([setCallRinging]) only `40 05` goes, every second, and the screen waits; when the call ends the screen goes again at
- *    once. No screen ([PodScreen.Clock]) means nothing is sent: the pod ends the link by itself and is on its clock again; the session then waits
- *    ([PodState.STANDBY]) and connects when a screen is asked for. It never ends a link itself for that: after a link the phone ended, the pod does not
- *    advertise until it is switched off and on.
+ *    once. No screen ([PodScreen.Clock]) means nothing is sent: the pod ends the link by itself and is on its clock again ([PodState.STANDBY]). It is then
+ *    looked for lightly and linked to again with nothing sent ([PodRestSearch]), so a pod that is switched off is noticed and one switched on again is not missed; a screen asked for
+ *    goes to that link at once, or starts the search of 1. That one ends as it began when its screen is over first: the window that is open is seen to its end, and the light scans go on from there, with no time
+ *    limit. Only a pod known to be paired: another would show its PIN at each link, and is left alone until a screen is asked for.
+ *    The session never ends a link itself for want of a screen: after a link the phone ended, the pod does not advertise until it is switched off and on.
  * 4. A link the session ends itself ([PodDropCause.LOCAL]): a write that is not over in 5 s (the watchdog), or three failed writes in a row.
  * 5. A reply that starts with 02 ([PodReply.Unexpected02]) is not proven to be a NACK of a screen (02 and 04 to 0A belong to the channel that updates the pod's
  *    software): it is logged as unexpected, never answered, and the last frame is sent again (harmless). The third in a row (one older than 5 s is forgotten)
@@ -120,6 +125,12 @@ class PodSession(
          * gap, and the loop may be asleep until the next repeat of the screen, a second later. Said once for each gap, and not after a failed write.
          */
         fun onHeld(delayMs: Long) {}
+
+        /**
+         * What is known of the pod with nothing to show on it is now [rest]. When the state changes too, [onState] comes first; but a lost pod that no screen waits for any more is told as gone before its
+         * [PodState.STANDBY], which alone would be a pod on its clock.
+         */
+        fun onRest(rest: PodRest) {}
     }
 
     private enum class Kind { SEND, ASK_PIN, READY }
@@ -179,9 +190,20 @@ class PodSession(
     /** The candidate lost a link once and is to be connected to again directly, or is being: the next link lost sends it behind the others. */
     private var secondTry = false
 
-    /** When [PodState.BLUETOOTH_OFF] looks at the Bluetooth by itself next, and whether it began from a ready link with no screen wanted ([bluetoothChanged]). */
+    /** When [PodState.BLUETOOTH_OFF] looks at the Bluetooth by itself next, and whether it began with no screen wanted, from a ready link or at rest ([bluetoothChanged]). */
     private var bluetoothPollAtMs = NEVER
     private var offToStandby = false
+
+    /** A link was ready since [start]. Until one is, the search is the rider's own Ligar, with its time limit, whatever there is to show. */
+    private var linkedOnce = false
+
+    private val room = PodScanRoom { readClock() }
+
+    /** The link of a pod with nothing to show on it. */
+    private val rests = PodRestSearch(transport, room, log) { events?.onRest(it) }
+
+    /** What is known of the pod while nothing is to be shown on it, whatever its link does meanwhile ([state]). Can be read from any thread. */
+    val rest: PodRest get() = rests.rest
 
     private val steps = ArrayDeque<Step>()
     private var pinTries = 0
@@ -222,6 +244,7 @@ class PodSession(
         preferScan = false
         pinFailure = null
         secondTry = false
+        linkedOnce = false
         transport.newSearch()
         searchStartMs = now
         beginSearch(now)
@@ -237,6 +260,7 @@ class PodSession(
         transport.disconnect()
         reset()
         setState(PodState.IDLE)
+        rests.end()
     }
 
     /** What the pod should show from now on; [PodScreen.Clock] stops the screens. */
@@ -251,24 +275,32 @@ class PodSession(
         pump(now)
     }
 
-    /** After a change of what is wanted: a link that is down because nothing was wanted comes back. */
+    /** After a change of what is wanted: the rest is over. A link that is down comes back by the search of a lost one, with the whole of its time; one being made at rest goes on. */
     private fun linkWanted(before: Boolean, now: Long) {
-        if (!before && wantsLink() && state == PodState.STANDBY) beginSearch(now)
+        if (before || !wantsLink() || rest == PodRest.NONE) return
+        rests.hold()
+        failures = 0
+        searchStartMs = now
+        if (state == PodState.STANDBY) beginSearch(now)
+        rests.end()
     }
 
     /**
      * The phone's Bluetooth went [on] or off (the caller hears Android's broadcast while the session runs). Off: the link and the scan end and the state is [PodState.BLUETOOTH_OFF], with the same clean-up as
      * a link that was lost. On, while it waited for that: the search starts again at once, with a scan (a pod found before the Bluetooth went off is no use) and the count of the failures from zero.
-     * Nothing happens when the session is not running ([PodState.IDLE]) or gave up ([start] looks at the Bluetooth itself), nor in [PodState.STANDBY]: the pod ended that link because nothing
-     * was to be shown, there is no link to lose and none is wanted, so the rider is not told of a loss; when a screen is asked for ([show]) the search begins and finds the Bluetooth as it is then
-     * ([beginSearch]). A link that was ready with no screen wanted (the pod about to end it) comes back to STANDBY, not to a search, when the Bluetooth is on again.
+     * Nothing happens when the session is not running ([PodState.IDLE]) or gave up ([start] looks at the Bluetooth itself), nor in a [PodState.STANDBY] in which the pod is not looked for (not known to be
+     * paired): there is no link to lose and none is wanted, so the rider is not told of a loss; when a screen is asked for ([show]) the search begins and finds the Bluetooth as it is then
+     * ([beginSearch]). With no screen wanted, a link that was ready and a pod at rest ([rest]) come back to STANDBY and its light search, not to the other one, when the Bluetooth is on again; and so does a
+     * pod whose screen was over while the Bluetooth was off ([searchOn]).
      */
     @Synchronized
     fun bluetoothChanged(on: Boolean) {
-        if (state == PodState.IDLE || state == PodState.GAVE_UP || state == PodState.STANDBY) return
+        if (state == PodState.IDLE || state == PodState.GAVE_UP) return
+        if (state == PodState.STANDBY && !rests.looking) return
         if (!on) {
             if (state == PodState.BLUETOOTH_OFF) return
-            offToStandby = state == PodState.READY && !wantsLink()
+            offToStandby = state == PodState.READY && !wantsLink() || rest != PodRest.NONE
+            rests.hold()
             transport.stopScan()
             transport.disconnect()
             reset()
@@ -295,10 +327,10 @@ class PodSession(
         searchStartMs = now
         if (standby) {
             log("pod: Bluetooth turned on, back on its clock")
-            setState(PodState.STANDBY)
+            standBy(now, pauseMs = 0L)
         } else {
             log("pod: Bluetooth turned on, scanning again")
-            beginSearch(now)
+            searchOn(now)
         }
     }
 
@@ -311,6 +343,11 @@ class PodSession(
         } else {
             bluetoothPollAtMs = now + BLUETOOTH_POLL_MS
         }
+    }
+
+    /** At rest with no link: the light search goes on, and is the one to notice a Bluetooth that is off when its broadcast was lost. */
+    private fun tickStandby(now: Long) {
+        if (rests.looking && now >= rests.dueMs && !transport.bluetoothOn) bluetoothChanged(on = false) else rests.tick(now)
     }
 
     /** A call is ringing (the pod draws its overlay while `40 05` comes every second) or it is not. */
@@ -353,9 +390,10 @@ class PodSession(
             PodState.HANDSHAKE -> tickHandshake(now)
             PodState.PIN_NEEDED -> tickPin(now)
             PodState.READY -> tickReady(now)
-            PodState.RETRY_WAIT -> if (now >= retryAtMs) beginSearch(now)
+            PodState.RETRY_WAIT -> if (now >= retryAtMs) searchOn(now)
             PodState.BLUETOOTH_OFF -> tickBluetoothOff(now)
-            PodState.IDLE, PodState.STANDBY, PodState.GAVE_UP -> Unit
+            PodState.STANDBY -> tickStandby(now)
+            PodState.IDLE, PodState.GAVE_UP -> Unit
         }
         pump(now)
     }
@@ -383,7 +421,8 @@ class PodSession(
             PodState.READY -> due += readyDue()
             PodState.RETRY_WAIT -> due += retryAtMs
             PodState.BLUETOOTH_OFF -> due += bluetoothPollAtMs
-            PodState.IDLE, PodState.STANDBY, PodState.GAVE_UP -> Unit
+            PodState.STANDBY -> due += rests.dueMs
+            PodState.IDLE, PodState.GAVE_UP -> Unit
         }
         writer.nextStartMs.takeIf { it != NEVER }?.let { due += it }
         if (writer.inFlightSinceMs != NEVER) due += writer.inFlightSinceMs + WATCHDOG_MS
@@ -395,7 +434,7 @@ class PodSession(
 
     @Synchronized
     override fun onPodFound() {
-        if (state != PodState.SCANNING) return
+        if (state != PodState.SCANNING && (state != PodState.STANDBY || !rests.found())) return
         transport.stopScan()
         scanning = false
         pinFailure = null
@@ -531,28 +570,58 @@ class PodSession(
         } else {
             // The candidate that lost a link was found too long ago for the direct try: it goes behind the others now.
             if (secondTry) candidateFailed()
-            scanning = true
-            scanStartMs = now
             setState(PodState.SCANNING)
+            openWindow(now)
+        }
+    }
+
+    /** A window of the search opens, or, when Android would refuse one more scan, waits for the moment it takes it ([PodScanRoom]). */
+    private fun openWindow(now: Long) {
+        val left = room.leftMs(light = false)
+        scanning = left == 0L
+        if (scanning) {
+            scanStartMs = now
+            room.taken()
             transport.startScan()
+        } else {
+            scanResumeMs = now + left
         }
     }
 
     private fun tickScan(now: Long) {
-        if (now - searchStartMs >= SEARCH_LIMIT_MS) {
-            transport.stopScan()
-            giveUp(PodFailure.NOT_FOUND)
-        } else if (scanning && now - scanStartMs >= SCAN_WINDOW_MS) {
+        val over = scanning && now - scanStartMs >= SCAN_WINDOW_MS
+        if (over) {
             transport.stopScan()
             scanning = false
             scanResumeMs = now + SCAN_PAUSE_MS
+        }
+        if (nobodyWaits()) {
+            // The window that is open is seen to its end: the pod may be calling now.
+            if (!scanning) backToRest(now, pauseMs = (scanResumeMs - now).coerceAtLeast(0L))
+        } else if (now - searchStartMs >= SEARCH_LIMIT_MS) {
+            transport.stopScan()
+            giveUp(PodFailure.NOT_FOUND)
+        } else if (over) {
             // No other device showed in the window after a candidate's PIN failed: the end the search always had.
             pinFailure?.let(::giveUp)
         } else if (!scanning && now >= scanResumeMs) {
-            scanning = true
-            scanStartMs = now
-            transport.startScan()
+            openWindow(now)
         }
+    }
+
+    /** Whether the pod can be looked for with nothing to show: one not known to be paired would show its PIN at each link. */
+    private fun findable(): Boolean = paired && transport.podKept
+
+    /** Whether a lost pod is being looked for and what was to be shown on it is over: there is no screen to hurry for, nor anything to give up. */
+    private fun nobodyWaits(): Boolean = linkedOnce && findable() && !wantsLink()
+
+    /** The next try for a pod with no link: the search goes on, or, with nobody waiting for it any more, gives its place to the light one. */
+    private fun searchOn(now: Long) = if (nobodyWaits()) backToRest(now, pauseMs = 0L) else beginSearch(now)
+
+    /** The search of a lost pod ends with no screen waiting for it: it is told as gone, and that first ([Events.onRest]), and looked for lightly from [pauseMs] on. */
+    private fun backToRest(now: Long, pauseMs: Long) {
+        rests.lost()
+        standBy(now, pauseMs)
     }
 
     private fun giveUp(why: PodFailure) {
@@ -607,8 +676,8 @@ class PodSession(
         if (wasReady) {
             searchStartMs = now
             if (!wantsLink()) {
-                setState(PodState.STANDBY)
-                log("pod: link ended by the pod, back on its clock")
+                standBy(now, rests.overMs(now, cause))
+                log(if (cause == PodDropCause.POD) "pod: link ended by the pod, back on its clock" else "pod: link lost with nothing to show")
                 return
             }
         } else {
@@ -618,7 +687,15 @@ class PodSession(
         scheduleRetry(now, cause)
     }
 
+    /** Nothing to show and no link: the light search goes on from [pauseMs] on, but for a pod not known to be paired, which would show its PIN at each link. */
+    private fun standBy(now: Long, pauseMs: Long) {
+        setState(PodState.STANDBY)
+        rests.wait(now, if (findable()) now + pauseMs else NEVER)
+    }
+
+    /** A try that made no link, or a link ended from this side: another one comes after a pause. At rest that is the light search's, and the pod is told as it was. */
     private fun scheduleRetry(now: Long, cause: PodDropCause) {
+        if (rest != PodRest.NONE) return standBy(now, rests.missedMs(cause))
         retryAtMs = now + retryDelayMs(cause, failures)
         setState(PodState.RETRY_WAIT)
         log("pod: link lost, trying again in ${retryAtMs - now} ms")
@@ -719,10 +796,12 @@ class PodSession(
     private fun becomeReady(now: Long) {
         failures = 0
         secondTry = false
+        linkedOnce = true
         searchStartMs = now
         writer.lastOkMs = now
         setState(PodState.READY)
         log("pod: ready")
+        rests.linked(now)
         // Once a link (a link is made ready once), after the clock and the two version pings and before the first screen (the control frames go first): the pod may not answer, and
         // then there is no serial.
         writer.queue(PodProtocol.serialRequest())

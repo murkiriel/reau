@@ -36,7 +36,7 @@ internal enum class TripPanel {
     /** It is connected. */
     HERE,
 
-    /** Nothing: it is yet to connect since Ligar, or it is a Pod on its clock. */
+    /** Nothing: it is yet to connect since Ligar, or it is a Pod on its clock, or gone from there. */
     SILENT,
 
     /** It was connected and is not: the bike was switched off, or the link alone fell. */
@@ -66,7 +66,10 @@ internal data class TripFacts(
     val serverOnly: Boolean = false,
     /** The dash or the Pod is connected now. */
     val linked: Boolean = false,
-    /** The Pod went back to its clock for lack of a route, which is also what it does when the bike is switched off. */
+    /**
+     * The Pod went back to its clock for lack of a route, which is also what it does when the bike is switched off; found missing since or not ([Projection.podAtRest]). A Pod lost with a route on is not, nor does it
+     * become so when the route is over: the rider who ends it on the phone has most likely left the bike.
+     */
     val podOnClock: Boolean = false,
     /** "Onde estacionei" is on: where the bike is left is kept. */
     val keepsSpot: Boolean = true,
@@ -78,7 +81,7 @@ internal data class TripFacts(
         running = state.phase == Phase.RUNNING,
         serverOnly = state.networkServer && !state.podMode && !state.card,
         linked = state.phase == Phase.RUNNING && if (state.podMode) state.podLinked else state.dash == DashLink.READY,
-        podOnClock = state.podOnClock,
+        podOnClock = state.podAtRest,
         podMode = state.podMode,
     )
 }
@@ -95,8 +98,8 @@ internal object TripGpsRule {
     const val QUIET_MS = 8 * 60_000L
 
     /**
-     * The same with the Pod on its clock, when a ride with no route and a bike switched off look alike: the hour after which REau turns itself off. With "Sem limite" picked, REau stays on past it and the GPS does not, for the
-     * battery: a bike that leaves after a longer stop is seen from the next sign of the rider on (a route, a touch on REau, a call), or from the Pod connecting.
+     * The same with the Pod on its clock, when a ride with no route and a bike switched off look alike: the hour after which REau turns itself off with the Pod gone. With "Sem limite" picked, or the Pod connected,
+     * REau stays on past it and the GPS does not, for the battery: a bike that leaves after a longer stop is seen from the next sign of the rider on (a route, a touch on REau, a call), or from the Pod connecting.
      */
     const val ON_CLOCK_MS = PodAway.ON_CLOCK_STOP_MS
 

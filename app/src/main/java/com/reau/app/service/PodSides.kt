@@ -232,7 +232,7 @@ internal class PodSides(
     /** A debug build's simulated case ([com.reau.app.devtools.PodFaultInjection]): the machine is told the fake state, and the session's real one after [com.reau.app.devtools.PodFaultInjection.HOLD_MS]. */
     private val caseHold = PodCaseHold(
         report = report,
-        real = { PodLinks.change(session.state, session.failure) },
+        real = { PodLinks.change(session.state, session.failure, session.rest) },
         schedule = { delayMs, action ->
             val run = Runnable(action)
             handler.postDelayed(run, delayMs)

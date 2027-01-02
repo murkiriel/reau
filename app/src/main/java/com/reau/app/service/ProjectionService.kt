@@ -537,7 +537,7 @@ class ProjectionService : Service() {
         screenKeeper = ScreenKeeper(
             this, { SettingsStore.open(this).load() },
             panelAbsentMs = ::panelAbsentMs,
-            podOnClock = { controller.state.podOnClock },
+            podOnClock = { controller.state.podAtRest },
         )
         worker = Executors.newSingleThreadScheduledExecutor { Thread(it, "projection") }
         pacer = HeadlinePacer(

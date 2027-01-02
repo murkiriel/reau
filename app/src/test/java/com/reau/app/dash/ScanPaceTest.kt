@@ -30,6 +30,20 @@ class ScanPaceTest {
     }
 
     @Test
+    fun `what is left until the next is due goes down to nothing, and is nothing before the first`() {
+        assertEquals(0L, pace.leftMs())
+        assertTrue(pace.take(onlyIfDue = true))
+        assertEquals(ScanPace.EVERY_MS, pace.leftMs())
+        now += ScanPace.EVERY_MS - 1
+        assertEquals(1L, pace.leftMs())
+        now += 1
+        assertEquals(0L, pace.leftMs())
+        now += 60_000
+        assertEquals("a pace long past is not owed", 0L, pace.leftMs())
+        assertTrue(pace.take(onlyIfDue = true))
+    }
+
+    @Test
     fun `the screen and the projection together never pass what Android takes`() {
         val taken = mutableListOf<Long>()
         repeat(1_200) {

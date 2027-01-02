@@ -163,6 +163,122 @@ class ProjectionMachinePodTest {
     }
 
     @Test
+    fun `a pod gone with nothing to show is lost in the headline, from the instant it went to its clock, until it is linked again`() {
+        fun at(nowMs: Long, event: ProjectionEvent): List<ProjectionEffect> {
+            val step = ProjectionMachine.step(state, event, nowMs)
+            state = step.state
+            return step.effects
+        }
+        running()
+        on(AndroidAutoChanged(AaLinkState.ACTIVE))
+        at(1_000L, PodChanged(PodLink.READY))
+        at(5_000L, PodChanged(PodLink.READY, onClock = true))
+        assertTrue(state.podOnClock)
+        assertTrue(state.podAtRest)
+        assertEquals(Headline.POD_READY, state.headline)
+        for ((nowMs, link) in listOf(9_000L to PodLink.SCANNING, 20_000L to PodLink.CONNECTING, 21_000L to PodLink.SCANNING)) {
+            assertTrue(at(nowMs, PodChanged(link, goneAtRest = true)).isEmpty())
+            assertEquals("$link", Headline.POD_LOST, state.headline)
+            assertEquals("$link", 5_000L, state.podLostAtMs)
+            assertTrue("$link", state.podAtRest)
+            assertFalse("$link", state.podOnClock || state.podLinked)
+        }
+        at(30_000L, PodChanged(PodLink.READY))
+        assertEquals(Headline.POD_READY, state.headline)
+        assertTrue(state.podLinked)
+        assertFalse(state.podAtRest)
+        assertEquals(null, state.podLostAtMs)
+    }
+
+    @Test
+    fun `the time with no link runs from the end of the last one of either kind, and a quiet link on the clock ends it`() {
+        fun at(nowMs: Long, event: PodChanged) {
+            val step = ProjectionMachine.step(state, event, nowMs)
+            state = step.state
+            assertTrue(step.effects.isEmpty())
+        }
+        val clock = PodChanged(PodLink.READY, onClock = true)
+        running()
+        at(500L, PodChanged(PodLink.CONNECTING))
+        assertEquals("there was none yet", null, state.podUnlinkedAtMs)
+        assertFalse(state.podConnected)
+        at(1_000L, PodChanged(PodLink.READY))
+        assertEquals(null, state.podUnlinkedAtMs)
+        assertTrue(state.podConnected)
+        at(5_000L, clock)
+        assertEquals(5_000L, state.podUnlinkedAtMs)
+        assertFalse("its clock with no link", state.podConnected)
+        at(8_000L, clock.copy(quietLink = true))
+        assertEquals(null, state.podUnlinkedAtMs)
+        assertTrue(state.podConnected)
+        assertTrue("for the screen and the trips it is on its clock all along", state.podOnClock && !state.podLinked)
+        assertEquals(5_000L, state.podLostAtMs)
+        at(60_000L, clock)
+        assertEquals("the quiet link is over", 60_000L, state.podUnlinkedAtMs)
+        for ((i, link) in listOf(PodLink.SCANNING, PodLink.CONNECTING, PodLink.SCANNING, PodLink.BLUETOOTH_OFF).withIndex()) {
+            at(70_000L + i * 1_000L, PodChanged(link, goneAtRest = true))
+            assertEquals("$link: the same absence", 60_000L, state.podUnlinkedAtMs)
+            assertFalse("$link", state.podConnected)
+        }
+        at(95_000L, PodChanged(PodLink.READY))
+        assertEquals(null, state.podUnlinkedAtMs)
+        at(99_000L, PodChanged(PodLink.DROPPED))
+        assertEquals("a link lost with something to show counts too", 99_000L, state.podUnlinkedAtMs)
+        assertEquals(99_000L, state.podLostAtMs)
+    }
+
+    @Test
+    fun `a route that begins with the quiet link up makes the pod a linked one, on the same link`() {
+        running()
+        on(PodChanged(PodLink.READY))
+        on(PodChanged(PodLink.READY, onClock = true))
+        on(PodChanged(PodLink.READY, onClock = true, quietLink = true))
+        assertTrue(state.podOnClock && state.podConnected)
+        assertFalse(state.podLinked)
+        on(PodChanged(PodLink.READY))
+        assertTrue(state.podLinked && state.podConnected)
+        assertFalse(state.podOnClock || state.podIdle)
+    }
+
+    @Test
+    fun `a route that begins with the pod gone makes it a lost one, though the link told is the same`() {
+        running()
+        on(PodChanged(PodLink.READY, onClock = true))
+        on(PodChanged(PodLink.SCANNING, goneAtRest = true))
+        assertTrue(state.podAtRest && state.podIdle)
+        on(PodChanged(PodLink.SCANNING))
+        assertFalse(state.podGoneAtRest || state.podGoneFromClock)
+        assertFalse(state.podAtRest || state.podIdle)
+        assertEquals(PodLink.SCANNING, state.pod)
+        on(PodChanged(PodLink.SCANNING, goneAtRest = true))
+        assertTrue("the route over with the pod not back: nothing to show", state.podIdle)
+        assertFalse("but it did not go from its clock", state.podAtRest)
+    }
+
+    @Test
+    fun `a pod lost with something to show that is over since is not one at rest, whatever its link goes through, until it is on its clock`() {
+        running()
+        on(PodChanged(PodLink.READY))
+        on(PodChanged(PodLink.DROPPED))
+        assertFalse(state.podIdle)
+        for (link in listOf(PodLink.DROPPED, PodLink.SCANNING, PodLink.CONNECTING, PodLink.SCANNING, PodLink.BLUETOOTH_OFF, PodLink.SCANNING)) {
+            on(PodChanged(link, goneAtRest = true))
+            assertTrue("$link", state.podGoneAtRest && state.podIdle)
+            assertFalse("$link", state.podGoneFromClock || state.podAtRest)
+        }
+        on(PodChanged(PodLink.READY))
+        assertFalse("linked", state.podIdle || state.podAtRest)
+        on(PodChanged(PodLink.READY, onClock = true))
+        assertTrue(state.podIdle && state.podAtRest)
+        for (link in listOf(PodLink.BLUETOOTH_OFF, PodLink.SCANNING, PodLink.CONNECTING)) {
+            on(PodChanged(link, goneAtRest = true))
+            assertTrue("$link", state.podGoneFromClock && state.podAtRest && state.podIdle)
+        }
+        on(PodChanged(PodLink.READY))
+        assertFalse("and nothing of that is left once it is linked", state.podGoneAtRest || state.podGoneFromClock)
+    }
+
+    @Test
     fun `a pod that was ready and asks for a PIN or gave up says that, not lost`() {
         running()
         on(AndroidAutoChanged(AaLinkState.ACTIVE))

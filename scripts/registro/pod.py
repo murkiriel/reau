@@ -7,6 +7,12 @@ O app escreve, na etiqueta `pod`, as linhas que este módulo lê (o texto é o d
   - `pod-stats 5.0s: link=READY frames=5 refused=0 dropped=0 failed=0 maneuver=0x14 dist=30m ringing=no | total frames=12 refused=0 dropped=0 failed=0`: a cada 5 s, o que a janela mandou ao Pod
     (quadros de tela escritos, recusados pela guarda, descartados porque outro mais novo tomou o lugar, escritas que falharam), o estado do elo, a última manobra (o código do ícone) com a
     distância, e se uma chamada está tocando;
+  - `nothing to show, looking for it with a light scan`, `not found in 15 s, switched off or far; still looked for, with nothing to show` (ou `found and not linked to N times in a row; ...`) e
+    `back after N s with nothing to show (light scans: N)`: sem tela para mostrar o REau procura o Pod com uma busca leve e se liga a ele de novo, calado; o que some assim não é queda (não há
+    rota, e a ignição desligada é isso mesmo), e enquanto está sumido não conta como pronto;
+  - `lost, and no screen waits for it; still looked for, with nothing to show`: o Pod que caiu com tela (ou que uma rota ou chamada mandou procurar) e cuja tela acabou antes de ele voltar passa à
+    busca leve, sem fim; a queda, se houve, já foi contada, e ele segue sumido até ficar pronto;
+  - `the light scan could not look for it (refused, or the phone's Location is off)`: a janela da busca leve não podia achar nada, então o Pod segue contado como estava (uma linha por sumiço);
   - `summary: ready N time(s), lost N time(s), gave up none|MOTIVO, frames N, ready for N s, last state X`: a última linha do Pod na projeção (as builds de antes não traziam o fim: `gave up`,
     `frames` e `ready for`).
 O MAC, o PIN e a série do Pod nunca estão no registro, nem aqui.
@@ -19,7 +25,7 @@ PROBLEMAS CONHECIDOS (critérios escritos antes de olhar os dados):
 3. Ficou pronto e o app pediu uma manobra de rota (alguma `pod-stats` com `maneuver=` diferente de `none`) sem nenhum quadro de tela escrito no Pod (total 0). Só com a `pod-stats`: sem ela o
    leitor não sabe. O `nav=` do `aa-stats` não serve: ele conta qualquer mensagem do canal, até o status «inativo».
 4. Nenhum Pod achado em 60 s de busca (cada busca, a primeira ou a de depois de uma queda) quando a busca acaba porque a sessão desistiu, ou o Pod é achado tarde. A busca que ficou aberta
-   quando a projeção acabou não é defeito (o Pod pode estar desligado): só vai ao resumo.
+   quando a projeção acabou não é defeito (o Pod pode estar desligado): só vai ao resumo. Nem a que passou à busca leve porque a tela acabou.
 Puro: recebe as linhas de uma projeção (objetos com `etiqueta`, `texto`, `hora` e `segundos`); não lê arquivo.
 """
 import re
@@ -34,6 +40,11 @@ VERSAO = re.compile(r"^the pod's version is (\S+)")
 PIN_PEDIDO = re.compile(r"^the pod asks for a PIN \((\d+) tries left\)")
 DESISTIU = re.compile(r"^gave up \((\w+)\)")
 APERTO = re.compile(r"^connected, handshake (new|resume)")
+BUSCA_LEVE = "nothing to show, looking for it with a light scan"
+SUMIU = re.compile(r"^(?:not found in (\d+) s, switched off or far|found and not linked to (\d+) times in a row); still looked for, with nothing to show")
+TELA_ACABOU = "lost, and no screen waits for it; still looked for, with nothing to show"
+BUSCA_CEGA = "the light scan could not look for it (refused, or the phone's Location is off)"
+VOLTOU = re.compile(r"^back after (\d+) s with nothing to show \(light scans: (\d+)\)")
 ESTATISTICA = re.compile(
     r"^pod-stats ([\d.]+)s: link=(\w+) frames=(\d+) refused=(\d+) dropped=(\d+) failed=(\d+) maneuver=(\S+) dist=(\S+) ringing=(yes|no)"
     r"(?: \| total frames=(\d+) refused=(\d+) dropped=(\d+) failed=(\d+))?")
@@ -63,7 +74,7 @@ def _do_pod(bloco):
 
 def eventos(bloco):
     """{id da linha: [texto da linha do tempo, ...]} do Pod da projeção, em português; a versão só aparece quando muda (e na primeira vez)."""
-    saida, versao = {}, None
+    saida, versao, sumido = {}, None, False
 
     def diz(x, texto):
         saida.setdefault(id(x), []).append(texto)
@@ -71,6 +82,7 @@ def eventos(bloco):
     for x in _do_pod(bloco):
         t = x.texto
         m = ESTADO.match(t)
+        sumido = bool(SUMIU.match(t)) or t.startswith(TELA_ACABOU) or sumido and not (m and m.group(2) == "READY")
         if m:
             antes, depois = m.groups()
             if depois == "SCANNING":
@@ -84,7 +96,7 @@ def eventos(bloco):
                 diz(x, "Pod: aperto de mão de novo (PIN aceito pelo app)")
             elif depois == "READY":
                 diz(x, "Pod: pronto" + (" (de volta depois de ficar no relógio)" if antes == "STANDBY" else ""))
-            elif depois == "STANDBY":
+            elif depois == "STANDBY" and not sumido:
                 diz(x, "Pod: no relógio dele (sem tela para mostrar)")
             elif depois == "RETRY_WAIT":
                 diz(x, "Pod: perdido" if antes in PRONTO else "Pod: a ligação caiu antes de ficar pronto")
@@ -102,6 +114,24 @@ def eventos(bloco):
             continue
         if t.startswith("PIN refused"):
             diz(x, "Pod: PIN recusado")
+            continue
+        if t.startswith(BUSCA_LEVE):
+            diz(x, "Pod: sem tela para mostrar, procurando com a busca leve")
+            continue
+        m = SUMIU.match(t)
+        if m:
+            porque = f"não apareceu em {m.group(1)} s: desligado ou longe" if m.group(1) else f"achado, e a ligação falhou {m.group(2)} vezes seguidas"
+            diz(x, f"Pod: sumiu sem tela para mostrar ({porque}); a busca leve continua")
+            continue
+        if t.startswith(TELA_ACABOU):
+            diz(x, "Pod: segue perdido, e nenhuma tela espera mais por ele; a busca leve continua")
+            continue
+        if t.startswith(BUSCA_CEGA):
+            diz(x, "Pod: a busca leve não tinha como achá-lo (recusada, ou com a Localização do celular desligada); segue contado como estava")
+            continue
+        m = VOLTOU.match(t)
+        if m:
+            diz(x, f"Pod: voltou sem tela para mostrar, depois de {tempo.duracao_texto(int(m.group(1)))} ({m.group(2)} {'busca leve' if m.group(2) == '1' else 'buscas leves'})")
             continue
         if t.startswith("paired: the pod took the PIN"):
             diz(x, "Pod: PIN aceito (pareado)")
@@ -153,26 +183,33 @@ def fatos(bloco):
     if do_app and do_app.group(5) is not None:
         pronto_s = int(do_app.group(5))
     elif estados:
-        pronto_s = _tempo_pronto(estados, bloco[-1].segundos)
+        pronto_s = _tempo_pronto(bloco)
     return {
         "busca": busca, "pronto": pronto, "quedas": quedas, "desistiu": desistiu, "janelas": janelas, "inicio": inicio, "pronto_s": pronto_s,
+        "sumiu": sum(1 for x in _do_pod(bloco) if SUMIU.match(x.texto)),
         "do_app": do_app,
         "tempo_ate_pronto": tempo.dif(pronto.segundos, busca.segundos) if busca is not None and pronto is not None else None,
         "pediu_pin": any(PIN_PEDIDO.match(x.texto) for x in _do_pod(bloco)),
     }
 
 
-def _tempo_pronto(estados, fim):
-    """Os segundos em que o estado foi `READY` (ou `STANDBY`), pelas mudanças de estado; o que ainda estava pronto no fim conta até `fim`."""
-    total, desde = 0.0, None
-    for x, _, depois in estados:
-        if depois in PRONTO and desde is None:
+def _tempo_pronto(bloco):
+    """Os segundos em que o estado foi `READY` (ou `STANDBY`, menos o do Pod que sumiu sem tela para mostrar, até ficar `READY` outra vez), pelas mudanças de estado; o que ainda estava pronto no
+    fim conta até a última linha da projeção."""
+    total, desde, sumido = 0.0, None, False
+    for x in _do_pod(bloco):
+        m = ESTADO.match(x.texto)
+        if m is None and not SUMIU.match(x.texto) and not x.texto.startswith(TELA_ACABOU):
+            continue
+        sumido = m is None or sumido and m.group(2) != "READY"
+        pronto = not sumido and m.group(2) in PRONTO
+        if pronto and desde is None:
             desde = x.segundos
-        elif depois not in PRONTO and desde is not None:
+        elif not pronto and desde is not None:
             total += tempo.dif(x.segundos, desde)
             desde = None
     if desde is not None:
-        total += tempo.dif(fim, desde)
+        total += tempo.dif(bloco[-1].segundos, desde)
     return int(total)
 
 
@@ -211,6 +248,8 @@ def texto(bloco):
         saida.append(f"Pod: ficou pronto em {ate}")
     n = len(f["quedas"])
     partes = [f"{n} {'queda' if n == 1 else 'quedas'} depois de pronto"]
+    if f["sumiu"]:
+        partes.append(f"sumiu {f['sumiu']} {'vez' if f['sumiu'] == 1 else 'vezes'} sem tela para mostrar")
     if f["pronto_s"] is not None:
         partes.append(f"pronto por {tempo.duracao_texto(f['pronto_s'])}")
     total = quadros(f)
@@ -240,7 +279,8 @@ def _manobra_pedida(janelas):
 
 
 def _buscas(bloco):
-    """[(linha de começo, linha em que acabou, como)] de cada busca do Pod; como é `achou`, `desistiu` ou `aberta` (a projeção acabou com a busca ainda aberta: a linha é a última do bloco)."""
+    """[(linha de começo, linha em que acabou, como)] de cada busca do Pod; como é `achou`, `desistiu`, `largada` (a tela acabou antes, e a busca leve tomou o lugar dela) ou `aberta` (a projeção acabou
+    com a busca ainda aberta: a linha é a última do bloco)."""
     saida, aberta = [], None
     for x in _do_pod(bloco):
         m = ESTADO.match(x.texto)
@@ -252,6 +292,8 @@ def _buscas(bloco):
                 aberta[1], aberta[2] = x, "achou"
             elif m and m.group(1) == "SCANNING" and m.group(2) == "GAVE_UP":
                 aberta[1], aberta[2] = x, "desistiu"
+            elif m and m.group(1) == "SCANNING" and m.group(2) == "STANDBY":
+                aberta[1], aberta[2] = x, "largada"
             elif m and m.group(1) == "SCANNING":
                 aberta[1], aberta[2] = x, "aberta"  # parada de fora (o desligar): a projeção acabou
     for busca in saida:
@@ -277,8 +319,8 @@ def problemas(bloco, inicio):
         saida.append(f"{inicio}: o Pod ficou pronto e o app pediu uma manobra de rota (maneuver na pod-stats), mas nenhum quadro de tela foi escrito no Pod")
     for comeco, fim, como in _buscas(bloco):
         espera = tempo.dif(fim.segundos, comeco.segundos)
-        if espera <= BUSCA_MAXIMA_S or como == "aberta":
-            continue  # a busca que ficou aberta quando a projeção acabou não é defeito: o Pod pode estar desligado (vai ao resumo)
+        if espera <= BUSCA_MAXIMA_S or como in ("aberta", "largada"):
+            continue  # a busca que ficou aberta quando a projeção acabou, ou que já não tinha o que mostrar, não é defeito: o Pod pode estar desligado (a primeira vai ao resumo)
         saida.append(f"{comeco.hora}: " + (f"o Pod só foi achado {tempo.duracao_texto(espera)} depois de a busca começar" if como == "achou"
                                               else f"nenhum Pod achado em {tempo.duracao_texto(espera)} de busca (a sessão desistiu)"))
     return saida

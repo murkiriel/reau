@@ -28,6 +28,34 @@ class AndroidPodTransportIsWiredTest {
     }
 
     @Test
+    fun `the light scan is the same one with a quarter of the listening and no line for each, and the other is as fast as can be`() {
+        has("override fun startScan() = post { doStartScan() }")
+        has("override fun startQuietScan() = post { doStartScan(quiet = true) }")
+        has("private fun doStartScan(quiet: Boolean = false) {\n        doStopScan()")
+        has("val mode = if (quiet) ScanSettings.SCAN_MODE_BALANCED else ScanSettings.SCAN_MODE_LOW_LATENCY")
+        has("ScanSettings.Builder().setScanMode(mode).build()")
+        has("if (!quiet) say(\"scan: started\")")
+        assertEquals("one place asks Android for a scan", 1, Regex("""\.startScan\(""").findAll(source).count())
+        assertFalse("the lowest mode listens for half a second in ten with the screen off", "SCAN_MODE_LOW_POWER" in source)
+    }
+
+    /** The session tells a pod as gone by a scan that found none, so a scan that could find none is to be known ([PodTransport.scanSees]). */
+    @Test
+    fun `a scan that Android did not take, or gave up, or whose results it keeps back sees nothing, and none is left out for that`() {
+        has("override val scanSees: Boolean get() = scanTaken &&\n        PodGatt.scanSees(Build.VERSION.SDK_INT) { appContext.getSystemService(LocationManager::class.java)?.isLocationEnabled != false }")
+        has("@Volatile private var scanTaken = false")
+        val start = source.substringAfter("private fun doStartScan(quiet: Boolean = false) {").substringBefore("\n    }\n")
+        assertTrue("nothing of the one before", start.indexOf("scanTaken = false") in 0 until start.indexOf("PodGatt.scanBlock("))
+        assertEquals("only once it was started", 1, Regex("""scanTaken = true""").findAll(source).count())
+        assertTrue(start, "{ scanner.startScan(filters, settings, callback) } != null) {\n            scanCallback = callback\n            blockNote.started()\n            scanTaken = true\n" in start)
+        assertFalse("started with the Location off too", "isLocationEnabled" in start || "scanSees" in start)
+        has("override fun onScanFailed(errorCode: Int) {\n                val failed = this\n                post { scanFailed(failed, errorCode) }")
+        val failed = source.substringAfter("private fun scanFailed(callback: ScanCallback, errorCode: Int) {").substringBefore("\n    }\n")
+        val lines = listOf("if (callback === scanCallback) scanTaken = false", "say(\"scan: failed, error \$errorCode\")")
+        assertEquals("one that was stopped says nothing of the next, and both are in the log", lines, failed.trim().lines().map { it.trim() })
+    }
+
+    @Test
     fun `Bluetooth switched off between the check and the call is a refusal, not a crash`() {
         val secure = source.substringAfter("private fun <T> secure(").substringBefore("private fun post(")
         assertTrue("the scanner throws it with Bluetooth off", "catch (e: IllegalStateException)" in secure)

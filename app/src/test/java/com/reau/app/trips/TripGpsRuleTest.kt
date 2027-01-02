@@ -94,6 +94,9 @@ class TripGpsRuleTest {
         val pod = Projection(Phase.RUNNING, podMode = true, pod = PodLink.READY)
         assertEquals(base.copy(running = true, linked = true, podMode = true), of(pod))
         assertEquals(base.copy(running = true, podOnClock = true, podMode = true), of(pod.copy(podLostAtMs = 5)))
+        val missing = pod.copy(pod = PodLink.SCANNING, podLostAtMs = 5, podGoneAtRest = true)
+        assertEquals("found missing from its clock", base.copy(running = true, podOnClock = true, podMode = true), of(missing.copy(podGoneFromClock = true)))
+        assertEquals("lost with a route on that is over since", base.copy(running = true, podMode = true), of(missing))
         assertFalse("a dash left from before is no Pod", of(pod.copy(pod = PodLink.DROPPED, podLostAtMs = 5, dash = DashLink.READY)).linked)
     }
 }

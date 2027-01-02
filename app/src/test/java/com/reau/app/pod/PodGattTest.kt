@@ -259,4 +259,13 @@ class PodGattTest {
         assertFalse("no pod", PodGatt.fromAnother("AA:01", null, podWrote = true))
         assertFalse(PodGatt.fromAnother(null, "AA:02", podWrote = true))
     }
+
+    @Test
+    fun `a scan that was taken sees nothing on Android 10 and 11 with the phone's Location off, and a newer one does not ask`() {
+        for (sdk in listOf(29, 30)) {
+            assertTrue("$sdk", PodGatt.scanSees(sdk) { true })
+            assertFalse("$sdk", PodGatt.scanSees(sdk) { false })
+        }
+        for (sdk in listOf(31, 36)) assertTrue("$sdk", PodGatt.scanSees(sdk) { error("the scan does not say a place there") })
+    }
 }

@@ -41,7 +41,7 @@ class PodScreenKeepTest {
         }
 
         /** The keeper's limit now, the rider's time being 5 minutes. */
-        val screenLimit get() = PodAway.screenLimitMs(state.podOnClock, 5)
+        val screenLimit get() = PodAway.screenLimitMs(state.podAtRest, 5)
 
         fun gone(): Long? = hold.absence(screenLimit)?.goneMs
 
@@ -107,7 +107,7 @@ class PodScreenKeepTest {
     fun `the pod on its clock has no link, so it counts too, lit for 30 minutes - the ignition off at a stop with no route`() {
         val ride = Ride()
         assertTrue(ride.rig.connect())
-        // Nothing to show: the pod ends the link by itself and the session waits, with no scan and no connection.
+        // Nothing to show: the pod ends the link by itself and is looked for with a light scan.
         assertTrue(ride.rig.runUntil { ride.rig.session.state == PodState.STANDBY })
         val lostAt = checkNotNull(ride.state.podLostAtMs)
         assertEquals("the app still says the pod is fine", PodLink.READY, ride.state.pod)
@@ -117,6 +117,27 @@ class PodScreenKeepTest {
         assertNull("still lit a moment before", ride.decide())
         ride.rig.run(10L)
         assertEquals(PodState.STANDBY, ride.rig.session.state)
+        assertEquals("told as lost by now, with the time of always", PodLink.SCANNING, ride.state.pod)
+        assertEquals(30 * 60_000L, ride.gone())
+        assertEquals(ScreenKeepPolicy.WHY_NO_PANEL, ride.decide())
+    }
+
+    @Test
+    fun `linked again with nothing to show, the pod is on its clock still and the 30 minutes go on from the first loss`() {
+        val ride = Ride()
+        ride.rig.pod.holdsIdleLink = true
+        ride.rig.session.show(com.reau.app.pod.PodScreen.Compass(com.reau.app.pod.PodCompass.N, false))
+        assertTrue(ride.rig.connect())
+        ride.rig.run(40_000L)
+        ride.rig.session.show(com.reau.app.pod.PodScreen.Clock)
+        assertTrue(ride.rig.runUntil { ride.rig.session.state == PodState.STANDBY })
+        val lostAt = checkNotNull(ride.state.podLostAtMs)
+        assertTrue(ride.rig.runUntil { ride.rig.ready() })
+        assertTrue(ride.state.podOnClock)
+        ride.rig.run(lostAt + 30 * 60_000L - 10L - ride.rig.clock.nowMs)
+        assertNull("still lit a moment before", ride.decide())
+        ride.rig.run(10L)
+        assertTrue("the link is up all the while", ride.rig.ready())
         assertEquals(30 * 60_000L, ride.gone())
         assertEquals(ScreenKeepPolicy.WHY_NO_PANEL, ride.decide())
     }
@@ -141,6 +162,29 @@ class PodScreenKeepTest {
         assertTrue("lit a moment before", checkNotNull(gone()) < limit)
         ride.rig.run(10L)
         assertEquals(limit, gone())
+    }
+
+    @Test
+    fun `a route over with the pod already lost leaves the limit and the count that the loss had`() {
+        val ride = Ride()
+        assertTrue(ride.rig.connect())
+        ride.rig.session.show(com.reau.app.pod.PodScreen.Compass(com.reau.app.pod.PodCompass.N, false))
+        ride.rig.run(60_000L)
+        ride.light()
+        ride.ignitionOff()
+        ride.rig.run(60_000L)
+        val lostAt = checkNotNull(ride.state.podLostAtMs)
+        ride.rig.session.show(com.reau.app.pod.PodScreen.Clock)
+        ride.rig.run(60_000L)
+        assertEquals("looked for with nothing to show", PodState.STANDBY, ride.rig.session.state)
+        assertTrue(ride.state.podIdle)
+        assertEquals(limit, ride.screenLimit)
+        ride.rig.run(lostAt + limit - 10L - ride.rig.clock.nowMs)
+        assertNull("lit a moment before", ride.decide())
+        assertTrue("and the full screen holds the display on", PodAway.holdsScreen(ride.state, ride.rig.clock.nowMs, 0L, null, 5))
+        ride.rig.run(10L)
+        assertEquals(ScreenKeepPolicy.WHY_NO_PANEL, ride.decide())
+        assertEquals(false, PodAway.holdsScreen(ride.state, ride.rig.clock.nowMs, 0L, null, 5))
     }
 
     @Test
@@ -280,7 +324,7 @@ class PodScreenKeepTest {
         val main = java.io.File("src/main/java/com/reau/app")
         val service = main.resolve("service/ProjectionService.kt").readText()
         assertTrue("if (after.podLinked && !before.podLinked) screenKeeper.panelBack()" in service)
-        assertTrue("podOnClock = { controller.state.podOnClock }," in service)
+        assertTrue("podOnClock = { controller.state.podAtRest }," in service)
         assertTrue("PodAway.screenLimitMs(podOnClock(), settings().noDashStopMinutes)" in main.resolve("service/ScreenKeeper.kt").readText())
         assertTrue("riderSignMs = if (state.podMode) PodRiderSigns.shared.look(this) else null" in service)
         assertTrue("PodRiderSigns.shared.guidance(guidance)" in main.resolve("service/PodSides.kt").readText())

@@ -149,24 +149,19 @@ class PodSessionRunTest {
         rig.session.show(PodScreen.Clock)
         rig.run(100)
         val frames = rig.pod.received.size
-        rig.run(6_000)
+        assertTrue(rig.runUntil(6_000) { rig.session.state == PodState.STANDBY })
         assertEquals(frames, rig.pod.received.size)
         assertTrue(rig.pod.onClock)
         assertEquals(1, rig.pod.podDrops)
-        assertEquals(PodState.STANDBY, rig.session.state)
     }
 
     @Test
-    fun `on standby the session does not connect again until a screen is asked for`() {
+    fun `a screen asked for on standby connects at once`() {
         val rig = ready()
         rig.session.show(left())
         rig.run(1_000)
         rig.session.show(PodScreen.Clock)
-        rig.run(8_000)
-        assertEquals(PodState.STANDBY, rig.session.state)
-        val connects = rig.pod.connectCalls
-        rig.run(60_000)
-        assertEquals(connects, rig.pod.connectCalls)
+        assertTrue(rig.runUntil { rig.session.state == PodState.STANDBY })
         assertEquals(0, rig.pod.localDisconnects)
         rig.session.show(left())
         assertEquals(PodState.CONNECTING, rig.session.state)
@@ -319,15 +314,13 @@ class PodSessionRunTest {
         assertEquals(PodState.READY, rig.session.state)
         assertEquals(0, rig.pod.podDrops)
         rig.session.setCallRinging(false)
-        rig.run(8_000)
-        assertEquals(PodState.STANDBY, rig.session.state)
+        assertTrue(rig.runUntil(8_000) { rig.session.state == PodState.STANDBY })
     }
 
     @Test
     fun `a call that rings while on standby connects`() {
         val rig = ready()
-        rig.run(8_000)
-        assertEquals(PodState.STANDBY, rig.session.state)
+        assertTrue(rig.runUntil(8_000) { rig.session.state == PodState.STANDBY })
         rig.session.setCallRinging(true)
         assertEquals(PodState.CONNECTING, rig.session.state)
         assertTrue(rig.runUntil { rig.pod.callOverlay })
@@ -735,15 +728,19 @@ class PodSessionRunTest {
     // ---- The wake time ----
 
     @Test
-    fun `nothing is due when idle, standing by or given up`() {
+    fun `nothing is due when idle or ready on the clock, and on standby only the light scans`() {
         val rig = PodRig(paired = true)
         assertEquals(Long.MAX_VALUE, rig.session.nextWakeMs())
         assertTrue(rig.connect())
         rig.run(100) // the serial request, written when the link became ready, is over
         assertEquals("ready on the clock", Long.MAX_VALUE, rig.session.nextWakeMs())
-        rig.run(8_000)
-        assertEquals(PodState.STANDBY, rig.session.state)
-        assertEquals(Long.MAX_VALUE, rig.session.nextWakeMs())
+        rig.pod.advertisesForMs = 0L
+        assertTrue(rig.runUntil(8_000) { rig.session.state == PodState.STANDBY })
+        for (wait in listOf(PodSession.RETRY_POD_MS, PodSession.SCAN_WINDOW_MS, PodSession.SCAN_PAUSE_MS, PodSession.SCAN_WINDOW_MS)) {
+            assertEquals(rig.clock.nowMs + wait, rig.session.nextWakeMs())
+            rig.run(wait)
+        }
+        assertEquals("two windows, and the pause between them", 2, rig.pod.quietScanAts.size)
     }
 
     @Test

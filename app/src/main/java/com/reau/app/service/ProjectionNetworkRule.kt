@@ -16,7 +16,7 @@ internal object ProjectionNetworkRule {
         state.phase == Phase.STOPPED || state.card || state.podMode || on == state.networkServer -> Step(state, emptyList())
         state.phase == Phase.PREPARING -> Step(state.copy(networkServer = on), emptyList())
         on -> Step(
-            state.copy(networkServer = true, dash = DashLink.OFF, dashRetries = 0, dashGoneAtMs = null),
+            DashReturns.over(state).copy(networkServer = true, dash = DashLink.OFF, dashRetries = 0, dashGoneAtMs = null),
             listOfNotNull(
                 ProjectionEffect.StopVideo.takeIf { state.dash == DashLink.READY },
                 ProjectionEffect.StopDash.takeIf { state.dash != DashLink.OFF },

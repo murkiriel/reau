@@ -10,9 +10,11 @@ import kotlin.math.abs
  * How long the Tripper Pod has been away with nothing saying that the rider is there, with no Android in it: the one rule of the pod mode for whatever stops because the bike looks switched off
  * (the screen lit again, [ScreenKeepPanel.absentMs]; the turn off by itself, [ProjectionMachine]; the full screen holding the display on, [holdsScreen]). A Pod that is away is not yet a bike
  * that is off (its battery may be flat) while the rider rides with the map on the phone, so the count starts again at every sign of the rider
- * ([PodRiderSigns]: a touch on REau, a route that moves, a call). A Pod on its own clock ([Projection.podOnClock]: with no route it ends its link) is what a ride with no route looks like, and also
- * what is left after arriving and switching the bike off: it counts, with far longer limits ([screenLimitMs], [stopLimitMs]) than a Pod that is lost (a link fallen with something to show, or
- * never made). The limit is always the one of the state now; the count runs from the loss of the link (the Pod going to its clock is one) or the last sign, whichever is later.
+ * ([PodRiderSigns]: a touch on REau, a route that moves, a call). A Pod at rest ([Projection.podAtRest]: with no route it ends its link and is on its clock, or was there when the bike was switched off)
+ * is what a ride with no route looks like, and also what is left after arriving: it counts, with far longer limits ([screenLimitMs], [stopLimitMs]) than a Pod that is lost (a link fallen with something
+ * to show, or never made). Between the two, one lost with something to show that is over since has the longer limit of the turn off alone ([Projection.podIdle]). The limit is always the one of the
+ * state now; the count runs from the loss of the link or the last sign, whichever is later. For the screen the Pod going to its clock is a loss, and a link made again at rest, with nothing sent on it, does not end
+ * it ([goneMs]). For the turn off that quiet link is a Pod that is there, a bike that is on: it never comes with one up, and counts from when the last one ended ([unlinkedMs]).
  */
 internal object PodAway {
     /** With the Pod on its clock the screen is lit again, and held on by the full screen, for this long. */
@@ -24,11 +26,11 @@ internal object PodAway {
     /** A Pod that is on its way back ([comingBack]) puts the turn off off, for at most this long past the limit: a PIN has 2 minutes, three times at most. */
     const val COMING_BACK_MS = 5 * 60_000L
 
-    /** How long the Pod may be away before the screen is let go: [ON_CLOCK_SCREEN_MS] on its clock, else the dash's ([ScreenKeepPanel.limitMs]). The one source of this limit. */
+    /** How long the Pod may be away before the screen is let go: [ON_CLOCK_SCREEN_MS] at rest ([Projection.podAtRest]), else the dash's ([ScreenKeepPanel.limitMs]). The one source of this limit. */
     fun screenLimitMs(onClock: Boolean, noDashStopMinutes: Int): Long = if (onClock) ON_CLOCK_SCREEN_MS else ScreenKeepPanel.limitMs(noDashStopMinutes)
 
-    /** How long before the turn off by itself, from the rider's time [settingMs] (0 or less is never, and stays so). */
-    fun stopLimitMs(onClock: Boolean, settingMs: Long): Long = if (onClock && settingMs > 0) maxOf(settingMs, ON_CLOCK_STOP_MS) else settingMs
+    /** How long before the turn off by itself, from the rider's time [settingMs] (0 or less is never, and stays so): [ON_CLOCK_STOP_MS] at least with nothing to show on the Pod ([Projection.podIdle]). */
+    fun stopLimitMs(idle: Boolean, settingMs: Long): Long = if (idle && settingMs > 0) maxOf(settingMs, ON_CLOCK_STOP_MS) else settingMs
 
     /**
      * The last sign as the turn off by itself counts it: the rider's ([riderSignMs]) and, with a Pod that was linked and is not, the trip history's word that the bike moved ([movedMs]): neither a ride with no route nor one
@@ -41,12 +43,21 @@ internal object PodAway {
     fun comingBack(link: PodLink): Boolean = link == PodLink.CONNECTING || link == PodLink.PIN_NEEDED
 
     /**
-     * Null when there is nothing to count: not a running pod mode, or the Pod is linked. Else the time since the latest of: the Pod was last linked ([Projection.podLostAtMs], or
-     * [originMs] for a Pod never linked in this run), and the last sign of the rider ([riderSignMs], null when there was none). All on [MonotonicClock].
+     * How long the Pod has been away for the screen. Null when there is nothing to count: not a running pod mode, or the Pod is linked. Else the time since the latest of: the Pod was last linked
+     * ([Projection.podLostAtMs], or [originMs] for a Pod never linked in this run), and the last sign of the rider ([riderSignMs], null when there was none). All on [MonotonicClock].
      */
     fun goneMs(state: Projection, nowMs: Long, originMs: Long, riderSignMs: Long?): Long? {
         if (state.phase != Phase.RUNNING || !state.podMode || state.podLinked) return null
         return since(nowMs, state.podLostAtMs ?: originMs, riderSignMs)
+    }
+
+    /**
+     * The same for the turn off by itself: null with the quiet link of a Pod on its clock up too ([Projection.podConnected]), and counted from the end of the last link of either kind
+     * ([Projection.podUnlinkedAtMs]): with the Pod there the projection stays on, route or no route (the owner's decision of 02/01/2027).
+     */
+    fun unlinkedMs(state: Projection, nowMs: Long, originMs: Long, riderSignMs: Long?): Long? {
+        if (state.phase != Phase.RUNNING || !state.podMode || state.podConnected) return null
+        return since(nowMs, state.podUnlinkedAtMs ?: originMs, riderSignMs)
     }
 
     /**
@@ -63,7 +74,7 @@ internal object PodAway {
     ): Boolean {
         if (state.podLinked) return true
         val gone = goneMs(state, nowMs, originMs = state.podRunAtMs, riderSignMs = riderSignMs) ?: since(nowMs, openedAtMs, riderSignMs)
-        return gone < screenLimitMs(state.podOnClock, noDashStopMinutes)
+        return gone < screenLimitMs(state.podAtRest, noDashStopMinutes)
     }
 
     private fun since(nowMs: Long, fromMs: Long, riderSignMs: Long?): Long =
