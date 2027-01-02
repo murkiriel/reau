@@ -191,8 +191,8 @@ data class Projection(
      */
     val podUnlinkedAtMs: Long? = null,
     /**
-     * The Pod is looked for with nothing to show on it ([ProjectionEvent.PodChanged.goneAtRest]): it was on its clock when it went, what it was to show when it was lost is over since, or the phone's Bluetooth went
-     * off with nothing on its link.
+     * The Pod is not there, with nothing to show on it ([ProjectionEvent.PodChanged.goneAtRest]): it was on its clock when it went, or when the phone's Bluetooth did, or what it was to show when it was lost is over
+     * since.
      */
     val podGoneAtRest: Boolean = false,
     /** Of [podGoneAtRest], the first: it was on its clock when it went. */

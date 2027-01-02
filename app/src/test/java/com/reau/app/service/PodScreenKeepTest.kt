@@ -194,6 +194,7 @@ class PodScreenKeepTest {
         ride.rig.pod.bluetoothOn = false
         ride.rig.session.bluetoothChanged(false)
         assertEquals("the Bluetooth off is a pod lost", false, ride.state.podOnClock)
+        assertEquals("from its clock", 30 * 60_000L, ride.screenLimit)
         ride.rig.pod.bluetoothOn = true
         ride.rig.session.bluetoothChanged(true)
         assertEquals(PodState.STANDBY, ride.rig.session.state)

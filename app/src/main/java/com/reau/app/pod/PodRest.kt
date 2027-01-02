@@ -5,10 +5,10 @@ enum class PodRest {
     /** Not at rest: something is to be shown, or the link that is up was never lost with nothing to show. The [PodState] says all there is. */
     NONE,
 
-    /** On its clock, as far as can be told: its link ended with nothing to show and it is looked for, or the link is up again with nothing sent on it. */
+    /** On its clock, as far as can be told: its link ended with nothing to show and it is looked for (not while the phone's Bluetooth is off), or the link is up again with nothing sent on it. */
     CLOCK,
 
-    /** Not there (the ignition is off, the bike is far, or the phone's Bluetooth is off), at rest or since it had something to show that is over. It is looked for for as long as the Bluetooth is on. */
+    /** Looked for and not there (the ignition is off, or the bike is far), at rest or since it had something to show that is over. It goes on being looked for. */
     GONE,
 }
 
@@ -68,7 +68,7 @@ internal class PodRestSearch(
     /** The pause after a try that made no link, longer each time. */
     fun missedMs(cause: PodDropCause): Long = PodSession.retryDelayMs(cause, ++misses)
 
-    /** No link and nothing to show: the next window opens at [atMs], or none does ([NEVER]: this pod is not looked for, and is told as on its clock). */
+    /** No link and nothing to show: the next window opens at [atMs], or none does ([NEVER]: this pod is not looked for, or not before the phone's Bluetooth is on, and is told as on its clock). */
     fun wait(now: Long, atMs: Long) {
         scanning = false
         dueMs = atMs
@@ -82,7 +82,7 @@ internal class PodRestSearch(
 
     /**
      * The pod has no link and no screen waits for one: what was to be shown is over, or there never was any. It is told as gone, unless it is at rest already, and looked for from here on ([wait]), or from when the
-     * Bluetooth is on.
+     * phone's Bluetooth is on.
      */
     fun lost() {
         if (rest == PodRest.NONE) gone("lost, and no screen waits for it")

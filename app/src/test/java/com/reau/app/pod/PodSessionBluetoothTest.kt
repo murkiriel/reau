@@ -264,7 +264,7 @@ class PodSessionBluetoothTest {
         rig.pod.bluetoothOn = true
         rig.session.bluetoothChanged(true)
         assertEquals(PodState.STANDBY, rig.session.state)
-        assertEquals("gone since the Bluetooth went off, until it is found", listOf(PodRest.GONE), rig.recorder.rests)
+        assertEquals("on its clock, and not as one that was lost with a screen", listOf(PodRest.CLOCK), rig.recorder.rests)
         assertEquals(0, rig.pod.scans)
 
         val wanted = PodRig(paired = true)
@@ -283,12 +283,14 @@ class PodSessionBluetoothTest {
     }
 
     @Test
-    fun `with nothing to show the Bluetooth off is a pod that is gone, and with a screen it is one when the screen is over, the Bluetooth off all the while`() {
+    fun `with nothing to show the Bluetooth off leaves the pod on its clock, and with a screen it is gone when the screen is over, the Bluetooth off all the while`() {
         val quiet = PodRig(paired = true)
         assertTrue(quiet.connect())
         quiet.turnOff()
-        val told = listOf(PodState.READY to PodRest.GONE, PodState.BLUETOOTH_OFF to PodRest.GONE)
+        val told = listOf(PodState.READY to PodRest.CLOCK, PodState.BLUETOOTH_OFF to PodRest.CLOCK)
         assertEquals("told before the state, which alone would be a loss with a screen", told, quiet.recorder.both.takeLast(2))
+        quiet.run(60_000)
+        assertEquals("and no more is known of it meanwhile", told.last(), quiet.recorder.both.last())
 
         val route = PodRig(paired = true)
         route.session.show(screen)
@@ -305,7 +307,7 @@ class PodSessionBluetoothTest {
     }
 
     @Test
-    fun `with the Bluetooth off a pod that was not linked to since Ligar, or is not known to be paired, is not told as gone`() {
+    fun `with the Bluetooth off a pod that was not linked to since Ligar is not at rest, and one not known to be paired is, and is not looked for after it`() {
         val never = off()
         never.session.start()
         never.run(60_000)
@@ -315,13 +317,13 @@ class PodSessionBluetoothTest {
         assertTrue(presumed.connect(pin = "123456"))
         presumed.turnOff()
         presumed.run(60_000)
-        assertEquals(PodState.BLUETOOTH_OFF to PodRest.NONE, presumed.session.state to presumed.session.rest)
+        assertEquals(PodState.BLUETOOTH_OFF to PodRest.CLOCK, presumed.session.state to presumed.session.rest)
         presumed.pod.bluetoothOn = true
         presumed.session.bluetoothChanged(true)
         presumed.pod.ignition()
         presumed.run(60_000)
         assertEquals(PodState.STANDBY to PodRest.CLOCK, presumed.session.state to presumed.session.rest)
-        assertEquals("nor looked for then, to show its PIN again with nothing to show after it", 1, presumed.recorder.pinAsks.size)
+        assertEquals("its PIN is not shown again with nothing to show after it", 1, presumed.recorder.pinAsks.size)
     }
 
     @Test
