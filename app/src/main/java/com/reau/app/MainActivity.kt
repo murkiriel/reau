@@ -760,7 +760,7 @@ class MainActivity : ComponentActivity() {
     // When the rider left for Android Auto's settings (elapsed realtime), 0 if not: only for the log.
     private var leftForAaSettingsAtMs = 0L
 
-    private fun openAndroidAutoSettings() {
+    internal fun openAndroidAutoSettings() {
         // Without Android Auto the button leads to its page in the store; whatever fails says so, never in silence.
         val installed = AndroidAuto.installedVersion(this) != null
         val opened = com.reau.app.aa.AndroidAutoStore.open(this, say = { RideDiagnostics.log("aa-server", it) })

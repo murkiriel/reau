@@ -129,7 +129,7 @@ internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Compo
  * paused, and [atResume] (what the activity read at its last return) would stay as it was.
  */
 @androidx.compose.runtime.Composable
-private fun locationOffSeen(activity: MainActivity, atResume: Boolean): Boolean {
+internal fun locationOffSeen(activity: MainActivity, atResume: Boolean): Boolean {
     val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
     return androidx.compose.runtime.remember(atResume, focused) { com.reau.app.ui.LocationSwitch.read(activity) }
 }
@@ -181,6 +181,7 @@ private fun BikeData(nav: Nav, live: Live) {
         leaveList = { nav.page = SettingsPage.NONE }.takeIf { nav.page == SettingsPage.BIKES },
         host = com.reau.app.ui.BikeAddHost(
             live.pairing.ssid, live.projection, live.state().podPinTriesLeft, live.toggle, onName = { live.actions.onPairing(live.pairing.copy(ssid = it)) },
+            troubles = { type, found -> BikeAddTroubles(live, type, found) },
         ) { nav.page = SettingsPage.NONE },
     ) { motos ->
         com.reau.app.ui.WifiScreen(

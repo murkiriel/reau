@@ -26333,6 +26333,10 @@ MUTATIONS += [
     ('Adicionar moto: a senha vai a outro painel com a chave de antes', MAIN + 'bikes/BikePlaces.kt', 'return if (apart) "" else password', 'return password.takeUnless { kept.takenOn }.orEmpty()', ['BikeAddTest']),
     ('Adicionar moto: o modo muda sem a adicao ter comecado', MAIN + 'ui/BikeAdd.kt', 'if (yes) began() else ', 'began(); if (!yes) ', ['BikeScreensWiredTest']),
     ('Adicionar moto: a que nao comeca e dada por comecada', MAIN + 'bikes/LinkedShelf.kt', 'step { on -> on && add(type) } == true', 'step { on -> on && add(type) } != null', ['BikeAddTest']),
+    ('Adicionar moto: a pagina nao avisa o que impede a conexao', MAIN + 'ui/BikeAddScreen.kt', '                troubles()\n', '', ['BikeScreensWiredTest']),
+    ('Adicionar moto: o Wi-Fi desligado nao e dito na pagina', MAIN + 'BikeAddTroubles.kt', 'MainLook.Warning.WIFI_OFF, ', '', ['BikeAddTroublesTest']),
+    ('Adicionar moto: o servidor desligado nao e dito na pagina', MAIN + 'BikeAddTroubles.kt', 'MainLook.Warning.SERVER_OFF, ', '', ['BikeAddTroublesTest']),
+    ('Adicionar moto: a pagina sem a ajuda da localizacao', MAIN + 'BikeAddTroubles.kt', 'help == DashFindingLook.Help.ALLOW_LIST || ', '', ['BikeScreensWiredTest']),
 ]
 
 

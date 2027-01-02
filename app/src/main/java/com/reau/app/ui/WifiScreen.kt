@@ -167,7 +167,7 @@ private fun WifiGroup(
 
 /** What stands for the search while the dash is not known ([DashFindingLook]). */
 @Composable
-private fun FindingHelp(help: DashFindingLook.Help, actions: SettingsActions, onOpenWifiPanel: () -> Unit) {
+internal fun FindingHelp(help: DashFindingLook.Help, actions: SettingsActions, onOpenWifiPanel: () -> Unit) {
     when (help) {
         DashFindingLook.Help.RADIO_OFF -> RadioOff(onOpenWifiPanel)
         // REau finds and fills in the Wi-Fi by itself (DashFinder).

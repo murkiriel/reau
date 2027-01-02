@@ -69,10 +69,11 @@ import kotlinx.coroutines.delay
 
 /**
  * What "Adicionar moto" has of the app: the dash's Wi-Fi name as it is kept ([dashName]; empty until the new one's is seen or typed, and [onName] writes a typed one), the projection, the Pod's PIN that is asked for,
- * and its two ways out.
+ * its two ways out, and what it draws of what keeps the new one from connecting ([troubles], given the panel's type and whether the dash was found).
  */
 internal class BikeAddHost(
-    val dashName: String, val projection: Projection, val pinTriesLeft: Int?, val onToggle: () -> Unit, val onName: (String) -> Unit, val onBack: () -> Unit,
+    val dashName: String, val projection: Projection, val pinTriesLeft: Int?, val onToggle: () -> Unit, val onName: (String) -> Unit,
+    val troubles: @Composable (PanelType, Boolean) -> Unit, val onBack: () -> Unit,
 )
 
 /** What "Adicionar moto" draws: [found] is the new dash's Wi-Fi name known, [typed] that name when the rider typed it (masked), [on] a projection that is not stopped. */
@@ -127,11 +128,11 @@ internal fun BikeAddRoute(bikes: BikesShown, host: BikeAddHost, onStop: () -> Un
     BikeAddScreen(
         BikeAddUi(type, minutes, found, host.projection.phase != Phase.STOPPED, host.projection.stopping, host.pinTriesLeft, typed?.let(SsidMask::of)),
         BikeAddActions(onStop, host.onToggle, host.onBack, onName = { byHand = it; host.onName(it) }),
-    )
+    ) { host.troubles(type, found) }
 }
 
 @Composable
-internal fun BikeAddScreen(ui: BikeAddUi, actions: BikeAddActions) {
+internal fun BikeAddScreen(ui: BikeAddUi, actions: BikeAddActions, troubles: @Composable () -> Unit = {}) {
     AppTheme {
         var naming by rememberSaveable { mutableStateOf(false) }
         if (naming) DashNameDialog({ naming = false; actions.onName(it) }) { naming = false }
@@ -142,6 +143,7 @@ internal fun BikeAddScreen(ui: BikeAddUi, actions: BikeAddActions) {
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 NewBikeCard(ui, actions.onStop)
+                troubles()
                 if (ui.pinTriesLeft != null) PodPinWarning(ui.pinTriesLeft, actions.onPodPin)
                 AddSteps(ui) { naming = true }
             }

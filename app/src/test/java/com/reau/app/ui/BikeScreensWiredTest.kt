@@ -238,6 +238,18 @@ class BikeScreensWiredTest {
     }
 
     @Test
+    fun `the page of the one being added shows what keeps it from connecting with the cards of the main screen and the help of the Wi-Fi screen`() {
+        val troubles = source("BikeAddTroubles.kt")
+        assertTrue("for (warning in addTroubles(state)) Warning(warning, state, { live.activity.openAndroidAutoSettings() }, extras)" in troubles)
+        assertTrue("if (help == DashFindingLook.Help.ALLOW_LIST || help == DashFindingLook.Help.LOCATION_OFF) FindingHelp(help, live.actions, openWifi)" in troubles)
+        assertTrue("if (type != PanelType.DASH || found) return" in troubles)
+        assertTrue("troubles = { type, found -> BikeAddTroubles(live, type, found) }," in source("MainScreens.kt"))
+        val route = source("ui/BikeAddScreen.kt")
+        assertTrue(") { host.troubles(type, found) }" in route)
+        assertTrue("NewBikeCard(ui, actions.onStop)\n                troubles()\n" in route)
+    }
+
+    @Test
     fun `what explains that a new one shows up leaves with the button that adds one`() {
         val page = source("ui/BikesPage.kt")
         assertTrue("if (actions.add == null) {\n                    val both = bikes.paired.size == PanelType.entries.size" in page)
