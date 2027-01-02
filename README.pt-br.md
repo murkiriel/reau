@@ -73,7 +73,7 @@ O REau não desenha mapa próprio: ele repete no painel o que o app de navegaç�
 
 1. Um celular com **Android 10 ou mais novo** e o **Android Auto**.
 2. Ligue o modo de desenvolvedor do Android Auto e o **servidor da unidade principal** (o REau abre essa tela para você).
-3. Abra a [Release mais nova](https://github.com/Murkiriel/reau/releases/latest), baixe o `.apk` em **Assets** e instale (as notas e as outras versões estão em [Releases](https://github.com/Murkiriel/reau/releases)), toque em **Ligar** e escolha o Wi-Fi do painel. Com o Tripper Pod, escolha-o quando o app perguntar qual é o painel da moto (ou depois em **Ajustes → Tipo de painel**), toque em **Ligar** e digite o PIN que o Pod mostra.
+3. Abra a [Release mais nova](https://github.com/Murkiriel/reau/releases/latest), baixe o `.apk` em **Assets** e instale (as notas e as outras versões estão em [Releases](https://github.com/Murkiriel/reau/releases)), toque em **Ligar** e escolha o Wi-Fi do painel. Com o Tripper Pod, escolha-o quando o app perguntar qual é o painel da moto (ou depois em **Ajustes → Moto e painel**), toque em **Ligar** e digite o PIN que o Pod mostra.
 
 O passo a passo, com imagens, está no [site](https://murkiriel.github.io/reau/pt/).
 

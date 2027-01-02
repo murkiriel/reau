@@ -10,6 +10,55 @@ de debug acrescentam a data e a hora da compilação depois de `-dev+` (`0.3.0-d
 dela como histórico do projeto, cada um reunindo o que mudou naquele dia (dias sem mudança visível para quem usa o app não
 aparecem).
 
+## [0.6.0]
+
+<!-- whats-new
+- Novo: Trajetos. Veja por onde andou, em 2D, 3D e replay. Fica só no celular e só grava se você aceitar.
+- "Onde estacionei", na tela inicial, aponta para a moto e mostra a distância.
+- "Minhas motos": um apelido, os dados e os trajetos de cada moto.
+- O wallpaper do painel aceita vídeo e GIF.
+- Imagem quebrada no painel se refaz em cerca de 1 segundo, em todos os ritmos de vídeo.
+- Conexão: o REau insiste quando o painel não responde, e o Android 10 a 12 pergunta menos vezes.
+- Android 17: o assistente volta a ouvir pelo capacete, com a permissão "Dispositivos por perto".
+-->
+
+### Adicionado
+- **Trajetos.** O REau grava por onde você andou com o painel ou o Pod conectado: o caminho em 2D ou 3D, o replay, a velocidade e a altitude. Dá para dar nome, juntar, separar e guardar uma cópia. Ao compartilhar como imagem, vídeo ou GPX, o começo e o fim já vêm escondidos. Tudo fica no celular. Numa instalação nova vem ligado; quem atualiza só grava depois de aceitar o aviso ou ligar "Gravar os trajetos".
+- **Onde estacionei.** Um cartão na tela inicial mostra a distância e a direção até a moto e abre o lugar no seu app de mapas. Precisa de "Gravar os trajetos" ligado.
+- **Abrir GPX.** O REau abre arquivos GPX de outras pessoas ou apps, e eles não somam nos seus totais.
+- **Minhas motos.** Cada moto tem o seu apelido, os seus dados e os seus trajetos. Uma moto com Tripper Dash e outra com Tripper Pod ficam pareadas ao mesmo tempo; duas com o mesmo tipo de painel, ainda não.
+- **Vídeo e GIF no wallpaper.** Escolha o trecho, de até 1 minuto, e o enquadramento; ele se repete, sem som.
+- **Moto ou carro.** Ajustes → Avançado → "Como o REau se apresenta ao Android Auto". Com "Carro", as rotas são de carro e podem passar por vias proibidas ou ruins para moto.
+- **Motor e Modo em "Dados da moto".** Aparecem em "Estado da moto" quando o painel os informa.
+- **Contar para um amigo.** Em "Apoie o REau", manda uma mensagem pronta com o link do app.
+
+### Alterado
+- **Uma imagem quebrada no painel se refaz em cerca de 1 segundo em todos os ritmos.** A imagem completa agora sai a cada 1,0 s também no perfil B do "Original+" e do "REau".
+- **O ritmo "Original" agora se chama "Original+".** No perfil A, o mapa pode aparecer um pouco antes no painel.
+- **O REau insiste quando o painel não responde ao conectar.** Ele repete o pedido em vez de só esperar.
+- **A moto e o painel se escolhem num lugar só:** Ajustes → Moto e painel.
+- **As animações do app andam também com a projeção ligada** e com as animações do Android desligadas. Só o modo de bloqueio as para.
+- **O wallpaper padrão acompanha melhor o céu de verdade:** nuvens, altura do sol e fase da lua.
+- **"Apoie o REau" pode abrir sozinho de vez em quando,** com pelo menos 15 dias entre uma vez e outra. Basta fechar.
+
+### Removido
+- **Três chaves de Ajustes → Avançado saíram, e o que elas faziam agora fica sempre ligado:** "Reconhecer o mapa pela barra do Android Auto", "Vídeo mais forte (experimental)" e "Conter quadros grandes (experimental)".
+
+### Corrigido
+- **Android 10, 11 e 12: menos janelas "Conectar" quando o Wi-Fi da moto cai e volta.** Se o Android precisar perguntar, o REau espera você desbloquear o celular.
+- **Na primeira conexão, a moto ligada depois do "Ligar" é encontrada,** e o Android Auto não cobre a janela "Conectar".
+- **Android 17: o assistente volta a ouvir pelo microfone do capacete.** Precisa da permissão "Dispositivos por perto", e o REau avisa quando ela falta. Fones LE Audio ainda ficam de fora.
+- **Depois de recalcular a rota, a seta antiga não fica mais** no painel nem no Pod.
+- **Milhas e pés aparecem como no Android Auto.**
+- **Uma previsão do tempo vencida não aparece mais como a de agora,** e com internet por Bluetooth ou USB o aviso diz isso.
+- **Com a moto desligada, o REau diz que o Wi-Fi do painel sumiu,** e não mais que ele não foi encontrado por perto.
+- **Com a Localização do celular desligada, a tela explica o que fazer,** em vez de procurar sem fim.
+- **O Android Auto é acordado mais cedo** depois de horas com o celular parado.
+- **Em celulares mais lentos, a imagem não some mais por vários segundos** na primeira partida depois de instalar.
+- **"Alternar mapa e música" funciona também quando o REau lê o mapa como menu.**
+- **Atualizar o REau com ele ligado não mostra mais "O celular fechou o REau",** e a notificação muda de idioma junto com o app.
+- **Ao escolher o codificador "Do celular" num aparelho com chip MediaTek, um aviso conta o risco.**
+
 ## [0.5.0] - 2026-12-24
 
 <!-- whats-new
@@ -84,7 +133,7 @@ aparecem).
 - **Tripper Pod: o Android Auto na tela cheia agora acompanha o dia e a noite.** Ele nunca era avisado, e o mapa podia ficar no visual de dia; agora segue o mesmo ajuste de tema do mapa usado no painel.
 - **O aviso de bateria fraca também vem com o cabo ligado, quando a bateria continua caindo.** Um cabo ou carregador fraco parecia estar carregando, e nada era dito. Nesse caso o texto pede para conferir o cabo e o carregador.
 - **Os avisos falados saem em inglês quando o celular não tem voz para o idioma do app,** em vez de ficarem mudos.
-- **O painel cujo Wi-Fi some depois de conectar tem uma mensagem própria.** Ela dizia "não encontrado por perto"; agora diz que o Wi-Fi sumiu e pede para conferir se a moto continua ligada.
+- **O painel cujo Wi-Fi some depois de conectar tem uma mensagem própria.** Ela dizia "não encontrado por perto"; agora diz que o Wi-Fi sumiu e pede para conferir se a moto continua ligada. Com a moto desligada, a 0.5.0 ainda podia dizer "não encontrado por perto"; a 0.6.0 corrige isso.
 - **Tocar em "Cancelar" na janela "Conectar ao dispositivo" do Android não é mais tomado por Wi-Fi do painel travado.** Na primeira conexão, alguns cancelamentos seguidos traziam o aviso para desligar a moto.
 - **O cartão de chamada só oferece "Atender", "Recusar" e "Encerrar" quando o joystick está configurado para isso.** Sem a permissão de telefone, ou com a chave desligada, ele mostra "Chamada recebida" ou o tempo da chamada.
 - **No cartão de chamada, um nome comprido com emoji não termina mais num quadradinho.** O nome que não cabe é cortado, e o corte podia cair no meio do emoji.

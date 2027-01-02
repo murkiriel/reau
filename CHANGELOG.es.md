@@ -9,6 +9,55 @@ sin cambios visibles para quien usa la app no se listan).
 
 English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md)
 
+## [0.6.0]
+
+<!-- whats-new
+- Nuevo: Trayectos. Mira por dónde anduviste, en 2D, 3D y reproducción. Quedan solo en el teléfono y se graban solo si aceptas.
+- "Dónde estacioné", en la pantalla de inicio, apunta hacia la moto y muestra la distancia.
+- "Mis motos": un apodo, los datos y los trayectos de cada moto.
+- El fondo del tablero puede ser un video o un GIF.
+- Una imagen dañada en el tablero se rehace en cerca de 1 segundo, en todos los ritmos de video.
+- Conexión: REau insiste cuando el tablero no responde, y Android 10 a 12 pregunta menos veces.
+- Android 17: el asistente vuelve a oírte por el casco, con el permiso "Dispositivos cercanos".
+-->
+
+### Agregado
+- **Trayectos.** REau graba por dónde anduviste con el tablero o el Pod conectado: el recorrido en 2D o 3D, la reproducción, la velocidad y la altitud. Puedes ponerles nombre, unirlos, separarlos y guardar una copia. Al compartir como imagen, video o GPX, el inicio y el final ya vienen ocultos. Todo queda en el teléfono. En una instalación nueva viene activado; quien actualiza solo graba después de aceptar el aviso o activar "Grabar los trayectos".
+- **Dónde estacioné.** Una tarjeta en la pantalla de inicio muestra la distancia y la dirección hasta la moto y abre el lugar en tu app de mapas. Necesita "Grabar los trayectos" activado.
+- **Abrir GPX.** REau abre archivos GPX de otras personas o apps, y no suman en tus totales.
+- **Mis motos.** Cada moto tiene su apodo, sus datos y sus trayectos. Una moto con Tripper Dash y otra con Tripper Pod quedan emparejadas a la vez; dos con el mismo tipo de panel, todavía no.
+- **Video y GIF en el fondo.** Elige el tramo, de hasta 1 minuto, y el encuadre; se repite, sin sonido.
+- **Moto o coche.** Ajustes → Avanzado → "Cómo se presenta REau a Android Auto". Con "Coche", las rutas son de coche y pueden pasar por vías prohibidas o malas para motos.
+- **Motor y Modo en "Datos de la moto".** Aparecen en "Estado de la moto" cuando el tablero los informa.
+- **Contarle a un amigo.** En "Apoya a REau", envía un mensaje listo con el enlace de la app.
+
+### Cambiado
+- **Una imagen dañada en el tablero se rehace en cerca de 1 segundo en todos los ritmos.** La imagen completa ahora sale cada 1,0 s también en el perfil B de "Original+" y de "REau".
+- **El ritmo "Original" ahora se llama "Original+".** En el perfil A, el mapa puede aparecer un poco antes en el tablero.
+- **REau insiste cuando el tablero no responde al conectar.** Repite el pedido en lugar de solo esperar.
+- **La moto y su panel se eligen en un solo lugar:** Ajustes → Moto y panel.
+- **Las animaciones de la app se mueven también con la proyección activada** y con las animaciones de Android desactivadas. Solo el modo de bloqueo las detiene.
+- **El fondo predeterminado sigue mejor el cielo real:** nubes, altura del sol y fase de la luna.
+- **"Apoya a REau" puede abrirse solo de vez en cuando,** con al menos 15 días entre una vez y otra. Basta con cerrarlo.
+
+### Eliminado
+- **Tres interruptores de Ajustes → Avanzado se quitaron, y lo que hacían ahora queda siempre activado:** "Reconocer el mapa por la barra de Android Auto", "Video más fuerte (experimental)" y "Contener cuadros grandes (experimental)".
+
+### Corregido
+- **Android 10, 11 y 12: menos ventanas "Conectar" cuando el Wi-Fi de la moto cae y vuelve.** Si Android tiene que preguntar, REau espera a que desbloquees el teléfono.
+- **En la primera conexión, la moto encendida después de "Encender" se encuentra,** y Android Auto no cubre la ventana "Conectar".
+- **Android 17: el asistente vuelve a oírte por el micrófono del casco.** Necesita el permiso "Dispositivos cercanos", y REau avisa cuando falta. Los auriculares LE Audio todavía quedan fuera.
+- **Después de recalcular la ruta, la flecha antigua ya no se queda** en el tablero ni en el Pod.
+- **Las millas y los pies aparecen como en Android Auto.**
+- **Un pronóstico vencido ya no aparece como el de ahora,** y con internet por Bluetooth o USB el aviso lo dice.
+- **Con la moto apagada, REau dice que el Wi-Fi del tablero desapareció,** y ya no que no se encontró cerca.
+- **Con la Ubicación del teléfono desactivada, la pantalla explica qué hacer,** en lugar de buscar sin fin.
+- **Android Auto se despierta antes** después de horas con el teléfono quieto.
+- **En teléfonos más lentos, la imagen ya no desaparece por varios segundos** en el primer arranque después de instalar.
+- **"Alternar mapa y música" funciona también cuando REau lee el mapa como menú.**
+- **Actualizar REau mientras está activado ya no muestra "El teléfono cerró REau",** y la notificación cambia de idioma con la app.
+- **Al elegir el codificador "Del teléfono" en un aparato con chip MediaTek, un aviso cuenta el riesgo.**
+
 ## [0.5.0] - 2026-12-24
 
 <!-- whats-new
@@ -83,7 +132,7 @@ English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md
 - **Tripper Pod: Android Auto en pantalla completa ahora sigue el día y la noche.** Nunca se le avisaba, y el mapa podía quedarse con el aspecto de día; ahora sigue el mismo ajuste de tema del mapa que el tablero.
 - **El aviso de batería baja también llega con el cable conectado, cuando la batería sigue bajando.** Un cable o cargador débil parecía estar cargando, y no se decía nada. En ese caso el texto pide revisar el cable y el cargador.
 - **Los avisos hablados se dicen en inglés cuando el teléfono no tiene voz para el idioma de la app,** en lugar de quedar en silencio.
-- **El tablero cuyo Wi-Fi desaparece después de conectar tiene su propio mensaje.** Decía que no se encontró cerca; ahora dice que el Wi-Fi desapareció y pide revisar que la moto siga encendida.
+- **El tablero cuyo Wi-Fi desaparece después de conectar tiene su propio mensaje.** Decía que no se encontró cerca; ahora dice que el Wi-Fi desapareció y pide revisar que la moto siga encendida. Con la moto apagada, la 0.5.0 todavía podía decir que no se encontró cerca; la 0.6.0 lo corrige.
 - **Tocar "Cancelar" en la ventana "Conectar al dispositivo" de Android ya no se toma por un Wi-Fi del tablero trabado.** En la primera conexión, algunas cancelaciones seguidas traían el aviso de apagar la moto.
 - **La tarjeta de llamada solo ofrece "Atender", "Rechazar" y "Colgar" cuando el joystick está configurado para hacerlo.** Sin el permiso de teléfono, o con el interruptor apagado, muestra "Llamada entrante" o el tiempo de la llamada.
 - **En la tarjeta de llamada, un nombre largo con emoji ya no termina en un cuadrito vacío.** El nombre que no cabe se corta, y el corte podía caer en medio del emoji.
