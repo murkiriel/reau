@@ -48,8 +48,8 @@ class PodBluetoothTest {
     fun `the window is the system's own request to enable, and the watch hears the state broadcast only`() {
         val source = java.io.File("src/main/java/com/reau/app/pod/PodBluetooth.kt").readText()
         assertTrue("Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)" in source)
-        assertTrue("IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)" in source)
-        assertTrue("a broadcast of the system: not exported", "ContextCompat.RECEIVER_NOT_EXPORTED" in source)
+        assertTrue("hearFromAndroid(context, mine, BluetoothAdapter.ACTION_STATE_CHANGED, handler)" in source)
+        assertFalse("one of the Bluetooth never comes to a receiver that is not exported", "RECEIVER_NOT_EXPORTED" in source)
         assertFalse("the pod's package does not log", "RideDiagnostics" in source)
     }
 }

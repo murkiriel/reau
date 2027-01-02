@@ -233,6 +233,7 @@ internal class AaReceiver(
             val mine = ++generation
             ConscryptInitializer.initialize()
             AaLog.i("AaReceiver: " + AndroidAuto.describe(AndroidAuto.installedVersion(context)))
+            runCatching { AndroidAutoPermissions.lineOf(context) }.getOrNull()?.let { AaLog.i("AaReceiver: $it") }
             worker = thread(name = THREAD_NAME, isDaemon = true) { loop(mine) }
         }
     }

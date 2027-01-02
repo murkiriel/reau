@@ -103,9 +103,11 @@ internal class ScreenKeeper(
             }
         }
         receiver = heard
-        val filter = IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT) }
+        val filter = IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) }
         runCatching { ContextCompat.registerReceiver(app, heard, filter, ContextCompat.RECEIVER_NOT_EXPORTED) }
             .onFailure { log(LockLog.warnLine("listening to the screen", it)) }
+        runCatching { com.reau.app.util.hearFromAndroid(app, heard, Intent.ACTION_USER_PRESENT) }
+            .onFailure { log(LockLog.warnLine("listening to the unlock", it)) }
         log(ScreenKeepPolicy.ON_LINE)
         // The state lines (the lock screen, the display, the minute's snapshot) are on for as long as the keeper is, with REau's own lock mode or without it.
         ScreenWatch.begin(app, ScreenWatch.SOURCE_KEEPER)

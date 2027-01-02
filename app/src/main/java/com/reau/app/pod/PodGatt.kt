@@ -215,6 +215,13 @@ object PodGatt {
     /** Whether a write that reached the phone's local server is answered with success: to the pod's characteristic, whole (not prepared, from the start of the value). Ready or not. */
     fun serverAnswerIsSuccess(rightCharacteristic: Boolean, prepared: Boolean, offset: Int): Boolean = rightCharacteristic && !prepared && offset == 0
 
+    /**
+     * Whether a write to the local server, from the device [writer], is of another device than the [pod] that the link is with (or is being made with): then it is answered and goes nowhere. Some phones may name one device by
+     * two addresses, so another address alone does not say it: the pod must also be [linked] to the phone by its own, asked only when the addresses differ. With no pod at all there is no link and nothing reaches the session.
+     */
+    fun fromAnother(writer: String?, pod: String?, linked: () -> Boolean): Boolean =
+        pod != null && writer != null && !writer.equals(pod, ignoreCase = true) && linked()
+
     /** Whether what the pod wrote to the local server goes on to the session: only while the link is ready, and only if it is not empty. The lab's observer sees it either way. */
     fun reachesSession(linkReady: Boolean, size: Int): Boolean = linkReady && size > 0
 

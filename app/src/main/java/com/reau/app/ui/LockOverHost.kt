@@ -4,14 +4,12 @@ import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.Display
 import androidx.activity.ComponentActivity
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -62,7 +60,7 @@ internal class LockOverHost(private val activity: ComponentActivity) {
     fun attach(lockMode: ScreenLockMode) {
         mode = lockMode
         activity.lifecycleScope.launch { ScreenKeepFront.armed.collect { apply(it) } }
-        runCatching { ContextCompat.registerReceiver(activity, unlocked, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED) }
+        runCatching { com.reau.app.util.hearFromAndroid(activity, unlocked, Intent.ACTION_USER_PRESENT) }
             .onFailure { log(LockLog.warnLine("listening to the unlock", it)) }
         watchTheDisplay()
         activity.lifecycle.addObserver(object : DefaultLifecycleObserver {

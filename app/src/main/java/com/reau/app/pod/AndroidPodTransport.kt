@@ -96,6 +96,9 @@ class AndroidPodTransport(
     @Volatile private var characteristic: BluetoothGattCharacteristic? = null
     @Volatile private var writeKind: PodWriteKind? = null
     @Volatile private var server: BluetoothGattServer? = null
+
+    /** The [generation] in which a write of another device was said ([fromAnother]). */
+    private var otherSaidAt = -1
     private var gate: PodGatt.StartGate? = null
     private val descriptorQueue = ArrayDeque<BluetoothGattDescriptor>()
     private var phoneAsked = false
@@ -503,6 +506,20 @@ class AndroidPodTransport(
 
     // ---- The phone's own server ----
 
+    /** A write of a device that is not the pod ([PodGatt.fromAnother]); said once for each link, with no address. */
+    private fun fromAnother(writer: BluetoothDevice): Boolean {
+        val pod = gatt?.device ?: tried
+        val other = PodGatt.fromAnother(writer.address, pod?.address) {
+            val links = appContext.getSystemService(BluetoothManager::class.java)
+            secure("server") { links?.getConnectedDevices(BluetoothProfile.GATT)?.any { it.address == pod?.address } } == true
+        }
+        if (other && otherSaidAt != generation) {
+            otherSaidAt = generation
+            say("server: another device wrote to it, left out")
+        }
+        return other
+    }
+
     /** Opens the server and starts adding the pod's service to it; false when that could not even be started. The answer is [ServerCallback.onServiceAdded]. */
     private fun openServer(mine: Int, device: BluetoothDevice): Boolean {
         val manager = appContext.getSystemService(BluetoothManager::class.java)
@@ -546,7 +563,7 @@ class AndroidPodTransport(
                 val status = if (whole) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_WRITE_NOT_PERMITTED
                 secure("server") { server?.sendResponse(device, requestId, status, offset, null) }
             }
-            if (whole && bytes.isNotEmpty()) post { received(PodRxPath.SERVER, bytes) }
+            if (whole && bytes.isNotEmpty()) post { if (!fromAnother(device)) received(PodRxPath.SERVER, bytes) }
         }
     }
 

@@ -41,8 +41,6 @@ object SystemEvents {
         PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED, PowerManager.ACTION_POWER_SAVE_MODE_CHANGED,
         Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED,
         Intent.ACTION_BATTERY_LOW, Intent.ACTION_BATTERY_OKAY,
-        // The unlock: Android Auto was seen to close its link together with the screen going off and on (20/10/2026).
-        Intent.ACTION_USER_PRESENT,
         // The USB data link (a computer or a car: connected, configured, with which functions): Android Auto was seen to close its
         // link at each plug and unplug of the cable (26/10/2026), which the charger's own broadcast does not tell apart from a wall charger.
         USB_STATE,
@@ -104,6 +102,8 @@ object SystemEvents {
         val filter = IntentFilter().apply { ACTIONS.forEach(::addAction) }
         runCatching { ContextCompat.registerReceiver(app, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED) }
             .onFailure { log("listening to the phone's broadcasts failed: $it") }
+        // The unlock: Android Auto was seen to close its link together with the screen going off and on (20/10/2026).
+        runCatching { com.reau.app.util.hearFromAndroid(app, receiver, Intent.ACTION_USER_PRESENT) }.onFailure { log("listening to the unlock failed: $it") }
         watchTheDataNetwork(app)
         watchTheWifiNetworks(app)
         (app as? Application)?.registerActivityLifecycleCallbacks(Screens(AppVisibility(standing = ::standing, say = ::log)))

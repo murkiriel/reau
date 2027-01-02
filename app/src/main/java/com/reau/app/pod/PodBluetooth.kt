@@ -5,9 +5,7 @@ import android.bluetooth.BluetoothManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.os.Handler
-import androidx.core.content.ContextCompat
 
 /**
  * The phone's Bluetooth switch as the Tripper Pod mode needs it (a debug build's only): whether to ask the rider to turn it on, what Android's state numbers mean, and the system's own window.
@@ -58,8 +56,7 @@ class PodBluetoothWatch(private val context: Context, private val handler: Handl
             }
         }
         val registered = runCatching {
-            val filter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)
-            ContextCompat.registerReceiver(context, mine, filter, null, handler, ContextCompat.RECEIVER_NOT_EXPORTED)
+            com.reau.app.util.hearFromAndroid(context, mine, BluetoothAdapter.ACTION_STATE_CHANGED, handler)
         }
         if (registered.isSuccess) receiver = mine
     }
