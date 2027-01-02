@@ -30,7 +30,7 @@ internal class LookAudit(
      * The line for this look ([p]: the net's confidence, 0 when the picture was gated as black), or null when there is nothing to say. [best] is the class that almost
      * won ([PictureLook.bestKind]): an UNSURE look says it with the p it had (`UNSURE p=0.897 (best: MENU 0.897, …)`), so the log shows which class the net
      * was leaning to when it stayed under the limit. The same number of lines as without it.
-     * [by]: which reading decided, said when the side bar has a say ([BarJudge.Reader.label]).
+     * [by]: which reading decided, said when it was not the net of before asked alone ([BarJudge.Reader.label]).
      */
     fun line(kind: PictureLook.Kind, p: Float, nowMs: Long, best: PictureLook.Kind? = null, by: String? = null): String? {
         val before = last

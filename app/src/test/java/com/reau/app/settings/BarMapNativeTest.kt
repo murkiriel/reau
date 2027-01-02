@@ -63,6 +63,7 @@ class BarMapNativeTest {
     fun `the service switches the judge at the start`() {
         val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
         assertTrue("judge = { compositor.barJudge.on = it }," in sides)
+        assertTrue("both = { compositor.barJudge.both = it }," in sides)
         assertTrue(sides.substringAfter("private fun followPicture(").substringBefore("\n    }\n").contains("followBarMap()"))
         val compositor = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
         assertTrue("barJudge.look(it, sourceW, sourceH, lookResult)" in compositor)
