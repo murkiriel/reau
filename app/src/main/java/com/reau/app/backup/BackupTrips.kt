@@ -130,9 +130,10 @@ internal class BackupTrips(private val store: TripStore, private val now: () -> 
         fun problemOf(back: TripsBack): BackupProblem? = when (back.why.takeIf { back.lacking }) {
             null -> null
             TripsLack.ROOM -> BackupProblem.NO_ROOM
-            TripsLack.LIMIT, TripsLack.SHORT -> BackupProblem.TOO_MUCH
+            TripsLack.LIMIT -> BackupProblem.TOO_MUCH
             TripsLack.NEWER -> BackupProblem.NEWER
-            TripsLack.BROKEN -> BackupProblem.BROKEN
+            // A trip whose seconds cannot be read comes as one of no length: what its list says of it is from the top of its file.
+            TripsLack.SHORT, TripsLack.BROKEN -> BackupProblem.BROKEN
         }
 
         private fun InputStream.readUpTo(most: Int): ByteArray = java.io.ByteArrayOutputStream().also { passUpTo(most.toLong(), it::write) }.toByteArray()

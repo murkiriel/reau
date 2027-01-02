@@ -16,6 +16,9 @@ internal object BikeCopy {
     private const val MOST_TRIPS = 9_000
     private const val RADIX = 16
 
+    /** Whether a copy has [bike]: one with neither its key nor a print is not told from any other. */
+    fun has(bike: Bike): Boolean = bike.here || bike.print != null
+
     /** A motorcycle with its key here is printed with this book's salt, always the same, so that two copies say the same of it; one that a copy brought keeps the print it came with. [trips]: the ones of the copy. */
     fun write(book: BikeBook, trips: List<Long> = emptyList()): ByteArray {
         val salt = book.salt

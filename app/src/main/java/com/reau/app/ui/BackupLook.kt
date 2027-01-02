@@ -74,6 +74,7 @@ internal fun backupProblemText(problem: BackupProblem): Int = when (problem) {
     BackupProblem.BROKEN -> R.string.backup_broken
     BackupProblem.TOO_MUCH -> R.string.backup_too_much
     BackupProblem.NOT_APPLIED -> R.string.backup_not_applied
+    BackupProblem.NOT_ENDED -> R.string.backup_cut_save
 }
 
 /** What to do about the trips that did not come, with the settings in place. */
@@ -103,9 +104,9 @@ internal fun backupProgress(ui: BackupUi): Pair<Int, Int>? = when (val state = u
     else -> null
 }?.takeIf { it.second > 0 }?.let { (done, of) -> done.coerceIn(0, of) to of }
 
-/** How many trips came, and how many were here; null where nothing is to be said: after REau ended in the middle it is not known. */
-internal fun backupCame(result: BackupResult): Pair<Int, Int?>? =
-    if (result.added + result.had == 0) null else result.added to result.had.takeIf { it > 0 }
+/** How many trips came, and how many were here, each null with none; all of it null where nothing is to be said: after REau ended in the middle it is not known. */
+internal fun backupCame(result: BackupResult): Pair<Int?, Int?>? =
+    (result.added.takeIf { it > 0 } to result.had.takeIf { it > 0 }).takeIf { it != null to null }
 
 /** Which REau made the file, and when ([said]) if it says. */
 internal fun backupMade(summary: BackupSummary, said: (Long) -> String): String {

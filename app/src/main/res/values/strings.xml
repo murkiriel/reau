@@ -2043,6 +2043,7 @@
     <string name="backup_changes">The settings of this phone are replaced by the file’s. Trips, motorcycles and photos are added to the ones here.</string>
     <string name="backup_trips_on">REau will record your trips on this phone.</string>
     <string name="backup_applying">Bringing the backup</string>
+    <string name="backup_stay">Keep REau open until it ends.</string>
     <string name="backup_applying_sub">REau can be turned on once this is over.</string>
     <string name="backup_waits">The settings are already on this phone. Turn REau off for the remaining trips to come in.</string>
     <string name="backup_applied">Backup brought</string>
@@ -2051,7 +2052,7 @@
     <string name="backup_part_room">Free up space and bring the same file again.</string>
     <string name="backup_part_limit">The file has more trips than REau takes.</string>
     <string name="backup_part_newer">Update REau and bring the same file again.</string>
-    <string name="backup_part_again">Bring the same file again.</string>
+    <string name="backup_part_again">Bring the same file again. If they are still missing, those trips are damaged in the file.</string>
     <string name="backup_permissions">The file’s settings need permissions on this phone.</string>
     <string name="backup_allow">Allow</string>
     <string name="backup_failed">It did not work</string>

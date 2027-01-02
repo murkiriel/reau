@@ -38,6 +38,8 @@ class BackupRunnerTest {
 
     private inner class World : BackupWorld {
         override val post = TripPost.ofBackup(android.context)
+        override val saving = BackupMark.of(android.context)
+        var tell = {}
         val said = ArrayList<String>()
         val followed = ArrayList<Pair<REauSettings?, REauSettings>>()
         var book = CompletableDeferred(Unit)
@@ -53,7 +55,7 @@ class BackupRunnerTest {
             if (before != null) followTrips(android.context, before, now)
         }
 
-        override suspend fun tellTrips() = Unit
+        override suspend fun tellTrips() = tell()
         override suspend fun awaitBook() = book.await()
 
         override suspend fun awaitIdle() = idle.await()
@@ -220,6 +222,49 @@ class BackupRunnerTest {
         assertTrue(runner.read(world) { bytes.inputStream() })
         run()
         assertTrue(slow.state.value is BackupState.Ready)
+    }
+
+    @Test
+    fun `one being made is marked until its end, however it ends`() {
+        phone.ride(90)
+        val marked = ArrayList<Boolean>()
+        fun to(write: () -> OutputStream?) = TripTarget({ marked += world.saving.isThere; write() }, target.read, target.delete)
+        for ((write, end) in listOf<Pair<() -> OutputStream?, BackupState>>(
+            { there } to BackupState.Saved, { null } to BackupState.Failed(BackupProblem.NOT_SAVED), { turn.cancel(); there } to BackupState.Idle,
+        )) {
+            runner.export(world, to(write))
+            assertEquals(end, turn.state.value)
+            assertFalse("$end", world.saving.isThere)
+        }
+        assertEquals(List(3) { true }, marked)
+    }
+
+    @Test
+    fun `one that REau ended in the middle of making is said at each start, until the rider has seen it`() {
+        world.saving.put()
+        repeat(2) {
+            runner.start(world, BackupStart.NOTHING)
+            assertEquals(BackupState.Failed(BackupProblem.NOT_ENDED), turn.state.value)
+            assertFalse("it holds no Ligar", turn.busy.value)
+        }
+        runner.close(world)
+        assertEquals(BackupState.Idle, turn.state.value)
+        runner.start(world, BackupStart.NOTHING)
+        assertEquals(BackupState.Idle, turn.state.value)
+    }
+
+    @Test
+    fun `with the settings in place nothing that fails is said as a file that did nothing`() {
+        ready()
+        world.tell = { error("the list does not open") }
+        runner.apply(world)
+        assertEquals("the trips are here", BackupState.Applied(BackupResult(2, 0, null, remake = false)), turn.state.value)
+        world.book = CompletableDeferred<Unit>().apply { completeExceptionally(IllegalStateException()) }
+        ready(from.export())
+        runner.apply(world)
+        assertEquals(BackupState.Applied(BackupResult(0, 0, BackupProblem.BROKEN, remake = false)), turn.state.value)
+        assertFalse(turn.busy.value)
+        assertFalse("and the same file can be picked again", phone.staging.exists())
     }
 
     @Test

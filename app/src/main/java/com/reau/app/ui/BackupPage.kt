@@ -47,14 +47,28 @@ internal fun BackupGroup(onOpen: () -> Unit) {
 
 /**
  * [under], all the screens of REau, or the backup alone in their place while it has the whole screen ([backupTakesScreen]): nothing else is there to be touched then, no Ligar and no setting. [onPut] is told that other
- * settings are in place, for the permissions to be looked at again.
+ * settings are in place, for the permissions to be looked at again. Over the other screens goes only what did not go, with the page of it not open ([onPage]).
  */
 @Composable
-internal fun BackupOver(live: Live, onPut: () -> Unit, under: @Composable () -> Unit) {
+internal fun BackupOver(live: Live, onPage: Boolean, onPut: () -> Unit, under: @Composable () -> Unit) {
     val now = Backups.state.collectAsStateWithLifecycle()
     val over by remember { derivedStateOf { backupTakesScreen(now.value) } }
-    if (!over) return under()
-    val state = now.value
+    if (over) {
+        BackupAlone(live, now.value, onPut)
+    } else {
+        under()
+        BackupMissed(onPage, isOn(live))
+    }
+}
+
+private fun isOn(live: Live): Boolean = live.projection.phase != Phase.STOPPED || live.projection.stopping
+
+/** Back while the backup has the whole screen: always heard here, or Android would take REau from the front, and maybe end it, with a file half put in place. */
+@Composable
+internal fun BackupAloneBack(state: BackupState, close: () -> Unit) = BackHandler { if (backupBack(state) == BackupBack.CLOSE) close() }
+
+@Composable
+private fun BackupAlone(live: Live, state: BackupState, onPut: () -> Unit) {
     val result = (state as? BackupState.Applied)?.result
     LaunchedEffect(result) {
         if (result == null) return@LaunchedEffect
@@ -65,7 +79,7 @@ internal fun BackupOver(live: Live, onPut: () -> Unit, under: @Composable () -> 
     val settings = live.settings
     val lacking = AppPermissions.askAll(live.permissionRows(), Build.VERSION.SDK_INT, settings.useLocation, AppPermissions.functionsOf(settings))
     val close = { Backups.close(live.activity) }
-    BackHandler(enabled = backupBack(state) == BackupBack.CLOSE, onBack = close)
+    BackupAloneBack(state, close)
     BackupScreen(
         BackupUi(state, asks = lacking.isNotEmpty()), BackupActions(onBack = close, onClose = close, onAllow = { live.activity.askRuntime(lacking) }),
     )
@@ -100,9 +114,8 @@ internal fun BackupPage(live: Live, onLeave: () -> Unit) {
         }
     }
     BackHandler(onBack = back)
-    val on = live.projection.phase != Phase.STOPPED || live.projection.stopping
     BackupScreen(
-        BackupUi(state, here, on, work.cut.takeIf { idle }),
+        BackupUi(state, here, isOn(live), work.cut.takeIf { idle }),
         BackupActions(
             onBack = back, onCancel = cancel, onClose = close, onYes = { Backups.apply(context) },
             // A phone with no page to pick a file in throws.
@@ -127,8 +140,7 @@ private fun rememberBackupWork(): BackupWork {
     val context = LocalContext.current
     var place by rememberSaveable { mutableStateOf<Uri?>(null) }
     var what by rememberSaveable { mutableStateOf<BackupAsk?>(null) }
-    // Kept from before, with nothing of it being done now: REau ended in the middle.
-    var cut by remember { mutableStateOf(what.takeIf { place == null && Backups.state.value == BackupState.Idle }) }
+    var cut by remember { mutableStateOf(what.takeIf { backupIsCut(it, place != null, Backups.state.value, Backups.saveCut) }) }
     LaunchedEffect(place) {
         val file = place ?: return@LaunchedEffect
         val began = beginWhenFree({ Backups.state.value == BackupState.Idle }) {

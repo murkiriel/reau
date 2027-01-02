@@ -11,7 +11,7 @@ class BackupPageIsWiredTest {
     private val main = File("src/main/java/com/reau/app")
     private fun source(path: String) = File(main, path).readText()
     private val page = source("ui/BackupPage.kt")
-    private val own = listOf("BackupPage", "BackupScreen", "BackupParts", "BackupDrawing", "BackupLook", "BackupHold").associateWith { source("ui/$it.kt") }
+    private val own = listOf("BackupPage", "BackupScreen", "BackupParts", "BackupDrawing", "BackupLook", "BackupHold", "BackupMissed").associateWith { source("ui/$it.kt") }
 
     @Test
     fun `Ajustes opens it, and back goes to them`() {
@@ -49,9 +49,9 @@ class BackupPageIsWiredTest {
     @Test
     fun `it takes the place of every other screen, a file that was opened too`() {
         val activity = source("MainActivity.kt")
-        val over = activity.substringAfter("com.reau.app.ui.BackupOver(live, { permissionRows = PermissionRows.read(this) }) {").substringBefore("\n                }\n")
+        val over = activity.substringAfter("com.reau.app.ui.BackupOver(live, nav.page == SettingsPage.BACKUP, { permissionRows = PermissionRows.read(this) }) {").substringBefore("\n                }\n")
         assertTrue("TripOpenOver(" in over && "Screens(nav, live)" in over)
-        assertTrue("the others are not drawn under it", "    if (!over) return under()\n" in page)
+        assertTrue("the others are not drawn under it", "    if (over) {\n        BackupAlone(live, now.value, onPut)\n    } else {\n        under()\n        BackupMissed(onPage, isOn(live))\n    }\n" in page)
         assertEquals(1, Regex("""\bunder\(\)""").findAll(page).count())
     }
 
@@ -71,10 +71,11 @@ class BackupPageIsWiredTest {
 
     @Test
     fun `with the projection on it says to turn it off, and the buttons do nothing`() {
-        assertTrue("val on = live.projection.phase != Phase.STOPPED || live.projection.stopping\n" in page)
+        assertTrue("isOn(live: Live): Boolean = live.projection.phase != Phase.STOPPED || live.projection.stopping\n" in page)
+        assertTrue("BackupUi(state, here, isOn(live), " in page)
         val screen = own.getValue("BackupScreen")
         assertTrue("if (ui.on) OffFirst()\n            BackupTiles(backupTiles(actions.onSave, actions.onBring), enabled = !ui.on)" in screen)
-        assertTrue("enabled = !on, iconSize" in screen)
+        assertTrue("the yes too", "actions.onYes, Modifier" in screen && "        enabled = !on, iconSize" in screen.substringAfter("actions.onYes"))
     }
 
     @Test
@@ -82,6 +83,29 @@ class BackupPageIsWiredTest {
         assertTrue("        onPut()\n        if (BackupRemake.shared.due(result)) live.activity.recreate()\n" in page)
         assertTrue("onAllow = { live.activity.askRuntime(lacking) }" in page)
         assertTrue("AppPermissions.askAll(live.permissionRows(), Build.VERSION.SDK_INT, settings.useLocation, AppPermissions.functionsOf(settings))" in page)
+    }
+
+    @Test
+    fun `back is always heard while the backup has the whole screen, and only its end is closed by it`() {
+        assertTrue("fun BackupAloneBack(state: BackupState, close: () -> Unit) = BackHandler { if (backupBack(state) == BackupBack.CLOSE) close() }" in page)
+        assertTrue("    BackupAloneBack(state, close)\n" in page.substringAfter("private fun BackupAlone("))
+        assertFalse("none that is ever off", "BackHandler(enabled" in page)
+    }
+
+    @Test
+    fun `the screen stays on, and the rider is asked to keep REau open`() {
+        val screen = own.getValue("BackupScreen")
+        assertTrue("if (backupAwake(ui.state)) Modifier.fillMaxSize().keepScreenOn() else Modifier.fillMaxSize()" in screen)
+        assertTrue("    if (backupAwake(ui.state)) BackupNote(stringResource(R.string.backup_stay), \"backup_stay\")\n" in screen)
+    }
+
+    @Test
+    fun `one that REau ended in the middle of making is looked for at the start, and kept out of what goes to another phone`() {
+        val backups = source("backup/Backups.kt")
+        assertTrue("        saveCut = BackupMark.of(app).isThere\n" in backups.substringAfter("fun atStart(").substringBefore("/**"))
+        assertTrue("|| world.post.isThere || world.saving.isThere) runner.start(world, found)" in backups)
+        assertTrue("File(app.noBackupFilesDir, " in source("backup/BackupMark.kt"))
+        assertTrue("backupIsCut(it, place != null, Backups.state.value, Backups.saveCut)" in page)
     }
 
     @Test

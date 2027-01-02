@@ -1899,7 +1899,7 @@
     </plurals>
     <string name="backup_title">ข้อมูลสำรอง</string>
     <string name="backup_row">บันทึกหรือนำเข้าทั้งหมด</string>
-    <string name="backup_row_sub">การตั้งค่า รถ การเดินทาง และภาพในไฟล์เดียว</string>
+    <string name="backup_row_sub">การตั้งค่า มอเตอร์ไซค์ การเดินทาง และภาพในไฟล์เดียว</string>
     <string name="backup_head">REau ของคุณในโทรศัพท์อีกเครื่อง</string>
     <string name="backup_save">บันทึก</string>
     <string name="backup_save_sub">ลงในไฟล์</string>
@@ -1915,9 +1915,10 @@
     <string name="backup_progress">การเดินทาง: %1$d จาก %2$d</string>
     <string name="backup_saved">บันทึกข้อมูลสำรองแล้ว</string>
     <string name="backup_found">สิ่งที่อยู่ในไฟล์</string>
-    <string name="backup_changes">การตั้งค่าของโทรศัพท์นี้จะถูกแทนที่ด้วยการตั้งค่าในไฟล์ ส่วนการเดินทาง รถ และภาพจะเพิ่มเข้ากับที่มีอยู่</string>
+    <string name="backup_changes">การตั้งค่าของโทรศัพท์นี้จะถูกแทนที่ด้วยการตั้งค่าในไฟล์ ส่วนการเดินทาง มอเตอร์ไซค์ และภาพจะเพิ่มเข้ากับที่มีอยู่</string>
     <string name="backup_trips_on">REau จะเริ่มบันทึกการเดินทางของคุณในโทรศัพท์นี้</string>
     <string name="backup_applying">กำลังนำเข้าข้อมูลสำรอง</string>
+    <string name="backup_stay">อย่าปิดหน้าจอ REau จนกว่าจะเสร็จ</string>
     <string name="backup_applying_sub">รอให้เสร็จก่อนจึงจะเปิด REau ได้</string>
     <string name="backup_waits">การตั้งค่าอยู่ในโทรศัพท์นี้แล้ว ปิด REau เพื่อให้การเดินทางที่เหลือเข้ามา</string>
     <string name="backup_applied">นำเข้าข้อมูลสำรองแล้ว</string>
@@ -1926,7 +1927,7 @@
     <string name="backup_part_room">เพิ่มพื้นที่ว่าง แล้วนำเข้าไฟล์เดิมอีกครั้ง</string>
     <string name="backup_part_limit">ไฟล์นี้มีการเดินทางมากกว่าที่ REau รับได้</string>
     <string name="backup_part_newer">อัปเดต REau แล้วนำเข้าไฟล์เดิมอีกครั้ง</string>
-    <string name="backup_part_again">นำเข้าไฟล์เดิมอีกครั้ง</string>
+    <string name="backup_part_again">นำเข้าไฟล์เดิมอีกครั้ง หากยังขาดอยู่ แสดงว่าการเดินทางเหล่านั้นในไฟล์เสียหาย</string>
     <string name="backup_permissions">การตั้งค่าในไฟล์ต้องใช้สิทธิ์ในโทรศัพท์นี้</string>
     <string name="backup_allow">อนุญาต</string>
     <string name="backup_failed">ทำไม่สำเร็จ</string>

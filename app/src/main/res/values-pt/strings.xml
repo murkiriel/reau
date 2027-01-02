@@ -2009,6 +2009,7 @@
     <string name="backup_changes">Os ajustes deste celular são trocados pelos do arquivo. Trajetos, motos e fotos são somados aos daqui.</string>
     <string name="backup_trips_on">O REau passa a gravar os seus trajetos neste celular.</string>
     <string name="backup_applying">Trazendo o backup</string>
+    <string name="backup_stay">Deixe o REau aberto até terminar.</string>
     <string name="backup_applying_sub">Espere terminar para ligar o REau.</string>
     <string name="backup_waits">Os ajustes já estão neste celular. Desligue o REau para os trajetos que faltam entrarem.</string>
     <string name="backup_applied">Backup trazido</string>
@@ -2017,7 +2018,7 @@
     <string name="backup_part_room">Libere espaço e traga o mesmo arquivo de novo.</string>
     <string name="backup_part_limit">O arquivo tem mais trajetos do que o REau aceita.</string>
     <string name="backup_part_newer">Atualize o REau e traga o mesmo arquivo de novo.</string>
-    <string name="backup_part_again">Traga o mesmo arquivo de novo.</string>
+    <string name="backup_part_again">Traga o mesmo arquivo de novo. Se ainda faltarem, esses trajetos estão danificados no arquivo.</string>
     <string name="backup_permissions">Os ajustes do arquivo precisam de permissões neste celular.</string>
     <string name="backup_allow">Permitir</string>
     <string name="backup_failed">Não deu certo</string>

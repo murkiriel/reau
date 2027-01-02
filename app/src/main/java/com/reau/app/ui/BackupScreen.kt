@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -44,7 +45,7 @@ import java.util.Locale
 @Composable
 internal fun BackupScreen(ui: BackupUi, actions: BackupActions) {
     AppTheme {
-        Column(Modifier.fillMaxSize()) {
+        Column(if (backupAwake(ui.state)) Modifier.fillMaxSize().keepScreenOn() else Modifier.fillMaxSize()) {
             REauTopBar(stringResource(R.string.backup_title), actions.onBack.takeIf { backupBack(ui.state) != BackupBack.STAY }, titleTag = "backup_title")
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 // As high as the screen at least, so that the last line is at its foot.
@@ -95,6 +96,7 @@ private fun BackupCard(ui: BackupUi) {
 /** What is under the card: what can be done now, and what is to be known before it. */
 @Composable
 private fun Under(ui: BackupUi, actions: BackupActions) {
+    if (backupAwake(ui.state)) BackupNote(stringResource(R.string.backup_stay), "backup_stay")
     when (val state = ui.state) {
         BackupState.Idle -> {
             if (ui.cut != null && !ui.on) BackupNote(stringResource(backupCutText(ui.cut)), "backup_cut")
@@ -142,7 +144,10 @@ private fun Found(ready: BackupState.Ready, on: Boolean, actions: BackupActions)
 @Composable
 private fun Came(result: BackupResult, asks: Boolean, actions: BackupActions) {
     backupCame(result)?.let { (added, had) ->
-        val said = listOfNotNull(pluralStringResource(R.plurals.backup_added, added, added), had?.let { pluralStringResource(R.plurals.backup_had, it, it) })
+        val said = listOfNotNull(
+            added?.let { pluralStringResource(R.plurals.backup_added, it, it) },
+            had?.let { pluralStringResource(R.plurals.backup_had, it, it) },
+        )
         BackupSaid(said.joinToString(" "), "backup_came")
     }
     result.tripsLeft?.let { BackupNote(stringResource(R.string.backup_part) + " " + stringResource(backupPartText(it)), "backup_part") }

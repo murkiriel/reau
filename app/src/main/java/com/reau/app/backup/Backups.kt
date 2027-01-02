@@ -41,6 +41,10 @@ internal object Backups {
     /** What [atStart] found, until [goOn]. */
     private var found = BackupStart.NOTHING
 
+    /** REau ended in the middle of making one, before this start: [state] says so ([BackupProblem.NOT_ENDED]), until the rider has seen it. */
+    var saveCut = false
+        private set
+
     val state: StateFlow<BackupState> = turn.state
 
     /**
@@ -72,13 +76,14 @@ internal object Backups {
 
     /** At the app's start, before its settings are read: what was being put in place when REau ended has its settings in place, or goes back ([BackupDesk.resume]). Only that: the rest is for [goOn]. */
     fun atStart(app: Context) {
+        saveCut = BackupMark.of(app).isThere
         if (BackupAndroid.folderOf(app).exists()) found = BackupAndroid.deskOf(app).resume()
     }
 
     /** Later in the start, with the motorcycles being read: the trips of it go on, and what is left of any other goes from the phone. */
     fun goOn(app: Context) {
         val world = worldOf(app)
-        if (BackupAndroid.folderOf(app).exists() || world.post.isThere) runner.start(world, found)
+        if (BackupAndroid.folderOf(app).exists() || world.post.isThere || world.saving.isThere) runner.start(world, found)
     }
 
     private fun worldOf(context: Context) = PhoneWorld(context.applicationContext ?: context)
@@ -87,6 +92,7 @@ internal object Backups {
 /** The app around a backup. */
 private class PhoneWorld(val app: Context) : BackupWorld {
     override val post get() = TripPost.ofBackup(app)
+    override val saving get() = BackupMark.of(app)
 
     override fun desk(): BackupDesk = BackupAndroid.deskOf(app)
 
