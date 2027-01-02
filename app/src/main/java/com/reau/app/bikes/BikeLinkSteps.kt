@@ -43,8 +43,19 @@ internal fun settleBikes(app: Context) = BikeWatch.change(app, due = { BikeLinks
 /** The rider adds a motorcycle with the panel [type]: with the projection off, the next one found is it. Left open, it ends by itself. */
 internal fun addBike(context: Context, type: PanelType) {
     val app = context.applicationContext
-    BikeWatch.change(app) { BikeLinks.of(app).add(type) }
-    Handler(Looper.getMainLooper()).postDelayed({ settleBikes(app) }, BikeAddition.MOST_MS)
+    BikeWatch.change(app) {
+        BikeLinks.of(app).add(type)
+        armAddEnd(app)
+    }
+}
+
+/** Looks again when the time of the addition that goes on runs out: asked when one begins, at the app's start, and again after a look that came early. */
+internal fun armAddEnd(app: Context) {
+    val left = BikeLinks.of(app).addEndsIn(System.currentTimeMillis()) ?: return
+    Handler(Looper.getMainLooper()).postDelayed({
+        settleBikes(app)
+        BikeWatch.change(app) { armAddEnd(app) }
+    }, left)
 }
 
 /** The rider adds none any more: what was in use before comes back. */

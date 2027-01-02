@@ -211,6 +211,18 @@ class BikeScreensWiredTest {
     }
 
     @Test
+    fun `the end of the time is waited for from the beginning of an addition and from the app's start, again after an early look`() {
+        val steps = source("bikes/BikeLinkSteps.kt")
+        val add = steps.substringAfter("internal fun addBike(").substringBefore("\n}\n")
+        assertTrue(add, add.indexOf(".add(type)") in 0 until add.indexOf("armAddEnd(app)"))
+        val arm = steps.substringAfter("internal fun armAddEnd(").substringBefore("\n}\n")
+        assertTrue(arm, "addEndsIn(System.currentTimeMillis()) ?: return" in arm)
+        assertTrue(arm, arm.indexOf("settleBikes(app)") in 0 until arm.indexOf("BikeWatch.change(app) { armAddEnd(app) }") && "}, left)" in arm)
+        val watch = source("bikes/BikeWatch.kt")
+        assertTrue(watch.indexOf("BikeLinks.of(app).begin()") in 0 until watch.indexOf("runCatching { armAddEnd(app) }"))
+    }
+
+    @Test
     fun `what explains that a new one shows up leaves with the button that adds one`() {
         val page = source("ui/BikesPage.kt")
         assertTrue("if (actions.add == null) {\n                    val both = bikes.paired.size == PanelType.entries.size" in page)

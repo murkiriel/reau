@@ -26322,6 +26322,9 @@ MUTATIONS += [
     ('Adicionar moto: o modo volta e nao e aplicado', MAIN + 'bikes/BikeLinks.kt', '                    if (idle()) PanelWait.apply(app)\n', '', ['BikeLinksWiredTest']),
     ('Adicionar moto: o Ligar le o modo antes de desfazer o tempo esgotado', MAIN + 'bikes/PanelWait.kt', '        runCatching { BikeLinks.of(context).endLate() }\n', '', ['BikeScreensWiredTest']),
     ('Adicionar moto: o Ligar desfaz a que ainda tem tempo', MAIN + 'bikes/LinkedShelf.kt', 'step { on -> if (adding == null && kept.adding?.givenUp == false) settle(on) }', 'step { on -> giveUp(); settle(on) }', ['BikeAddTest']),
+    ('Adicionar moto: o relogio dos 30 minutos sem folga', MAIN + 'bikes/LinkedShelf.kt', 'MOST_MS - nowMs + LATE_SLACK_MS', 'MOST_MS - nowMs', ['BikeAddTest']),
+    ('Adicionar moto: o relogio que acordou cedo nao e armado de novo', MAIN + 'bikes/BikeLinkSteps.kt', '        BikeWatch.change(app) { armAddEnd(app) }\n', '', ['BikeScreensWiredTest']),
+    ('Adicionar moto: o app reaberto nao arma o relogio', MAIN + 'bikes/BikeWatch.kt', '            runCatching { armAddEnd(app) }\n', '', ['BikeScreensWiredTest']),
 ]
 
 

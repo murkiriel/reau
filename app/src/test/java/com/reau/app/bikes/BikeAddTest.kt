@@ -295,6 +295,20 @@ class BikeAddTest {
     }
 
     @Test
+    fun `the look at the end of the time has a little over, and one that comes early asks again`() {
+        asBefore(first)
+        updates()
+        assertNull(turns.addEndsIn(phone.now))
+        turns.add(PanelType.DASH)
+        val since = phone.now
+        assertEquals(BikeAddition.MOST_MS + 1_000, turns.addEndsIn(since))
+        assertEquals("a millisecond early", 1_001L, turns.addEndsIn(since + BikeAddition.MOST_MS - 1))
+        assertNull("over: nothing to wait for", turns.addEndsIn(since + BikeAddition.MOST_MS))
+        turns.stopAdding()
+        assertNull(turns.addEndsIn(since))
+    }
+
+    @Test
     fun `the first step is the new dash's Wi-Fi seen, and for the Pod the projection on`() {
         val (done, now, todo) = Triple(AddStep.DONE, AddStep.NOW, AddStep.TODO)
         assertEquals(listOf(now, todo, todo), addSteps(PanelType.DASH, found = false, on = false))

@@ -65,6 +65,7 @@ internal object BikeWatch {
             runCatching { finishErasing(app, book, steps) }
             steps.start { migrateBikes(app, book, settings) }
             runCatching { BikeLinks.of(app).begin() }
+            runCatching { armAddEnd(app) }
             val all = BikeRides(book, bikeSources(app, steps)).also { rides = it }
             publish(app, book)
             combine(ProjectionService.projection, PodReadings.shared.state, DashReadings.sessions, ::bikeSight)
