@@ -26948,6 +26948,7 @@ MUTATIONS += [
     (_PC + "a máquina não guarda desde quando não há ligação", _PAM, "            podUnlinkedAtMs = if (up || event.quietLink) null else state.podUnlinkedAtMs ?: nowMs.takeIf { seen },\n", "", _PCM),
     (_PC + "o que só é procurado vale como conectado", _PAM, "pod == PodLink.READY && podUnlinkedAtMs == null", "podUnlinkedAtMs == null", _PAO),
     (_PC + "parado ele ainda vale como conectado", _PAM, "get() = phase == Phase.RUNNING && podMode && pod == PodLink.READY && podUnlinkedAtMs == null", "get() = podMode && pod == PodLink.READY && podUnlinkedAtMs == null", _PAO),
+    (_PC + "os Ajustes dizem outro prazo para o que some sem rota", "app/src/main/res/values-pt/strings.xml", "Ela espera pelo menos 60 min se o Pod some sem rota", "Ela espera pelo menos 30 min se o Pod some sem rota", ["TextsFollowTheCodeTest"]),
 ]
 
 
