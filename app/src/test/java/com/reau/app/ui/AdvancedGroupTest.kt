@@ -29,7 +29,7 @@ class AdvancedGroupTest {
     private val hidden = listOf("resume_after_kill", "quiet_reaction", "several_bikes") + trials
 
     @Test
-    fun `the Dev build shows the six keys in the owner's order and then the trials of the dash, and a release shows only two`() {
+    fun `the Dev build shows the five keys in the owner's order and then the trials of the dash, and a release shows only two`() {
         val s = REauSettings()
         assertEquals(
             listOf(
@@ -77,7 +77,7 @@ class AdvancedGroupTest {
 
     @Test
     fun `in the release nothing has the experimental mark, the identity has none, and the Dev build's keep theirs`() {
-        // The titles say "(experimental)" in red ([ExperimentalMark]): the reaction, resume and insisting keys, the one of a pairing for each motorcycle and the dash's trials, never the identity's.
+        // The titles say "(experimental)" in red ([ExperimentalMark]): the reaction and resume keys, the one of a pairing for each motorcycle and the dash's trials, never the identity's.
         for (folder in folders) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             val red = Regex("""<string name="([a-z_0-9]+)_title">(.*?)</string>""").findAll(xml).filter { ExperimentalMark.marks(it.groupValues[2]) }.map { it.groupValues[1] }.toSet()
