@@ -249,7 +249,10 @@ class TripLeakTest {
         val donation = Regex("""\bapp\.trips\.\w+(\.\w+)?|\bTrip[A-Z]\w+(\.\w+)*( != null)?""").findAll(sources().getValue("ui/DonateAutoOpen.kt")).map { it.value }.toSet()
         assertEquals("the donation asks whether a file is open, and nothing of it", setOf("app.trips.TripOpen", "TripOpen.state.value != null"), donation)
         val folder = sources().filterValues { "noBackupFilesDir" in it }.keys
-        assertEquals("nobody else reads where they are", setOf("trips/TripPhone.kt", "trips/TripWatch.kt"), folder)
+        // The backup's mark is an empty file in the same folder of the phone, which Android copies nowhere.
+        assertEquals("nobody else reads where they are", setOf("trips/TripPhone.kt", "trips/TripWatch.kt", "backup/BackupMark.kt"), folder)
+        val mark = sources().getValue("backup/BackupMark.kt").lines().filter { "noBackupFilesDir" in it }.map { it.trim() }
+        assertEquals("the mark has its own file there, and nothing else", listOf("fun of(app: Context): BackupMark = BackupMark(File(app.noBackupFilesDir, \"backup.saving\"))"), mark)
     }
 
     @Test
