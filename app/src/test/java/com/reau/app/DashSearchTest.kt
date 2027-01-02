@@ -208,6 +208,12 @@ class DashSearchTest {
         rig.search.afterName("")
         assertEquals("known as the screen came on, and now gone", 1, rig.scans.scans)
 
+        val saved = Rig(DashFinder.Step.KNOWN)
+        saved.search.onResume(owner)
+        saved.step = DashFinder.Step.SEARCH
+        saved.search.afterName("RE_")
+        assertEquals("the first letter taken off a name that was saved", 1, saved.scans.scans)
+
         val typing = Rig(DashFinder.Step.SEARCH, known = { false })
         typing.search.onResume(owner)
         listOf("R", "RE", "RE_").forEach(typing.search::afterName)
