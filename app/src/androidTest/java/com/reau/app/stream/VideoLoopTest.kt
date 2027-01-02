@@ -490,6 +490,15 @@ class VideoLoopTest {
     }
 
     /**
+     * The settings that have the loop ask for every keyframe by the clock (the encoder built for 4, with a light screen's 6 to come), so that the request timed from the keyframe that goes out
+     * is exercised with a real encoder: with the poll's rule alone the usual gap would be 1.25 to 1.5 s, past what is asserted.
+     */
+    @Test
+    fun theRealEncoderAskedByTheClockKeepsAKeyframeEverySecond() {
+        assertAKeyframeEverySecond(VideoLoop.Settings(ceilingFps = 4, bitrateBps = 512_000, keyframeSec = 1, lightScreenFps = 6))
+    }
+
+    /**
      * The codec lines of the ride log belong to the stream: its first encoder tells the codec it chose and what it accepted, once, and
      * the framework's own count of that encoder's life comes when the stream ends. A stream started again tells it again, once.
      */
