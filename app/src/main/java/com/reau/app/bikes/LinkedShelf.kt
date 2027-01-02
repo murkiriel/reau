@@ -5,7 +5,7 @@ import com.reau.app.settings.PanelType
 // What the app's own code asks of the pairings of the motorcycles ([BikeTurns]), apart from its threads and from Android.
 
 /**
- * What is kept of the motorcycles outside the book: [rest], and their pairings ([turns]) where each motorcycle keeps its own (a debug build). Without that it is [rest] alone, but for a motorcycle joined to another or forgotten, which
+ * What is kept of the motorcycles outside the book: [rest], and their pairings ([turns]) where each motorcycle keeps its own (every build). Without that it is [rest] alone, but for a motorcycle joined to another or forgotten, which
  * takes its pairing along if there ever was where to keep one, and for a connection that finds an addition left open.
  */
 internal class LinkedShelf(private val rest: BikeShelf, private val turns: BikeTurns) : BikeShelf by rest {

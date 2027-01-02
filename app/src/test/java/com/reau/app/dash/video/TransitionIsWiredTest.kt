@@ -47,9 +47,14 @@ class TransitionIsWiredTest {
         assertEquals("only one place tells the guard", 1, Regex("""transitions\.opened\(""").findAll(encoder).count())
         val announce = encoder.between("private fun announceOpening(", "/** Whether the encoder [name]")
         assertTrue(announce, "guardToken = transitions.opened(" in announce && "TransitionPolicy.sessionLine(" in announce)
+        val waits = announce.indexOf("if (waiting) return\n")
+        assertTrue("nor of one that is open and has not yet the place of the encoder that runs", waits in 0 until announce.indexOf("transitions.opened("))
+        val placed = "fun tookOver() {\n        waiting = false\n        openInfo?.let { announceOpening(it) }\n    }\n"
+        assertTrue("it hears of it when the loop gives it the place", placed in announce)
         val prepare = encoder.between("    fun prepare(", "lastPrepareError = \"tried \"")
         assertTrue(prepare, "started.onSuccess" in prepare && prepare.indexOf("openInfo?.let { announceOpening(it) }") > prepare.indexOf("started.onSuccess"))
         assertTrue("a prepare begins with nothing to announce", prepare.indexOf("openInfo = null") in 0 until prepare.indexOf("started.onSuccess"))
+        assertTrue("only one built to take another's place waits for it", "        waiting = onlyCodec != null\n" in prepare)
         assertTrue("each keyframe is told with its encoder's token", "transitions.keyframe(SystemClock.elapsedRealtime(), sent, guardToken)" in encoder)
     }
 

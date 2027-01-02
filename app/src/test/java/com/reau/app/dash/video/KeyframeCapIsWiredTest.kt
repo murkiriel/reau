@@ -65,8 +65,10 @@ class KeyframeCapIsWiredTest {
 
     @Test
     fun `the other bitrate requests are the governor's through the loop, and the cap does not go round them`() {
-        assertEquals("the loop's apply is the only caller of requestBitrate", 1, Regex("""\.requestBitrate\(""").findAll(loop).count())
+        // The second is for the encoder built anew for big frames: the one it replaced could change the factor after the new one was built.
+        assertEquals("the loop's apply and its restart are the only callers of requestBitrate", 2, Regex("""\.requestBitrate\(""").findAll(loop).count())
         assertTrue("encoder?.requestBitrate(action.bps)" in loop)
+        assertTrue("what the governor has in force, the factor left to the encoder", "fresh.requestBitrate(wanted.bitrateBps)" in loop)
         val others = File("src/main/java").walkTopDown().filter { it.extension == "kt" && it.name != "DashEncoder.kt" }.filter { "requestBitrate(" in it.readText() }.map { it.name }.toList()
         assertEquals(listOf("VideoLoop.kt"), others)
     }

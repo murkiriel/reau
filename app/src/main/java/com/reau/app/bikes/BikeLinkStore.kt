@@ -24,7 +24,7 @@ internal data class BikeAddition(val type: PanelType, val back: Int, val sinceMs
 }
 
 /**
- * The pairings of the rider's motorcycles, by their numbers in the book: the ones in use too, so that nothing typed over one takes it away. [prefs] is an encrypted store of its own, out of the backup, which only a debug
+ * The pairings of the rider's motorcycles, by their numbers in the book: the ones in use too, so that nothing typed over one takes it away. [prefs] is an encrypted store of its own, out of the backup, which every
  * build makes ([BikeLinks]). Beside them is what is still to be done: the motorcycle [wanted] and the one being added ([adding]).
  */
 @SuppressLint("ApplySharedPref", "UseKtx") // what is written is asked whether it was: the KTX edit does not say

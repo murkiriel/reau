@@ -36,7 +36,7 @@ internal object BackupKeys {
         "button_overlay", "fps_test_card", "ms_clock",
         "dash_phone_status", "dash_album_art", "maneuver_ring", "dash_weather", "info_ring", "info_ring_carousel", "info_ring_in_place",
         "infoTitle", "web_touch",
-        "lock_mode_on", "update_notice", Advanced.GOOGLE_HEAD_UNIT, Advanced.RESUME_AFTER_KILL,
+        "lock_mode_on", "update_notice", Advanced.MAP_CROP, Advanced.GOOGLE_HEAD_UNIT, Advanced.RESUME_AFTER_KILL,
     ) + DashTrial.entries.map { it.key }
 
     /**

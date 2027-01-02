@@ -307,6 +307,24 @@ class DashEncoderSurfaceTest {
         assertTrue("the new encoder must open with a keyframe", frames(fromNew).first().isKey)
     }
 
+    /** An encoder built anew for big frames takes the place of one that runs: that one's codec or none, never another ([DashEncoder.onlyCodec]). */
+    @Test
+    fun anEncoderThatIsToTakeAnothersPlaceOpensThatOnesCodecAndNoOther() {
+        val first = start()
+        val same = newEncoder(CopyOnWriteArrayList()).apply { onlyCodec = first.openedName }
+        try {
+            assertTrue("prepare failed: ${same.lastPrepareError}", same.prepare())
+            assertEquals(first.openedName, same.openedName)
+            assertEquals(first.softwareInUse, same.softwareInUse)
+        } finally {
+            same.release()
+        }
+        val gone = newEncoder(CopyOnWriteArrayList()).apply { onlyCodec = "no.such.encoder" }
+        assertFalse("another codec is no answer: ${gone.openedName}", gone.prepare())
+        assertNull(gone.openedName)
+        assertNull(gone.inputSurface)
+    }
+
     /** The frame loop's "N failures in a row, rebuild the encoder" recovery depends on hearing about these. */
     @Test
     fun aFailureWhileHandingOverAFrameIsReportedOnceAndTheThreadCarriesOn() {

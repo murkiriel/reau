@@ -27,11 +27,22 @@ class BarChoiceTest {
     }
 
     @Test
-    fun `an Android Auto under 18_3 or of no version leaves the judge off and gives the screen back`() {
-        for (version in listOf("18.2", "17.9", null)) {
+    fun `an Android Auto under 18_3 or of no version leaves the judge off and gives the screen back, and only a known one has both nets read`() {
+        for ((version, both) in listOf("18.2" to true, "17.9" to true, null to false, "dev" to false)) {
             installed = version
             choice.read()
-            assertEquals("$version", listOf("judge false", "bar off"), follow())
+            assertEquals("$version", both, choice.older())
+            assertEquals("$version", listOf("judge false", "both $both", "bar off"), follow())
+        }
+    }
+
+    @Test
+    fun `nothing read yet is no older Android Auto, and one with the bar never is`() {
+        assertFalse(choice.older())
+        for (version in listOf("18.3", "18.10", "19.0")) {
+            installed = version
+            choice.read()
+            assertFalse(version, choice.older())
         }
     }
 
@@ -63,28 +74,28 @@ class BarChoiceTest {
     /** [BarChoice.follow], and what it did, in order. */
     private fun follow(say: Boolean = false): List<String> {
         val did = mutableListOf<String>()
-        choice.follow({ did += "judge $it" }, { did += "bar off" }, if (say) { line -> did += line } else null)
+        choice.follow({ did += "judge $it" }, { did += "both $it" }, { did += "bar off" }, if (say) { line -> did += line } else null)
         return did
     }
 
     @Test
     fun `the judge takes the version's word, and a bar with no say gives the screen back`() {
         choice.read()
-        assertEquals(listOf("judge true"), follow())
+        assertEquals(listOf("judge true", "both false"), follow())
     }
 
     @Test
     fun `the session's line goes to the ride log only when asked for`() {
         choice.read()
-        assertEquals(listOf("judge true", choice.line()), follow(say = true))
-        assertEquals(listOf("judge true"), follow())
+        assertEquals(listOf("judge true", "both false", choice.line()), follow(say = true))
+        assertEquals(listOf("judge true", "both false"), follow())
     }
 
     @Test
     fun `a second caller waits for the first, and takes the version read meanwhile`() {
         choice.read()
         val judged = CopyOnWriteArrayList<Boolean>()
-        val second = thread(start = false) { choice.follow({ judged += it }, {}, null) }
+        val second = thread(start = false) { choice.follow({ judged += it }, {}, {}, null) }
         choice.follow({ first ->
             // Android Auto is read anew while the first caller is applying the old answer, and the second caller comes.
             installed = "18.2"
@@ -95,7 +106,7 @@ class BarChoiceTest {
             while (second.state != Thread.State.BLOCKED && second.state != Thread.State.TERMINATED && System.nanoTime() < deadline) Thread.yield()
             assertEquals("the second caller waits", Thread.State.BLOCKED, second.state)
             judged += first
-        }, {}, null)
+        }, {}, {}, null)
         second.join()
         assertEquals("the last word is the version in force", listOf(true, false), judged.toList())
     }
@@ -110,9 +121,13 @@ class BarChoiceTest {
         installed = "17.9"
         choice.read()
         assertEquals(
-            "aa-screen: Android Auto 17.9, the net of before reads the picture, the side bar has no say (Android Auto under 18.3 or unknown)",
+            "aa-screen: Android Auto 17.9, the net ${ScreenNetBar.MODEL} reads the picture and, where it is not sure, a map of the net of before's; " +
+                "no side bar (under 18.3)",
             choice.line(),
         )
+        installed = null
+        choice.read()
+        assertEquals("aa-screen: Android Auto unknown, the net of before reads the picture, the side bar has no say (unknown version)", choice.line())
         installed = "x".repeat(200)
         choice.read()
         assertTrue(choice.line().length < 200)

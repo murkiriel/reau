@@ -83,7 +83,7 @@ class BikeLinksWiredTest {
         assertTrue("the first look is the app's start, and no stop", "projection.map { it.phase == Phase.STOPPED && !it.stopping }.distinctUntilChanged().drop(1).collect" in steps)
         assertTrue("if (idle) { Handler(Looper.getMainLooper()).post { settleBikes(app) }" in steps.replace(Regex("\\s+"), " "))
         assertTrue("a choice that waits is on the screens as soon as something is on again", "} else if (BikeLinks.of(app).open) BikeWatch.refresh(app)" in steps)
-        assertTrue("in a release a stop does nothing", "due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }" in steps)
+        assertTrue("with nothing waiting a stop does nothing", "due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }" in steps)
         assertTrue("if (!due()) return@launch" in watch)
         assertTrue("one left open ends by itself", "armAddEnd(app)" in steps.substringAfter("internal fun addBike(").substringBefore("\n}\n"))
     }
@@ -105,9 +105,9 @@ class BikeLinksWiredTest {
     }
 
     @Test
-    fun `a debug build keeps a pairing for each motorcycle, and the panel of the settings reaches the pairings`() {
-        assertTrue("always in a debug build, never in a release", "on = { BuildConfig.DEBUG }," in code("bikes/BikeLinks.kt"))
-        assertTrue("nor does it look for what is kept", "made = { if (BuildConfig.DEBUG) BikeLinkStore.made(app) else null }," in code("bikes/BikeLinks.kt"))
+    fun `every build keeps a pairing for each motorcycle, and the panel of the settings reaches the pairings`() {
+        assertTrue("in every build", "on = { true }," in code("bikes/BikeLinks.kt"))
+        assertTrue("and what is kept is looked for", "made = { BikeLinkStore.made(app) }," in code("bikes/BikeLinks.kt"))
         val chosen = code("bikes/BikeWatch.kt").between("fun panelChosen(", "fun refresh(")
         inOrder(
             chosen, "if (after.tripperPod == before.tripperPod) return",

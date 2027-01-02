@@ -3,7 +3,7 @@ package com.reau.app.dash
 import android.content.Context
 
 /**
- * The dashes that a search by the beginning of the name ([DashScan]) passes over, as if they were not in the list: the ones already paired, while another motorcycle is being added, in a debug build
+ * The dashes that a search by the beginning of the name ([DashScan]) passes over, as if they were not in the list: the ones already paired, while another motorcycle is being added
  * ([com.reau.app.bikes.BikeTurns.passedOver]). Without it there is none, and a dash looked for by its whole name is never passed over.
  */
 internal object DashPassOver {

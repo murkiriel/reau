@@ -86,11 +86,11 @@ object AaManeuvers {
      * stretch with no turn ahead, 51 on) end in the hidden bubble.
      */
     fun knowsType(navigationType: Int): Boolean = navigationType in BY_TYPE || navigationType in ROUNDABOUT_CCW || navigationType in ROUNDABOUT_CW ||
-            navigationType in ROUNDABOUT_NO_DIRECTION
+            navigationType in ROUNDABOUT_NO_DIRECTION || navigationType == NavGuidance.U_TURN_NO_SIDE
 
     /**
      * The glyph for one Android Auto maneuver number. A roundabout whose direction Android Auto states (32..35, 43..46) keeps it whatever [drivingSide] is;
-     * only the ones it does not state (30 and 31) go round the way [drivingSide] says (clockwise in left-hand traffic).
+     * only the ones it does not state (30 and 31) go round the way [drivingSide] says (clockwise in left-hand traffic), and so does a U-turn with no side.
      */
     fun glyphFor(
         navigationType: Int, roundaboutExit: Int, rerouting: Boolean = false, drivingSide: DrivingSide = DrivingSide.RIGHT_HAND,
@@ -99,6 +99,7 @@ object AaManeuvers {
         navigationType in ROUNDABOUT_CCW -> DashManeuverGlyphs.roundabout(roundaboutExit, clockwise = false)
         navigationType in ROUNDABOUT_CW -> DashManeuverGlyphs.roundabout(roundaboutExit, clockwise = true)
         navigationType in ROUNDABOUT_NO_DIRECTION -> DashManeuverGlyphs.roundabout(roundaboutExit, drivingSide.roundaboutClockwise)
+        navigationType == NavGuidance.U_TURN_NO_SIDE -> DashManeuverGlyphs.codeFor(ManeuverType.UTURN, drivingSide = drivingSide)
         else -> BY_TYPE[navigationType] ?: DashManeuverGlyphs.HIDDEN_BUBBLE
     }
 

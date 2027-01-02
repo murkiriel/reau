@@ -48,6 +48,12 @@ internal object EncoderOrder {
             .map { it.name }
 
     /**
+     * What is tried, in order: [names] and then the system's own pick (null). With [only], that codec and nothing else, not even the system's pick: the
+     * encoder that runs is kept when it does not open, and another codec would be a worse answer than that.
+     */
+    fun tries(names: List<String>, only: String?): List<String?> = if (only == null) names + null else listOf(only)
+
+    /**
      * The order for the rider's [preference] (26/11/2026), from [phone] (the order [names] gave) and [software] ([softwareNames]). [VideoEncoder.PHONE] is exactly
      * today's order, with no note. [VideoEncoder.SOFTWARE] puts Android's software encoder first and keeps the phone's own order after it, so an encoder that
      * fails to start still leaves the dash a picture; with no software encoder in the list it falls back to the phone's own and the note says so.

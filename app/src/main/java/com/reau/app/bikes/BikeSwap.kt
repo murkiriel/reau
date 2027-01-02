@@ -14,7 +14,7 @@ internal class SwapWorld(
 }
 
 /**
- * Which motorcycle the connection goes to, where each one keeps its own pairing (a debug build). The connection reads one pairing for each kind of panel, where it always was ([BikePlaces]); the one of the motorcycle that the rider
+ * Which motorcycle the connection goes to, where each one keeps its own pairing. The connection reads one pairing for each kind of panel, where it always was ([BikePlaces]); the one of the motorcycle that the rider
  * chose takes that place, and only with nothing on. What is to be done is written before it is begun and stays written until it is done ([kept]), so that a process that ends in the middle does it at its next start.
  * It never chooses by itself: a dash's name typed or found by a search stays where it is, and so does the motorcycle chosen with another one near. Not thread safe ([BikeLinks]).
  */

@@ -2,6 +2,7 @@ package com.reau.app.dash
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -41,13 +42,13 @@ class DashPassOverTest {
     }
 
     @Test
-    fun `only the searches by the beginning of the name ask it, and it is set in a debug build alone`() {
+    fun `only the searches by the beginning of the name ask it, and it is set in every build`() {
         val scan = File("src/main/java/com/reau/app/dash/DashScan.kt").readText()
         assertTrue("dashSearches.get(DashPassOver.key(prefix, passed), after = " in scan && "{ search(prefix, passed) }.name" in scan)
         assertTrue("DashPick.strongest(DashPassOver.left(seen, passed), prefix, nowUs)" in scan)
         assertTrue("val seen = if (prefix) list?.let { DashPassOver.left(it, DashPassOver.names(context)) } else list" in scan)
         val setter = File("src/main/java/com/reau/app/bikes/BikeLinkSteps.kt").readText().substringAfter("internal fun passOverPaired(").substringBefore("\n}\n")
-        assertTrue(setter, setter.indexOf("if (!BuildConfig.DEBUG) return") in 0 until setter.indexOf("DashPassOver.names = "))
+        assertFalse(setter, "return" in setter)
         assertTrue("each search passes over its own kind of panel", "DashPassOver.names = { BikeLinks.of(it).passedOver(PanelType.DASH) }\n" in setter && "PodPassOver.addresses = { BikeLinks.of(app).passedOver(PanelType.POD) }" in setter)
         val setters = File("src/main/java").walkTopDown().filter { it.extension == "kt" && Regex("""(DashPassOver\.names|PodPassOver\.addresses) = """).containsMatchIn(it.readText()) }.map { it.name }.toList()
         assertEquals(listOf("BikeLinkSteps.kt"), setters)

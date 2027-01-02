@@ -550,6 +550,9 @@ internal class LiveSides(
     /** Whether the side bar reads the picture now, for the instrumented test of the wiring. */
     internal val barReads: Boolean get() = compositor.barJudge.on
 
+    /** Whether the two nets read with no bar now, for the same test. */
+    internal val bothNetsRead: Boolean get() = compositor.barJudge.both
+
     /**
      * The area the stream really runs in when it is not the one the settings ask for: no encoder took the 528x304 and the loop fell back to the dash's 526x300
      * ([VideoLoop.frame]). The fits are then made for it, as the dash's own are ([fitOf]); null while the stream runs in the area of the settings.
@@ -708,7 +711,10 @@ internal class LiveSides(
     // The map's zoom from the joystick, over the fit last asked for (every remap goes through it); each change is kept and the next
     // projection starts from it.
     private val liveZoom = com.reau.app.video.LiveZoom(setup.zoomMemory)
-    private val shown = ShownFit(liveZoom, { com.reau.app.aa.AaScreens.watch.crop.value }) {
+
+    /** The screen the crop, the rings and the joystick's zoom go by now (with the maneuver ring hidden the dash sends no button of the map mode, so no zoom): the one read, or the map's for every one with "Sempre recortar o mapa" ([REauSettings.cropScreen]). */
+    private fun cropNow(): com.reau.app.aa.AaScreen = com.reau.app.aa.AaScreens.watch.crop.value.let { tuned?.cropScreen(it) ?: it }
+    private val shown = ShownFit(liveZoom, { cropNow() }) {
         if (!compositor.setMapping(it)) RideDiagnostics.warn("projection", "the new fit was refused, the picture stays as it was: $it")
     }
 
@@ -930,7 +936,7 @@ internal class LiveSides(
         }
         // The app menu's own fit, as Android Auto changes screen (the first value is the screen now)
         val follower = FitFollower({ tuned?.let(::inStreamArea) }, ::remap) { RideDiagnostics.log("projection", it) }
-        if (setup.card == null) scope.launch { com.reau.app.aa.AaScreens.watch.crop.drop(1).collect { follower.on(it); session.ringFollowsScreen(it) } }
+        if (setup.card == null) scope.launch { com.reau.app.aa.AaScreens.watch.crop.drop(1).collect { follower.on(it); session.ringFollowsScreen(cropNow()) } }
         // The dash's joystick drives Android Auto (keys and the wheel); every button is logged, known or not.
         // Gemini only where its microphone was given (the switch "Gemini pelo joystick").
         // The rider's joystick page, one tap one action; the calls on the same sides.
@@ -963,7 +969,7 @@ internal class LiveSides(
             session.ringStep = setup.ringStep?.step ?: 0
             // Before the rings are told the screen: the bar's word, or none, is in the crop first.
             followPicture()
-            session.ringFollowsScreen(com.reau.app.aa.AaScreens.watch.crop.value)
+            session.ringFollowsScreen(cropNow())
             // The screen may have been taken just now, before the follower's first look at it: the kept zoom counts from the start.
             if (started && card == null) shown.again()
         }
@@ -1094,10 +1100,11 @@ internal class LiveSides(
 
     /**
      * The map recognised by Android Auto's side bar: nothing of it acts with an Android Auto under
-     * 18.3 ([com.reau.app.video.BarChoice]). [say]: the ride log gets the session's line.
+     * 18.3 ([com.reau.app.video.BarChoice]), whose picture the two nets read. [say]: the ride log gets the session's line.
      */
     private fun followBarMap(say: Boolean = false) = barChoice.follow(
         judge = { compositor.barJudge.on = it },
+        both = { compositor.barJudge.both = it },
         barOff = { com.reau.app.aa.AaScreens.watch.barOff() },
         say = { line: String -> RideDiagnostics.log("aa-screen", line) }.takeIf { say },
     )
@@ -1258,9 +1265,13 @@ internal class LiveSides(
         shown.remap(mapping)
     }
 
-    /** The joystick's zoom is for the navigation apps: on the menu or another app a step is not taken (the log says so). */
+    /** The joystick's zoom is for the navigation apps, and for every screen that has their crop ([cropNow]): on another, or with the wallpaper, a step is not taken (the log says so). */
     private fun zoomHere(what: String): Boolean {
-        val screen = com.reau.app.aa.AaScreens.watch.crop.value
+        if (setup.card != null) {
+            RideDiagnostics.log("projection", "joystick zoom $what ignored: Android Auto is not on the dash")
+            return false
+        }
+        val screen = cropNow()
         if (com.reau.app.video.LiveZoom.appliesTo(screen)) return true
         RideDiagnostics.log("projection", "joystick zoom $what ignored: the screen is $screen, the zoom is for the navigation apps")
         return false
@@ -1866,6 +1877,7 @@ internal class LiveSides(
             val steps = LiveTuning.steps(before, settings, wallpaper)
             if (steps.isNotEmpty()) RideDiagnostics.log("projection", "settings changed while running: ${steps.joinToString()}")
             if (LiveTuning.Step.REFIT in steps) shown.changed(fitOf(settings))
+            if (before.mapCropAlways != settings.mapCropAlways) session.ringFollowsScreen(cropNow())
             // A burst of changes opens one session, [SessionSettle.IN_USE_MS] after the last, with its values.
             if (LiveTuning.Step.NEW_ANDROID_AUTO_SESSION in steps) {
                 sessionSettle.offer {
@@ -1900,7 +1912,7 @@ internal class LiveSides(
                 session.ringCycleOn = settings.infoRing
                 session.infoInPlace = settings.infoRingInPlace
                 session.infoTitle.enabled = settings.infoRing && settings.infoTitle
-                session.ringFollowsScreen(com.reau.app.aa.AaScreens.watch.crop.value)
+                session.ringFollowsScreen(cropNow())
             }
             if (LiveTuning.Step.DASH_EXTRAS in steps && settings.weatherWanted && !before.weatherWanted) {
                 scope.launch { runCatching { setup.refreshWeather() } }

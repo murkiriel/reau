@@ -26,6 +26,8 @@ class AaScreenDefaultsTest {
         "appsFit" to s.appsFit,
         // The menu's own fit, on.
         "menuFit" to s.menuFit, "menuFitKept" to s.menuFitKept,
+        // "Sempre recortar o mapa" (02/01/2027): its switch is in Advanced; this screen only says it is on.
+        "mapCropAlways" to s.mapCropAlways,
         "dashMask" to s.dashMask,
         "statsOverlay" to s.statsOverlay, "statsX" to s.statsX, "statsY" to s.statsY, "statsSize" to s.statsSize,
         "buttonOverlay" to s.buttonOverlay, "buttonX" to s.buttonX, "buttonY" to s.buttonY, "buttonSize" to s.buttonSize,
@@ -43,6 +45,7 @@ class AaScreenDefaultsTest {
         "appsFit" to FitParams(Fit.WHOLE_VISIBLE, 64, -34, 54, 0, 0, 100, none),
         "menuFit" to FitParams(Fit.WHOLE_VISIBLE, 90, 32, 20, 20, 0, 100, none),
         "menuFitKept" to FitParams(Fit.WHOLE_VISIBLE, 90, 32, 20, 20, 0, 100, none),
+        "mapCropAlways" to false,
         "dashMask" to true,
         "statsOverlay" to false, "statsX" to 160, "statsY" to 44, "statsSize" to 22,
         "buttonOverlay" to false, "buttonX" to 170, "buttonY" to 120, "buttonSize" to 32,
@@ -98,7 +101,7 @@ class AaScreenDefaultsTest {
             Regex("""\bcopy\(([a-zA-Z]+) =""").findAll(sources).map { it.groupValues[1] }).filter { it in members }.toSet()
         // Derived, not stored: the fits' rectangles and the helpers; the fits themselves are in the table.
         // The apps' fit is flattened in the settings (fit, crop, place, move): the table covers it whole as "appsFit".
-        val derived = setOf("mapping", "navMapping", "content", "withAppsFit", "copy", "fit", "cropPercent", "cropX", "cropY", "moveX", "moveY", "frameSize",
+        val derived = setOf("mapping", "navMapping", "content", "withAppsFit", "copy", "fit", "cropPercent", "cropX", "cropY", "moveX", "moveY", "frameSize", "cropScreen",
             // Read only to tell the side of the road for the navigation tab's "Voltar ao padrão" (LeftHandNavFit.knownSide); the screen has no control for it.
             "drivingSideMode")
         val missing = used - expected.keys - derived

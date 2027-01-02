@@ -102,10 +102,12 @@ class BarWiringTest {
         installed = "18.2"
         sides!!.startAndroidAuto()
         assertFalse(sides!!.barReads)
+        assertTrue("an older one: both nets", sides!!.bothNetsRead)
         installed = "18.3" // Android Auto updated itself before the session
         androidAutoComesUp()
         await("the session's line") { said().any { "Android Auto 18.3, the side bar has a say" in it } }
         assertTrue(sides!!.barReads)
+        assertFalse(sides!!.bothNetsRead)
         Thread.sleep(3_000) // pictures looked at: none of them asks for the version
         assertEquals("at the start and at the session, never at a look", 2, reads.get())
     }

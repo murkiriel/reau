@@ -119,6 +119,13 @@ class DashCompositor(private val log: (String) -> Unit) {
     @Volatile var previewActive: Boolean = false
         private set
 
+    /**
+     * EGL refused the surface of the last encoder given to [setOutput] or [swapOutputThen]: nothing is drawn for the dash until another one is given. Read by
+     * the video loop's poll, which then builds one.
+     */
+    @Volatile var outputRefused: Boolean = false
+        private set
+
     /** Where the Android Auto decoder renders. Valid after [start]. */
     @Volatile var inputSurface: Surface? = null
         private set
@@ -355,6 +362,25 @@ class DashCompositor(private val log: (String) -> Unit) {
         encoderSurface: Surface, size: DashConfig.FrameSize = DashConfig.FULL_FRAME, turn: Long = 0L, onFrameSubmitted: (Long) -> Unit, after: () -> Unit,
     ) = switchOutput(encoderSurface, size, turn, onFrameSubmitted, after)
 
+    /**
+     * Has EGL make the surface of an encoder that is to take the output from one that still runs, with nothing else changed: the output that is there goes on
+     * being drawn on, and [swapOutputThen] takes what was made here, so a surface that EGL refuses costs nothing of the picture. False when it is refused, or
+     * when the GL thread does not answer in [GL_WAIT_MS]: then [ifNot] (the release of that encoder) runs on the GL thread once nothing of it is left there,
+     * however late that is, and is not waited for.
+     */
+    fun offerOutput(encoderSurface: Surface, ifNot: () -> Unit): Boolean {
+        var made = false
+        onGlThread(wait = true) {
+            made = runCatching { gl.reserveOutput(encoderSurface) }
+                .onFailure { log("${RideDiagnostics.WARN}compositor: the next encoder's surface was refused, the output stays as it is: $it") }
+                .isSuccess
+        }
+        // Read once: a GL thread later than the wait may still set it, and the answer must be the one that was acted on.
+        val taken = made
+        if (!taken) onGlThreadThen(ifNot, wait = false) { gl.dropReserved(encoderSurface) }
+        return taken
+    }
+
     /** Whose the output is when two video loops overlap ([OutputTurn]); the compositor's thread only. */
     private val turns = OutputTurn()
 
@@ -363,7 +389,7 @@ class DashCompositor(private val log: (String) -> Unit) {
             runCatching {
                 if (!turns.takes(turn)) return@runCatching log("compositor output kept: a later video loop has it")
                 dropOutput()
-                gl.attachOutput(encoderSurface, size)
+                runCatching { gl.attachOutput(encoderSurface, size) }.onFailure { outputRefused = true }.getOrThrow()
                 if (size != area) {
                     area = size
                     fitInUse?.let { cover = CompositorMath.coverRects(it.cover, size.width, size.height) }
@@ -380,6 +406,8 @@ class DashCompositor(private val log: (String) -> Unit) {
                         "of the ${area.width}x${area.height} area, output ${size.width}x${size.height} (1:1), pace $pace",
                 )
             }.onFailure { log("${RideDiagnostics.ERROR}compositor setOutput failed: $it") }
+            // Made ahead and not taken above: a later loop has the output, and nobody else would let go of it.
+            gl.dropReserved(encoderSurface)
         }
     }
 
@@ -679,9 +707,10 @@ class DashCompositor(private val log: (String) -> Unit) {
      * Runs [block] on the GL thread and then [after], on the same thread, in that order, and waits for them up to [GL_WAIT_MS].
      * Giving up the wait does not give up the order: a GL thread stuck for longer than that (audit of 20/10/2026) used to let the
      * caller go on and release the encoder while the surface was still in use (EGL errors, a native crash). With the thread gone
-     * (the looper quit) nothing can draw any more, and [after] runs on the caller.
+     * (the looper quit) nothing can draw any more, and [after] runs on the caller. Without [wait] the order is the same and the
+     * caller goes on at once.
      */
-    private fun onGlThreadThen(after: () -> Unit, block: () -> Unit) {
+    private fun onGlThreadThen(after: () -> Unit, wait: Boolean = true, block: () -> Unit) {
         val done = CountDownLatch(1)
         val posted = handler.post {
             try {
@@ -695,7 +724,7 @@ class DashCompositor(private val log: (String) -> Unit) {
             runCatching(after)
             return
         }
-        if (!done.await(GL_WAIT_MS, TimeUnit.MILLISECONDS)) {
+        if (wait && !done.await(GL_WAIT_MS, TimeUnit.MILLISECONDS)) {
             log("${RideDiagnostics.WARN}compositor: the GL thread did not answer in $GL_WAIT_MS ms; what follows runs on it when it does")
         }
     }
@@ -722,6 +751,7 @@ class DashCompositor(private val log: (String) -> Unit) {
         cancelOffTick()
         gl.detachOutput()
         closing.frameOut(newPicture = false)
+        outputRefused = false
         onFrameSubmitted = {}
         handedAtMs = 0L
     }

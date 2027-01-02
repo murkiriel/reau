@@ -45,7 +45,7 @@ class ScreenWatchIsWiredTest {
     @Test
     fun `the keeper's receiver hears the screen off, on and the unlock, and tells the watch of each, but the unlock is not a screen change`() {
         val on = keeper.between("private fun turnOn()", "private fun watchTheDisplay()")
-        assertTrue(on, "addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT)" in on)
+        assertTrue(on, "addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) }" in on && "hearFromAndroid(app, heard, Intent.ACTION_USER_PRESENT)" in on)
         val receiver = on.between("override fun onReceive(context: Context, intent: Intent) {", "receiver = heard")
         assertTrue(receiver, "ScreenWatch.screenEvent(intent.action)" in receiver)
         assertTrue(receiver, "if (intent.action != Intent.ACTION_USER_PRESENT) seen(intent.action == Intent.ACTION_SCREEN_OFF, ScreenKeepPolicy.Via.BROADCAST)" in receiver)

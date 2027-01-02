@@ -65,6 +65,20 @@ internal fun GoogleHeadUnit(s: REauSettings, change: (REauSettings) -> Unit) {
 }
 
 /**
+ * "Sempre recortar o mapa" ([REauSettings.mapCropAlways]), off in every build: the map's crop on every screen of Android Auto, at once. A choice and no experiment; only the dash has a crop,
+ * so it is dimmed in the pod mode.
+ */
+@Composable
+internal fun MapCropAlways(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
+    SettingSwitch(
+        R.string.map_crop_always_title, R.string.map_crop_always_sub, R.string.map_crop_always_info, s.mapCropAlways, Advanced.MAP_CROP, now = true,
+        mode = mode,
+    ) {
+        change(s.copy(mapCropAlways = it))
+    }
+}
+
+/**
  * The reaction to a dash that goes quiet with its Wi-Fi joined, off by default: the video held from 2 s and the session redone only after 10 s (see [REauSettings.quietReaction]).
  * An experiment of the debug build only (04/12/2026), to compare on the rides: in the group "Avançado" ([AdvancedGroup]), in red; a release has neither the row nor the reaction
  * ([REauSettings.quietReactionInUse]).

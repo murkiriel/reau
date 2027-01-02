@@ -250,7 +250,8 @@ class FakeAndroidAutoPeer(
             if (frame.channel == 0 && type == com.reau.app.aa.proto.Control.ControlMsgType.MESSAGE_PING_REQUEST_VALUE) {
                 pingsReceived.incrementAndGet()
                 if (script.answerPings) {
-                    val pong = com.reau.app.aa.proto.Control.PingResponse.newBuilder().setTimestamp(System.nanoTime()).build()
+                    val asked = com.reau.app.aa.proto.Control.PingRequest.parseFrom(plain.copyOfRange(2, plain.size))
+                    val pong = com.reau.app.aa.proto.Control.PingResponse.newBuilder().setTimestamp(asked.timestamp).build()
                     send(0, com.reau.app.aa.proto.Control.ControlMsgType.MESSAGE_PING_RESPONSE_VALUE, pong.toByteArray())
                 }
                 continue

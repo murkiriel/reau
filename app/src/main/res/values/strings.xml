@@ -565,7 +565,7 @@
     <string name="group_video_profiles">Video profiles</string>
     <string name="group_card">Wallpaper</string>
     <string name="pairing_known_title">Known dash</string>
-    <string name="pairing_known_info">This is the dash whose full Wi-Fi name REau already knows, which it needs to connect. \"Forget\" deletes that name, everything the dash has reported (the bike data below) and the network suggested to Android; after that, REau looks for the dash again (with REau open, the name shows up on its own) or you type the full name. Use it when you change motorcycle or dash.</string>
+    <string name="pairing_known_info">This is the dash whose full Wi-Fi name REau already knows, which it needs to connect. \"Forget\" deletes that name, everything the dash has reported (the bike data below) and the network suggested to Android; after that, REau looks for the dash again (with REau open, the name shows up on its own) or you type the full name. Use it for a motorcycle you no longer have or for the wrong dash; for another motorcycle, tap \"Add another motorcycle\" instead.</string>
     <string name="pairing_unknown_title">No known dash</string>
     <string name="pairing_unknown_sub">Looking for the dash Wi-Fi</string>
     <string name="action_forget">Forget</string>
@@ -1581,7 +1581,7 @@
     <string name="help_pod_pin_title">The Pod’s PIN</string>
     <string name="help_pod_pin_text">The Pod shows a PIN on its screen. Type it in the “Pod’s PIN” card on the home screen: 3 tries, 2 minutes.</string>
     <string name="help_pod_not_found_title">Pod not found</string>
-    <string name="help_pod_not_found_text">Switch the Pod on, keep the phone’s Bluetooth on and stay close to it. REau searches for 30 minutes and then gives up.</string>
+    <string name="help_pod_not_found_text">Switch the Pod on, keep the phone’s Bluetooth on and stay close to it. If another phone or app is connected to the Pod, disconnect it. REau searches for 30 minutes and then gives up.</string>
     <string name="help_pod_gave_up_title">Pod did not connect</string>
     <string name="help_notifications_pod_title">Notifications on the screen</string>
     <string name="help_why_each_pod_text">Tap a line to see its reason. The internet is only for the weather and updates; the rest stays between phone and Pod.</string>
@@ -1640,6 +1640,10 @@
     <string name="google_head_unit_title">Present as Google’s Desktop Head Unit</string>
     <string name="google_head_unit_sub">Changes the name REau gives Android Auto</string>
     <string name="google_head_unit">By default REau presents itself to Android Auto under its own name. Turned on, it presents itself as the Desktop Head Unit, Google’s head unit emulator, which may make Android Auto show apps installed from outside the Play Store; under REau’s name they only appear if you turn on “Unknown sources” in Android Auto’s developer settings. The first time with each name Android Auto may ask for the phone’s permissions again, and it counts from the next time you turn on.</string>
+    <string name="map_crop_always_title">Always crop to the map</string>
+    <string name="map_crop_always_sub">Keeps the navigation’s crop on every screen</string>
+    <string name="map_crop_always_info">REau normally recognizes Android Auto’s screen and switches the crop by itself. When on, the crop of the Navigation tab and the joystick’s zoom stay on every screen: use it if your map shows up with borders or out of place. In the menu, in music and in other apps, the edges may be cut off.</string>
+    <string name="map_crop_always_note">“Always crop to the map” is on: only the crop of the Navigation tab counts.</string>
     <string name="aa_vehicle_title">Show REau to Android Auto as</string>
     <string name="aa_vehicle_moto">Motorcycle</string>
     <string name="aa_vehicle_car">Car</string>

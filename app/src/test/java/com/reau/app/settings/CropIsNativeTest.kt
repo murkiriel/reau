@@ -59,6 +59,27 @@ class CropIsNativeTest {
     }
 
     @Test
+    fun `always cropping to the map uses the map's crop on every screen, at once, and is off as it comes`() {
+        assertFalse(REauSettings().mapCropAlways)
+        val always = own.copy(mapCropAlways = true)
+        for (screen in AaScreen.entries) {
+            assertEquals("$screen", own.navMapping, always.mappingFor(screen))
+            assertEquals("$screen", AaScreen.NAV, always.cropScreen(screen))
+            assertEquals("$screen", screen, own.cropScreen(screen))
+        }
+        assertEquals(listOf(com.reau.app.service.LiveTuning.Step.REFIT), com.reau.app.service.LiveTuning.steps(own, always).toList())
+        // The same crop on both tabs: the picture is still placed again, since the joystick's zoom reaches every screen or leaves them.
+        val equal = own.copy(navFit = FitParams(own.fit, own.cropPercent, own.cropX, own.cropY, own.moveX, own.moveY))
+        for (screen in AaScreen.entries) assertEquals("$screen", equal.navMapping, equal.mappingFor(screen))
+        assertTrue(equal.refitNeeded(equal.copy(mapCropAlways = true)))
+        assertTrue(equal.copy(mapCropAlways = true).refitNeeded(equal))
+        val prefs = com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs()
+        SettingsStore(prefs).save(always)
+        assertEquals(true, prefs.map["map_crop_always"])
+        assertTrue(SettingsStore(prefs).load().mapCropAlways)
+    }
+
+    @Test
     fun `the map and music swap goes by the screen recognised, tap after tap`() {
         val watch = AaScreenWatch {}
         val swap = SwapMapMusic({ watch.screen.value }, { watch.app.value }, {})
@@ -74,6 +95,9 @@ class CropIsNativeTest {
     fun `the focus is taken away on the map only, and the rings are told the crop's screen`() {
         val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
         assertTrue("val onNavigation = { com.reau.app.aa.AaScreens.watch.screen.value == com.reau.app.aa.AaScreen.NAV }" in sides)
-        assertEquals(2, sides.split("session.ringFollowsScreen(com.reau.app.aa.AaScreens.watch.crop.value)").size - 1)
+        assertEquals("the start, each screen, the ring's switch and the crop's", 4, sides.split("session.ringFollowsScreen(cropNow())").size - 1)
+        assertTrue("if (before.mapCropAlways != settings.mapCropAlways) session.ringFollowsScreen(cropNow())\n" in sides)
+        assertEquals(4, sides.split("ringFollowsScreen(").size - 1)
+        assertTrue("no zoom is moved unseen", "if (setup.card != null) {" in sides.substringAfter("private fun zoomHere(").substringBefore("val screen = cropNow()"))
     }
 }

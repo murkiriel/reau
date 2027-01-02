@@ -5,7 +5,7 @@ package com.reau.app.aa
 
 /**
  * The latest turn-by-turn guidance read from Android Auto's navigation status channel.
- * [maneuverType] is Android Auto's wire number (NavigationManeuver.NavigationType), -1 when none is known.
+ * [maneuverType] is Android Auto's wire number (NavigationManeuver.NavigationType), -1 when none is known; the one number that is REau's own is [U_TURN_NO_SIDE].
  */
 data class NavGuidance(
     val active: Boolean,
@@ -30,6 +30,12 @@ data class NavGuidance(
 
     companion object {
         val INACTIVE = NavGuidance(active = false)
+
+        /**
+         * A U-turn whose side Android Auto did not say, which has no wire number: REau's own, far from the real ones. The dash and the Pod turn it
+         * to the side of the traffic (by the left where one rides on the right), as a straight arrow would be the opposite of the maneuver.
+         */
+        const val U_TURN_NO_SIDE = 1_011
 
         /**
          * What the status message "inactive" publishes: equal to [INACTIVE] (so everything that compares or de-duplicates sees the same value) but another

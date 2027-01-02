@@ -96,7 +96,7 @@ class HelpTest {
             // The pod mode's own (13/12/2026), written from the numbers of the pod's session (3 PIN tries, 2 minutes for the PIN, 30 minutes of search).
             "pod_pairing" to ("Parear com o Pod" to "Ligue o Pod e o Bluetooth, e toque em “Ligar”. O REau acha o Pod, pede o PIN na primeira vez e depois o lembra."),
             "pod_pin" to ("PIN do Pod" to "O Pod mostra um PIN na tela dele. Digite-o no cartão “PIN do Pod” da tela inicial, com até 3 tentativas e 2 min."),
-            "pod_not_found" to ("Pod não encontrado" to "Ligue o Pod, deixe o Bluetooth do celular ligado e chegue perto dele. O REau procura por 30 min e depois desiste."),
+            "pod_not_found" to ("Pod não encontrado" to "Ligue o Pod e o Bluetooth, chegue perto e desconecte o Pod de outro celular ou app. O REau procura por 30 min e depois desiste."),
             "pod_gave_up" to ("Pod não conectou" to "O REau desiste após 3 PINs recusados, 2 min sem PIN ou 30 min sem o Pod. Desligue e ligue o REau para tentar de novo."),
             "pod_bluetooth" to ("Permissão de Bluetooth" to "Libere Dispositivos por perto (Android 12 ou mais novo); no Android 10 e 11, a localização precisa. Sem isso o REau não acha o Pod."),
             "offline_route_pod" to ("Rota antes, mapa offline" to "Sem sinal no caminho? Ponha a rota antes de sair e baixe o mapa offline no Google Maps."),

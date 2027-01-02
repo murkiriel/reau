@@ -76,18 +76,87 @@ class BarJudgeTest {
         }
     }
 
-    /** A judge whose bar's net answers [screen], leaning to [best]: the rule around it, whatever the weights. */
-    private fun answering(screen: ScreenNet.Screen, best: ScreenNet.Screen) = BarJudge({ said += it }, { 10_000L }, { _, into ->
+    private fun kindOf(screen: ScreenNet.Screen) = when (screen) {
+        ScreenNet.Screen.NAV -> PictureLook.Kind.MAP
+        ScreenNet.Screen.MENU -> PictureLook.Kind.MENU
+        ScreenNet.Screen.UNSURE -> PictureLook.Kind.UNSURE
+        else -> PictureLook.Kind.APPS
+    }
+
+    /** A net that answers [screen], leaning to [best], with [confidence]. */
+    private fun net(screen: ScreenNet.Screen, best: ScreenNet.Screen, confidence: Float): (ByteArray, ScreenNet.Result) -> PictureLook.Kind = { _, into ->
         into.screen = screen
         into.best = best
-        into.confidence = 0.95f
-        when (screen) {
-            ScreenNet.Screen.NAV -> PictureLook.Kind.MAP
-            ScreenNet.Screen.MENU -> PictureLook.Kind.MENU
-            ScreenNet.Screen.UNSURE -> PictureLook.Kind.UNSURE
-            else -> PictureLook.Kind.APPS
+        into.confidence = confidence
+        kindOf(screen)
+    }
+
+    /** A judge whose bar's net answers [screen], leaning to [best]: the rule around it, whatever the weights. */
+    private fun answering(screen: ScreenNet.Screen, best: ScreenNet.Screen) =
+        BarJudge({ said += it }, { 10_000L }, net(screen, best, 0.95f)).apply { on = true }
+
+    /** A judge with no bar, whose newer net answers [newer] (leaning to [best]) and whose net of before answers [before]. */
+    private fun noBar(newer: ScreenNet.Screen, best: ScreenNet.Screen, before: ScreenNet.Screen) =
+        BarJudge({ said += it }, { 10_000L }, net(newer, best, 0.8f), net(before, before, 0.97f)).apply { both = true }
+
+    private fun assertNoBar(judge: BarJudge, screen: ScreenNet.Screen, best: ScreenNet.Screen, confidence: Float, reader: BarJudge.Reader) {
+        for (rgba in listOf(frame(DAY_MAP), frame(DAY_APP), unknownBar)) {
+            assertEquals(kindOf(screen), judge.look(rgba, 800, 480, into))
+            assertEquals(screen, into.screen)
+            assertEquals(best, into.best)
+            assertEquals(confidence, into.confidence)
+            assertEquals(reader, judge.reader)
+            assertNull(judge.said)
+            assertFalse(judge.appsByBar)
         }
-    }).apply { on = true }
+        assertEquals(emptyList<String>(), said)
+    }
+
+    @Test
+    fun `with no bar a sure look of the newer net stands, whatever the net of before says and whatever colour a bar would have`() {
+        for (newer in ScreenNet.Screen.entries - ScreenNet.Screen.UNSURE) {
+            for (before in ScreenNet.Screen.entries) assertNoBar(noBar(newer, newer, before), newer, newer, 0.8f, BarJudge.Reader.BOTH)
+        }
+    }
+
+    @Test
+    fun `with no bar and the newer net not sure, only a map of the net of before's counts, with its class and confidence`() {
+        val unsure = ScreenNet.Screen.UNSURE
+        for (best in ScreenNet.Screen.entries) {
+            assertNoBar(noBar(unsure, best, ScreenNet.Screen.NAV), ScreenNet.Screen.NAV, ScreenNet.Screen.NAV, 0.97f, BarJudge.Reader.BOTH_BEFORE)
+            for (before in ScreenNet.Screen.entries - ScreenNet.Screen.NAV) {
+                assertNoBar(noBar(unsure, best, before), unsure, best, 0.8f, BarJudge.Reader.BOTH)
+            }
+        }
+    }
+
+    @Test
+    fun `with no bar the newer net is the bar's, and the other the net of before`() {
+        val real = BarJudge({ said += it }, { 10_000L }).apply { both = true }
+        for (rgba in listOf(frame(DAY_MAP), frame(DAY_APP), frame(NIGHT_MAP, star = NIGHT_STAR), frame(NIGHT_APP, star = NIGHT_STAR), ByteArray(10240))) {
+            val (newer, result) = alone(rgba, barNet = true)
+            val (before, resultBefore) = alone(rgba)
+            val byBefore = newer == PictureLook.Kind.UNSURE && before == PictureLook.Kind.MAP
+            assertEquals(if (byBefore) before else newer, real.look(rgba, 800, 480, into))
+            assertEquals(if (byBefore) resultBefore.confidence else result.confidence, into.confidence)
+        }
+    }
+
+    @Test
+    fun `the two nets are nothing to a bar that reads, nor to a source that is not the dash's`() {
+        val injected = answering(ScreenNet.Screen.NAV, ScreenNet.Screen.NAV).apply { both = true }
+        assertEquals("the bar's not a map", PictureLook.Kind.UNSURE, injected.look(frame(DAY_APP), 800, 480, into))
+        assertEquals(BarJudge.Reader.BAR_NET_NAV, injected.reader)
+        injected.look(unknownBar, 800, 480, into)
+        assertEquals(BarJudge.Reader.BAR_UNKNOWN, injected.reader)
+        for (on in listOf(true, false)) {
+            injected.on = on
+            for ((w, h) in listOf(1080 to 1920, 1280 to 720, 800 to 481, 801 to 480)) {
+                assertEquals("$w x $h", alone(frame(DAY_MAP)).first, injected.look(frame(DAY_MAP), w, h, into))
+                assertEquals(BarJudge.Reader.NET, injected.reader)
+            }
+        }
+    }
 
     private class Want(val screen: ScreenNet.Screen, val best: ScreenNet.Screen, val kind: PictureLook.Kind, val crop: PictureLook.Kind, val byBar: Boolean)
 

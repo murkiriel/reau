@@ -117,16 +117,16 @@ class SettingsByPanelTest {
     @Test
     fun `the lines of the group Avançado are all there in both modes, the dash's dimmed in the pod mode, the trials among them (the identity is plain)`() {
         val tags = listOf(
-            "present_as_google_head_unit", "android_auto_vehicle",
+            "present_as_google_head_unit", "android_auto_vehicle", "map_crop_always",
             "resume_after_kill", "quiet_reaction",
         ) + Advanced.TRIALS
         assertEquals(tags, advancedRows(s, {}, debugBuild = true, pod = false).map { it.tag })
         assertEquals(tags, advancedRows(s, {}, debugBuild = true, pod = true).map { it.tag })
         assertEquals(
-            mapOf("present_as_google_head_unit" to Serves.BOTH, "android_auto_vehicle" to Serves.BOTH, "resume_after_kill" to Serves.BOTH, "quiet_reaction" to Serves.DASH) + Advanced.TRIALS.associateWith { Serves.DASH },
+            mapOf("present_as_google_head_unit" to Serves.BOTH, "android_auto_vehicle" to Serves.BOTH, "map_crop_always" to Serves.DASH, "resume_after_kill" to Serves.BOTH, "quiet_reaction" to Serves.DASH) + Advanced.TRIALS.associateWith { Serves.DASH },
             advancedRows(s, {}, debugBuild = true, pod = true).associate { it.tag to it.serves },
         )
-        val release = listOf("present_as_google_head_unit", "android_auto_vehicle")
+        val release = listOf("present_as_google_head_unit", "android_auto_vehicle", "map_crop_always")
         assertEquals("a release has the identity and the vehicle", release,
             advancedRows(s, {}, debugBuild = false, pod = true).map { it.tag })
     }

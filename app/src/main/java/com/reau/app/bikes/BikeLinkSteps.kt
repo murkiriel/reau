@@ -3,7 +3,6 @@ package com.reau.app.bikes
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import com.reau.app.BuildConfig
 import com.reau.app.dash.DashPassOver
 import com.reau.app.pod.PodPassOver
 import com.reau.app.service.Phase
@@ -15,9 +14,8 @@ import kotlinx.coroutines.flow.map
 
 // When the pairings of the motorcycles ([BikeTurns]) have their steps, in the running app: all of them on the book's thread ([BikeWatch]), but the one of a Ligar.
 
-/** The searches pass over the motorcycles already paired while one is being added. In a release they are left as they are. */
+/** The searches pass over the motorcycles already paired while one is being added. */
 internal fun passOverPaired(app: Context) {
-    if (!BuildConfig.DEBUG) return
     DashPassOver.names = { BikeLinks.of(it).passedOver(PanelType.DASH) }
     PodPassOver.addresses = { BikeLinks.of(app).passedOver(PanelType.POD) }
 }

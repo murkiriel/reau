@@ -108,7 +108,9 @@ class AndroidPodTransportIsWiredTest {
         has("BluetoothGattService(PodGatt.SERVICE_UUID, BluetoothGattService.SERVICE_TYPE_PRIMARY)")
         has("val status = if (whole) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_WRITE_NOT_PERMITTED")
         has("sendResponse(device, requestId, status, offset, null)")
-        has("if (whole && bytes.isNotEmpty()) post { received(PodRxPath.SERVER, bytes) }")
+        has("if (whole && bytes.isNotEmpty()) post { if (!fromAnother(device)) received(PodRxPath.SERVER, bytes) }")
+        has("val pod = (gatt?.device ?: tried)?.address\n        val other = PodGatt.fromAnother(writer.address, pod, podWroteAt == generation)\n")
+        has("        if (writer.address == pod) podWroteAt = generation\n")
         assertFalse("the answer does not wait for the link to be ready", "acceptServerWrite" in source || "PodGatt.serverAnswerIsSuccess(ready" in source)
     }
 

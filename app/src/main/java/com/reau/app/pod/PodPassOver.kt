@@ -1,7 +1,7 @@
 package com.reau.app.pod
 
 /**
- * The Pods that a search passes over, as if they had not answered: the ones already paired, while another motorcycle is being added, in a debug build ([com.reau.app.bikes.BikeTurns.passedOver]). Without it
+ * The Pods that a search passes over, as if they had not answered: the ones already paired, while another motorcycle is being added ([com.reau.app.bikes.BikeTurns.passedOver]). Without it
  * there is none. Nothing of it goes to a log.
  */
 internal object PodPassOver {

@@ -22,10 +22,10 @@ import com.reau.app.settings.PanelType
 import com.reau.app.ui.components.NavRow
 import com.reau.app.ui.components.SettingsGroup
 
-/** "Adicionar outra moto": only where each motorcycle keeps its own pairing (a debug build). [enabled] is false with the projection on, when none can begin to be added. */
+/** "Adicionar outra moto": only where each motorcycle keeps its own pairing. [enabled] is false with the projection on, when none can begin to be added. */
 internal class BikeAdd(val enabled: Boolean, val onClick: () -> Unit)
 
-/** [BikeAdd] of the motorcycles [bikes], with the question of the panel over the page; null in a release. [onAdd] has the panel answered. */
+/** [BikeAdd] of the motorcycles [bikes], with the question of the panel over the page; null where each does not keep its own pairing. [onAdd] has the panel answered. */
 @Composable
 internal fun bikeAdd(bikes: BikesShown?, stopped: Boolean, onAdd: (PanelType) -> Unit): BikeAdd? {
     var asking by rememberSaveable { mutableStateOf(false) }
@@ -62,10 +62,10 @@ internal fun BikeAddRow(add: BikeAdd) {
     )
 }
 
-/** "Conectar uma moto com Tripper Pod" (or Dash), of the panel [type]: the first of it, in a release. [enabled] is false with the projection on, as the choice of the settings is. */
+/** "Conectar uma moto com Tripper Pod" (or Dash), of the panel [type]: the first of it, where there is no [BikeAdd]. [enabled] is false with the projection on, as the choice of the settings is. */
 internal class BikeConnect(val type: PanelType, val enabled: Boolean, val onClick: () -> Unit)
 
-/** [BikeConnect] of [bikes]: when there are motorcycles of one panel alone, in a release (a debug build has [BikeAdd], which adds either); null otherwise. [onConnect] makes the choice of the panel. */
+/** [BikeConnect] of [bikes]: when there are motorcycles of one panel alone and no [BikeAdd], which adds either; null otherwise. [onConnect] makes the choice of the panel. */
 internal fun bikeConnect(bikes: BikesShown?, stopped: Boolean, onConnect: (PanelType) -> Unit): BikeConnect? {
     if (bikes == null || bikes.linked) return null
     val none = PanelType.entries.singleOrNull { type -> bikes.all.none { it.type == type } } ?: return null

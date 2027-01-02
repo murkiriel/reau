@@ -1,8 +1,9 @@
 package com.reau.app.video
 
 /**
- * Who reads each look of Android Auto's picture. Off ([on] false), or with a source that is not the dash's 800×480, it is [ScreenNet] alone and the bar is not
- * read. With a say ([on], [BarChoice]: Android Auto 18.3 or newer), the colour of the side bar decides ([BarLook]):
+ * Who reads each look of Android Auto's picture. Off ([on] and [both] false), or with a source that is not the dash's 800×480, it is [ScreenNet] alone and the
+ * bar is not read. With an Android Auto under 18.3 ([both]) the bar is not read either, and the two nets read ([bothNets]).
+ * With a say ([on], [BarChoice]: Android Auto 18.3 or newer), the colour of the side bar decides ([BarLook]):
  * - the bar's map is the map, for the crop and for everything that reads the screen (the joystick, the music mode, the light screen, the focus clearer);
  * - the bar's "not a map" asks the net made for it ([ScreenNetBar]) which screen it is, and that net's map is not sure; the crop goes on as [BarLook.join] has it;
  * - with the bar not recognised, [ScreenNet] reads as with no bar at all.
@@ -11,21 +12,30 @@ package com.reau.app.video
 class BarJudge(
     private val say: (String) -> Unit,
     private val now: () -> Long,
-    /** The net made for the bar's "not a map"; a test puts its own, so as not to hang on the weights. */
+    /** The net made for the bar's "not a map", which reads first with [both]; a test puts its own, so as not to hang on the weights. */
     private val barNet: (ByteArray, ScreenNet.Result) -> PictureLook.Kind = { rgba, into ->
         PictureLook.of(rgba, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, into, barNet = true)
     },
+    /** The net of before, as above. */
+    private val netBefore: (ByteArray, ScreenNet.Result) -> PictureLook.Kind = { rgba, into ->
+        PictureLook.of(rgba, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, into)
+    },
 ) {
-    /** Which reading decided the last look; [NET] alone has no say of the bar, and so no [label] in the ride log. */
+    /** Which reading decided the last look; [NET], the net of before asked alone, has no [label] in the ride log. */
     enum class Reader(val label: String?) {
         NET(null),
         BAR("read by the side bar"),
         BAR_NET("read by the side bar's net"),
         BAR_NET_NAV("read by the side bar's net, its NAV put aside"),
         BAR_UNKNOWN("side bar not recognised, read by the net of before"),
+        BOTH("read by the newer net, no side bar"),
+        BOTH_BEFORE("newer net not sure, a map by the net of before"),
     }
 
     @Volatile var on = false
+
+    /** Whether the two nets read with no bar ([bothNets]; [BarChoice.older]). Nothing of it with the bar [on]. */
+    @Volatile var both = false
 
     /** Which reading decided the last look. */
     var reader = Reader.NET
@@ -43,10 +53,15 @@ class BarJudge(
     private var atRight: Boolean? = null
 
     private val result = BarLook.Result()
+
+    // The net of before's own answer, where it is asked after the newer one ([bothNets]).
+    private val before = ScreenNet.Result()
     private val audit = BarAudit()
 
     /** Whether the bar has a say over a source of [sourceW]×[sourceH]. */
-    fun reads(sourceW: Int, sourceH: Int): Boolean = on && sourceW == com.reau.app.aa.AaVideo.WIDTH && sourceH == com.reau.app.aa.AaVideo.HEIGHT
+    fun reads(sourceW: Int, sourceH: Int): Boolean = on && dashSized(sourceW, sourceH)
+
+    private fun dashSized(sourceW: Int, sourceH: Int) = sourceW == com.reau.app.aa.AaVideo.WIDTH && sourceH == com.reau.app.aa.AaVideo.HEIGHT
 
     /**
      * The look of [rgba] ([PictureLook.SAMPLE_W]×[PictureLook.SAMPLE_H] RGBA), the source being [sourceW]×[sourceH]: the kind it is taken for, with the class and
@@ -58,7 +73,7 @@ class BarJudge(
         said = null
         atRight = null
         reader = Reader.NET
-        if (!reads(sourceW, sourceH)) return PictureLook.of(rgba, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, into)
+        if (!reads(sourceW, sourceH)) return if (both && !on && dashSized(sourceW, sourceH)) bothNets(rgba, into) else netBefore(rgba, into)
         val bar = BarLook.read(rgba, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, result)
         val kind = when (bar) {
             BarLook.Answer.MAP -> barsMap(into)
@@ -75,6 +90,22 @@ class BarJudge(
         appsByBar = joined == PictureLook.Kind.APPS && kind != PictureLook.Kind.APPS
         said = joined
         return kind
+    }
+
+    /**
+     * The two nets with no bar: the newer one ([ScreenNetBar]) reads, and where it is not sure only a map of the net of before's counts, with its class and
+     * confidence in [into]; its menus and apps do not. Neither net is enough alone with an Android Auto under 18.3: the newer one leaves more maps of Waze and
+     * Google Maps unsure, and the net of before misses most maps of Organic Maps, many of them for an app with certainty, and more menus and apps.
+     */
+    private fun bothNets(rgba: ByteArray, into: ScreenNet.Result): PictureLook.Kind {
+        reader = Reader.BOTH
+        val kind = barNet(rgba, into)
+        if (kind != PictureLook.Kind.UNSURE || netBefore(rgba, before) != PictureLook.Kind.MAP) return kind
+        reader = Reader.BOTH_BEFORE
+        into.screen = before.screen
+        into.best = before.best
+        into.confidence = before.confidence
+        return PictureLook.Kind.MAP
     }
 
     private fun barsMap(into: ScreenNet.Result): PictureLook.Kind {

@@ -1,5 +1,6 @@
 package com.reau.app.pod
 
+import com.reau.app.aa.NavGuidance
 import com.reau.app.dash.nav.DrivingSide
 
 /**
@@ -93,16 +94,18 @@ object PodManeuverMap {
     private val ROUNDABOUT_NO_DIRECTION = setOf(30, 31)
 
     /** Whether [type] is one of the types that has an icon. */
-    fun knows(type: Int): Boolean = type in BY_TYPE || type in ROUNDABOUT_CLOCKWISE || type in ROUNDABOUT_COUNTER || type in ROUNDABOUT_NO_DIRECTION
+    fun knows(type: Int): Boolean = type in BY_TYPE || type in ROUNDABOUT_CLOCKWISE || type in ROUNDABOUT_COUNTER || type in ROUNDABOUT_NO_DIRECTION ||
+            type == NavGuidance.U_TURN_NO_SIDE
 
     /** The roundabout icon: [exit] 0..9 (clamped), [clockwise] or not. */
     fun roundabout(exit: Int, clockwise: Boolean): Int = (if (clockwise) ROUNDABOUT_CW else ROUNDABOUT_CCW) + exit.coerceIn(0, MAX_EXIT)
 
-    /** The big icon for Android Auto's maneuver [type], or null when it has none. [drivingSide] only decides the roundabouts that have no direction. */
+    /** The big icon for Android Auto's maneuver [type], or null when it has none. [drivingSide] only decides the roundabouts that have no direction and the U-turn that has no side. */
     fun iconFor(type: Int, roundaboutExit: Int = 0, drivingSide: DrivingSide = DrivingSide.RIGHT_HAND): Int? = when (type) {
         in ROUNDABOUT_CLOCKWISE -> roundabout(roundaboutExit, clockwise = true)
         in ROUNDABOUT_COUNTER -> roundabout(roundaboutExit, clockwise = false)
         in ROUNDABOUT_NO_DIRECTION -> roundabout(roundaboutExit, drivingSide.roundaboutClockwise)
+        NavGuidance.U_TURN_NO_SIDE -> if (drivingSide == DrivingSide.LEFT_HAND) UTURN_RIGHT else UTURN_LEFT
         else -> BY_TYPE[type]
     }
 
