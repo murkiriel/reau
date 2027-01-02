@@ -1948,6 +1948,7 @@
     <string name="backup_changes">इस फ़ोन की सेटिंग्स की जगह फ़ाइल की सेटिंग्स आ जाएँगी। सफ़र, बाइकें और तस्वीरें यहाँ वालों में जुड़ जाएँगी।</string>
     <string name="backup_trips_on">REau इस फ़ोन पर आपके सफ़र रिकॉर्ड करने लगेगा।</string>
     <string name="backup_applying">बैकअप लाया जा रहा है</string>
+    <string name="backup_stay">पूरा होने तक REau खुला रखें।</string>
     <string name="backup_applying_sub">REau चालू करने के लिए इसके पूरा होने का इंतज़ार करें।</string>
     <string name="backup_waits">सेटिंग्स इस फ़ोन पर आ चुकी हैं। बाकी सफ़र लाने के लिए REau बंद करें।</string>
     <string name="backup_applied">बैकअप आ गया</string>
@@ -1956,7 +1957,7 @@
     <string name="backup_part_room">जगह खाली करें और वही फ़ाइल फिर से लाएँ।</string>
     <string name="backup_part_limit">फ़ाइल में उतने से ज़्यादा सफ़र हैं जितने REau ले सकता है।</string>
     <string name="backup_part_newer">REau अपडेट करें और वही फ़ाइल फिर से लाएँ।</string>
-    <string name="backup_part_again">वही फ़ाइल फिर से लाएँ।</string>
+    <string name="backup_part_again">वही फ़ाइल फिर से लाएँ। अगर वे फिर भी न आएँ, तो वे सफ़र फ़ाइल में ख़राब हैं।</string>
     <string name="backup_permissions">फ़ाइल की सेटिंग्स को इस फ़ोन पर अनुमतियाँ चाहिए।</string>
     <string name="backup_allow">अनुमति दें</string>
     <string name="backup_failed">यह नहीं हो पाया</string>

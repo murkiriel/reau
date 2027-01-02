@@ -1,12 +1,17 @@
 package com.reau.app.backup
 
+import com.reau.app.bikes.Bike
+import com.reau.app.bikes.BikeKey
+import com.reau.app.bikes.BikePrint
 import com.reau.app.bikes.connectedDash
 import com.reau.app.bikes.connectedPod
 import com.reau.app.bikes.rename
 import com.reau.app.dash.DashTrials
 import com.reau.app.dash.NoTimeTrial
 import com.reau.app.pod.testAddress
+import com.reau.app.settings.PanelType
 import com.reau.app.settings.REauSettings
+import com.reau.app.trips.TripFormat
 import com.reau.app.trips.TripNote
 import com.reau.app.trips.TripParked
 import java.io.ByteArrayOutputStream
@@ -362,5 +367,34 @@ class BackupDeskTest {
         phone.bring(from.export())
         val secrets = listOf("Serra", "Volta", "picture one", "u1", folder.root.path)
         for (line in from.said + phone.said) for (told in secrets) assertFalse(line, told in line)
+    }
+
+    @Test
+    fun `the numbers of this phone are the ones that its file has`() {
+        from.picture("picture one")
+        repeat(2) { from.ride(90) }
+        // REau ended in the middle of it: nobody took the short one away.
+        from.files.turnOn().ride(5)
+        from.book.add(Bike(0, PanelType.DASH, BikeKey("one")))
+        from.book.add(Bike(0, PanelType.POD, print = BikePrint("00".repeat(16), "11".repeat(16))))
+        from.book.add(Bike(0, PanelType.POD))
+        assertEquals("one too short is there, and one that nothing tells", 3 to 3, from.store.ids().size to from.book.all().size)
+        val bytes = from.export()
+        val counts = BackupCounts.of(from.store, unzipped(bytes).keys.map { BackupEntry(it, "") })
+        assertEquals(BackupCounts(2, 2, 1), counts)
+        assertEquals(BackupCounts(phone.take(bytes)), counts)
+        var gone = 0
+        from.desk().write(ByteArrayOutputStream()) { gone = it }
+        assertEquals("and how far it goes ends there", counts.trips, gone)
+    }
+
+    @Test
+    fun `a trip damaged here is lacking each time that its file is brought`() {
+        repeat(2) { from.ride(90) }
+        from.store.fileOf(from.store.ids().last()).run { writeBytes(readBytes().also { it.fill(7, TripFormat.HEADER_BYTES) }) }
+        val bytes = from.export()
+        assertEquals("its list has it", 2, from.store.entries().size)
+        assertEquals(List(2) { BackupProblem.BROKEN }, List(2) { phone.bring(bytes).tripsLeft })
+        assertEquals(1, phone.store.ids().size)
     }
 }

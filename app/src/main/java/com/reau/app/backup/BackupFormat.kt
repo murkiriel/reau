@@ -35,6 +35,9 @@ internal enum class BackupProblem {
 
     /** It could not be put in place, and the settings are as they were. */
     NOT_APPLIED,
+
+    /** REau ended while one was being made: the file where the rider picked may be half of it. */
+    NOT_ENDED,
 }
 
 /** What ends the making or the reading of a backup; it has no text, since a crash's report would carry it. */

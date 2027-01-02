@@ -352,7 +352,7 @@ class MainActivity : ComponentActivity() {
                 // Not while the question that came right after the terms is the screen's content (PanelAskHost, below): the rider goes from the terms to the question, and the main screen shows after it.
                 // A GPX file that was opened takes the screen, once read, with the terms accepted and REau off.
                 // While a backup is being put in place it is all there is on the screen.
-                com.reau.app.ui.BackupOver(live, { permissionRows = PermissionRows.read(this) }) {
+                com.reau.app.ui.BackupOver(live, nav.page == SettingsPage.BACKUP, { permissionRows = PermissionRows.read(this) }) {
                     com.reau.app.ui.TripOpenOver(termsAccepted, projection, settings, nav, ::finish) { Screens(nav, live) { MainRoute(nav, live, homeUi) } }
                 }
             }

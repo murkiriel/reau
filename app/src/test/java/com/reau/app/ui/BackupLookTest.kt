@@ -43,10 +43,14 @@ class BackupLookTest {
 
     @Test
     fun `each problem has words of its own`() {
-        assertEquals(BackupProblem.entries.size, BackupProblem.entries.map(::backupProblemText).toSet().size)
-        assertEquals(R.string.backup_projecting, backupProblemText(BackupProblem.PROJECTING))
-        assertEquals(R.string.backup_not_applied, backupProblemText(BackupProblem.NOT_APPLIED))
-        assertEquals(R.string.backup_newer, backupProblemText(BackupProblem.NEWER))
+        val words = mapOf(
+            BackupProblem.PROJECTING to R.string.backup_projecting, BackupProblem.NO_ROOM to R.string.backup_no_room, BackupProblem.NOT_SAVED to R.string.backup_not_saved,
+            BackupProblem.NOT_OPENED to R.string.backup_not_opened, BackupProblem.NOT_A_BACKUP to R.string.backup_not_backup, BackupProblem.NEWER to R.string.backup_newer,
+            BackupProblem.BROKEN to R.string.backup_broken, BackupProblem.TOO_MUCH to R.string.backup_too_much, BackupProblem.NOT_APPLIED to R.string.backup_not_applied,
+            BackupProblem.NOT_ENDED to R.string.backup_cut_save,
+        )
+        assertEquals(words, BackupProblem.entries.associateWith(::backupProblemText))
+        assertEquals(words.size, words.values.toSet().size)
     }
 
     @Test
@@ -61,8 +65,39 @@ class BackupLookTest {
     fun `how many came and were here is said only when it is known`() {
         assertEquals(3 to 1, backupCame(whole))
         assertEquals("none was here", 3 to null, backupCame(whole.copy(had = 0)))
-        assertEquals("all were", 0 to 5, backupCame(whole.copy(added = 0, had = 5)))
+        assertEquals("all were, and that none came is not said", null to 5, backupCame(whole.copy(added = 0, had = 5)))
         assertNull(backupCame(whole.copy(added = 0, had = 0)))
+    }
+
+    @Test
+    fun `what was cut short is said by what it was, once`() {
+        assertEquals(listOf(R.string.backup_cut_save, R.string.backup_cut_read), listOf(BackupAsk.SAVE, BackupAsk.BRING).map(::backupCutText))
+        val idle = BackupState.Idle
+        for (what in BackupAsk.entries) {
+            assertTrue("$what", backupIsCut(what, waits = false, idle, marked = false))
+            assertFalse("it is about to begin", backupIsCut(what, waits = true, idle, marked = false))
+            assertFalse("it goes on", backupIsCut(what, waits = false, BackupState.Writing(), marked = false))
+        }
+        assertFalse("nothing was asked for", backupIsCut(null, waits = false, idle, marked = false))
+        assertEquals("the mark says it of a save alone", listOf(false, true), BackupAsk.entries.map { backupIsCut(it, waits = false, idle, marked = true) })
+    }
+
+    @Test
+    fun `what did not go is said over the other screens, and not over a projection`() {
+        val said = states.map { backupMissed(it, onPage = false, on = false) }
+        assertEquals("the one that has the screen says it there", List(9) { null } + BackupProblem.NEWER, said)
+        for (problem in listOf(BackupProblem.NOT_ENDED, BackupProblem.NO_ROOM, BackupProblem.NOT_SAVED)) {
+            val state = BackupState.Failed(problem)
+            assertFalse(backupTakesScreen(state))
+            assertEquals(problem, backupMissed(state, onPage = false, on = false))
+            assertNull("its page says it", backupMissed(state, onPage = true, on = false))
+            assertNull("it waits", backupMissed(state, onPage = false, on = true))
+        }
+    }
+
+    @Test
+    fun `the screen is kept on while REau is to be left open, and not for what waits`() {
+        assertEquals(listOf(false, true, false, true, false, true, false, false, false, false), states.map(::backupAwake))
     }
 
     @Test

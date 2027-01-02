@@ -1959,6 +1959,7 @@
     <string name="backup_changes">Die Einstellungen dieses Handys werden durch die der Datei ersetzt. Fahrten, Motorräder und Fotos kommen zu denen hier dazu.</string>
     <string name="backup_trips_on">REau zeichnet deine Fahrten dann auf diesem Handy auf.</string>
     <string name="backup_applying">Backup wird geholt</string>
+    <string name="backup_stay">Lass REau offen, bis es fertig ist.</string>
     <string name="backup_applying_sub">Warte das Ende ab, um REau einzuschalten.</string>
     <string name="backup_waits">Die Einstellungen sind schon auf diesem Handy. Schalte REau aus, damit die fehlenden Fahrten dazukommen.</string>
     <string name="backup_applied">Backup geholt</string>
@@ -1967,7 +1968,7 @@
     <string name="backup_part_room">Gib Speicher frei und hole dieselbe Datei noch einmal.</string>
     <string name="backup_part_limit">Die Datei enthält mehr Fahrten, als REau annimmt.</string>
     <string name="backup_part_newer">Aktualisiere REau und hole dieselbe Datei noch einmal.</string>
-    <string name="backup_part_again">Hole dieselbe Datei noch einmal.</string>
+    <string name="backup_part_again">Hole dieselbe Datei noch einmal. Fehlen sie dann immer noch, sind diese Fahrten in der Datei beschädigt.</string>
     <string name="backup_permissions">Die Einstellungen aus der Datei brauchen Berechtigungen auf diesem Handy.</string>
     <string name="backup_allow">Erlauben</string>
     <string name="backup_failed">Das hat nicht geklappt</string>

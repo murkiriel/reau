@@ -40,6 +40,9 @@ internal interface BackupWorld {
     /** Where a backup is made before it goes to where the rider picked. */
     val post: TripPost
 
+    /** It is there while one is being made. */
+    val saving: BackupMark
+
     fun desk(): BackupDesk
 
     fun settings(): REauSettings
@@ -137,11 +140,13 @@ internal class BackupTurn(private val scope: CoroutineScope) {
  */
 internal class BackupRunner(private val turn: BackupTurn, private val puts: BackupPuts) {
     fun export(world: BackupWorld, there: TripTarget): Boolean = turn.begin(world::log, BackupState.Writing()) {
+        world.saving.put()
         try {
             save(world, there)
         } finally {
             // Whatever came of it, and however it ended: it has the trips.
             world.post.tidy(all = true)
+            world.saving.take()
         }
         BackupState.Saved
     }
@@ -183,8 +188,14 @@ internal class BackupRunner(private val turn: BackupTurn, private val puts: Back
         }
     }
 
+    /** The settings are in place: whatever fails after that is of the trips, which can be had from the same file again, and is never said as a file that did nothing. */
+    private suspend fun finish(world: BackupWorld, of: Int): BackupState = runCatching { bring(world, of) }.getOrElse {
+        runCatching { world.desk().clear() }
+        BackupState.Applied(LEFT)
+    }
+
     /** Adds the trips, for as many times as the projection comes on in the middle: each waits for it to be off, and goes on from there. */
-    private suspend fun finish(world: BackupWorld, of: Int): BackupState {
+    private suspend fun bring(world: BackupWorld, of: Int): BackupState {
         world.awaitBook()
         val desk = world.desk()
         var added = 0
@@ -199,9 +210,10 @@ internal class BackupRunner(private val turn: BackupTurn, private val puts: Back
             }.getOrElse {
                 // The settings are in place, and the trips can be had from the same file again.
                 desk.clear()
-                BackupEnd(BackupResult(0, 0, BackupProblem.BROKEN, remake = false))
+                BackupEnd(LEFT)
             }
-            world.tellTrips()
+            // The trips are here also when those who show them could not be told.
+            runCatching { world.tellTrips() }
             // What came the times before is found to be here.
             val now = end.result
             if (!end.waits) return BackupState.Applied(now.copy(added = added + now.added, had = maxOf(0, now.had - added)))
@@ -214,12 +226,13 @@ internal class BackupRunner(private val turn: BackupTurn, private val puts: Back
     /** What was looked at goes from the phone, whatever the state says of it. */
     fun close(world: BackupWorld) {
         turn.begin(world::log, BackupState.Idle) {
+            world.saving.take()
             world.desk().drop()
             BackupState.Idle
         }
     }
 
-    /** At REau's start, with what [BackupDesk.resume] [found]: the trips go on, and what was left of a backup that is not being put in place goes from the phone. */
+    /** At REau's start, with what [BackupDesk.resume] [found]: the trips go on, and what was left of a backup that is not being put in place goes from the phone. One that was being made is said to have been. */
     fun start(world: BackupWorld, found: BackupStart) {
         turn.begin(world::log, if (found == BackupStart.GOES_ON) BackupState.Applying() else BackupState.Idle) {
             world.post.tidy(all = true)
@@ -230,13 +243,16 @@ internal class BackupRunner(private val turn: BackupTurn, private val puts: Back
             world.desk().drop()
             when (found) {
                 BackupStart.UNDONE -> BackupState.Failed(BackupProblem.NOT_APPLIED)
-                BackupStart.PARTLY -> BackupState.Applied(BackupResult(0, 0, BackupProblem.BROKEN, remake = false))
-                else -> BackupState.Idle
+                BackupStart.PARTLY -> BackupState.Applied(LEFT)
+                else -> if (world.saving.isThere) BackupState.Failed(BackupProblem.NOT_ENDED) else BackupState.Idle
             }
         }
     }
 
     private companion object {
         const val NAME = "backup.zip"
+
+        /** The settings came, and it is not known which of the trips did. */
+        val LEFT = BackupResult(0, 0, BackupProblem.BROKEN, remake = false)
     }
 }

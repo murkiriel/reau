@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.CompositionLocalProvider
@@ -12,7 +13,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -40,7 +41,7 @@ import org.junit.runner.RunWith
 /** The page "Backup" drawn from a state made here: no backup is made or taken in. */
 @RunWith(AndroidJUnit4::class)
 class BackupScreenTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
     private val summary = BackupSummary(1_767_350_000_000, "0.6.0", dev = true, trips = 48, bikes = 2, pictures = BackupSummary.Pictures(4, 1), turnsTripsOn = true)
@@ -77,6 +78,45 @@ class BackupScreenTest {
         for (tag in listOf("backup_save", "backup_bring")) compose.onNodeWithTag(tag).assertIsNotEnabled()
         ui = ui.copy(on = false)
         for (tag in listOf("backup_save", "backup_bring")) compose.onNodeWithTag(tag).assertIsEnabled()
+        ui = BackupUi(BackupState.Ready(summary), on = true)
+        compose.onNodeWithTag("backup_yes").assertIsNotEnabled()
+        ui = ui.copy(on = false)
+        compose.onNodeWithTag("backup_yes").assertIsEnabled()
+    }
+
+    @Test
+    fun backDoesNotLeaveREauWhileAFileIsPutInPlace() {
+        var state by mutableStateOf<BackupState>(BackupState.Applying(1, 48))
+        compose.setContent { BackupAloneBack(state) { done += "close" } }
+        fun back() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        back()
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), done)
+        assertFalse(compose.activity.isFinishing)
+        state = BackupState.Applied(BackupResult(1, 0, null, remake = false))
+        compose.waitForIdle()
+        back()
+        assertEquals(listOf("close"), done)
+    }
+
+    @Test
+    fun theScreenStaysOnWhileItIsToBeLeftOpen() {
+        compose.setContent { BackupScreen(ui, actions) }
+        compose.onNodeWithTag("backup_stay").assertDoesNotExist()
+        for (state in listOf(BackupState.Writing(1), BackupState.Reading, BackupState.Applying(1, 48))) {
+            ui = BackupUi(state)
+            compose.onNodeWithTag("backup_stay").assertExists()
+        }
+        ui = BackupUi(BackupState.Applying(1, 48, waits = true))
+        compose.onNodeWithTag("backup_stay").assertDoesNotExist()
+    }
+
+    @Test
+    fun whatDidNotGoIsSaidOverAnotherScreen() {
+        compose.setContent { BackupMissedDialog(BackupProblem.NOT_ENDED) { done += "close" } }
+        compose.onNodeWithTag("backup_missed_text").assertExists()
+        compose.onNodeWithTag("backup_missed_ok").performClick()
+        assertEquals(listOf("close"), done)
     }
 
     @Test
