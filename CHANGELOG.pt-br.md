@@ -26,7 +26,7 @@ aparecem).
 - **Trajetos.** O REau grava por onde você andou com o painel ou o Pod conectado: o caminho em 2D ou 3D, o replay, a velocidade e a altitude. Dá para dar nome, juntar, separar e guardar uma cópia. Ao compartilhar como imagem, vídeo ou GPX, o começo e o fim já vêm escondidos. Tudo fica no celular. Numa instalação nova vem ligado; quem atualiza só grava depois de aceitar o aviso ou ligar "Gravar os trajetos".
 - **Onde estacionei.** Um cartão na tela inicial mostra a distância e a direção até a moto e abre o lugar no seu app de mapas. Precisa de "Gravar os trajetos" ligado.
 - **Abrir GPX.** O REau abre arquivos GPX de outras pessoas ou apps, e eles não somam nos seus totais.
-- **Minhas motos.** Cada moto tem o seu apelido, os seus dados e os seus trajetos. Uma moto com Tripper Dash e outra com Tripper Pod ficam pareadas ao mesmo tempo; duas com o mesmo tipo de painel, ainda não.
+- **Minhas motos.** Cada moto tem o seu apelido, os seus dados e os seus trajetos. Uma moto com Tripper Dash e outra com Tripper Pod ficam pareadas ao mesmo tempo, e duas com o mesmo tipo de painel também (este último caso ainda não confirmado com dois painéis reais).
 - **Vídeo e GIF no wallpaper.** Escolha o trecho, de até 1 minuto, e o enquadramento; ele se repete, sem som.
 - **Moto ou carro.** Ajustes → Avançado → "Como o REau se apresenta ao Android Auto". Com "Carro", as rotas são de carro e podem passar por vias proibidas ou ruins para moto.
 - **Motor e Modo em "Dados da moto".** Aparecem em "Estado da moto" quando o painel os informa.

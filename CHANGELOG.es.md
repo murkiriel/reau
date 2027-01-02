@@ -25,7 +25,7 @@ English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md
 - **Trayectos.** REau graba por dónde anduviste con el tablero o el Pod conectado: el recorrido en 2D o 3D, la reproducción, la velocidad y la altitud. Puedes ponerles nombre, unirlos, separarlos y guardar una copia. Al compartir como imagen, video o GPX, el inicio y el final ya vienen ocultos. Todo queda en el teléfono. En una instalación nueva viene activado; quien actualiza solo graba después de aceptar el aviso o activar "Grabar los trayectos".
 - **Dónde estacioné.** Una tarjeta en la pantalla de inicio muestra la distancia y la dirección hasta la moto y abre el lugar en tu app de mapas. Necesita "Grabar los trayectos" activado.
 - **Abrir GPX.** REau abre archivos GPX de otras personas o apps, y no suman en tus totales.
-- **Mis motos.** Cada moto tiene su apodo, sus datos y sus trayectos. Una moto con Tripper Dash y otra con Tripper Pod quedan emparejadas a la vez; dos con el mismo tipo de panel, todavía no.
+- **Mis motos.** Cada moto tiene su apodo, sus datos y sus trayectos. Una moto con Tripper Dash y otra con Tripper Pod quedan emparejadas a la vez, y dos con el mismo tipo de panel también (este último caso aún no confirmado con dos paneles reales).
 - **Video y GIF en el fondo.** Elige el tramo, de hasta 1 minuto, y el encuadre; se repite, sin sonido.
 - **Moto o coche.** Ajustes → Avanzado → "Cómo se presenta REau a Android Auto". Con "Coche", las rutas son de coche y pueden pasar por vías prohibidas o malas para motos.
 - **Motor y Modo en "Datos de la moto".** Aparecen en "Estado de la moto" cuando el tablero los informa.

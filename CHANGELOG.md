@@ -25,7 +25,7 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 - **Trips.** REau records where you rode with the dash or the Pod connected: the path in 2D or 3D, a replay, the speed and the altitude. You can name, join and separate trips, and keep a copy. When you share one as a picture, a video or a GPX file, the start and the end are already hidden. It all stays on the phone. On a new install it is on; after an update it records only once you accept the notice or turn on "Record trips".
 - **Where I parked.** A card on the home screen shows how far away and in which direction the bike is, and opens the place in your maps app. It needs "Record trips" on.
 - **Open GPX.** REau opens GPX files from other people or apps, and they do not count in your totals.
-- **My motorcycles.** Each one has its own nickname, data and trips. One motorcycle with the Tripper Dash and another with the Tripper Pod stay paired at the same time; two with the same type of panel, not yet.
+- **My motorcycles.** Each one has its own nickname, data and trips. One motorcycle with the Tripper Dash and another with the Tripper Pod stay paired at the same time, and so do two with the same type of panel (this last one not yet confirmed with two real panels).
 - **Video and GIF as the wallpaper.** Choose the part, up to 1 minute, and the framing; it repeats, with no sound.
 - **Motorcycle or car.** Settings → Advanced → "Show REau to Android Auto as". With "Car" the routes are car routes, which may use roads that are banned or bad for motorcycles.
 - **Engine and Mode in "Bike data".** They show under "Bike status" when the dash reports them.
