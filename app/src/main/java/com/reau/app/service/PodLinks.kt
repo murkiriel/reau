@@ -25,7 +25,7 @@ internal object PodLinks {
     }
 
     /**
-     * [state] as the machine is told it: the link it is ([of]), why it gave up, whether the ready one is a pod on its clock and not a link, and whether the one that is missing went with nothing to show.
+     * [state] as the machine is told it: the link it is ([of]), why it gave up, whether the ready one is a pod on its clock and not a link, and whether the one that is missing has nothing to show on it.
      * With nothing to show it is the pod that is told, not each step of the link made again meanwhile: on its clock it is ready and on its clock all along ([PodRest.CLOCK]); looked for and not there
      * ([PodRest.GONE]) it is a link being searched for, and never the ready one of a standby.
      */

@@ -8,7 +8,7 @@ import com.reau.app.util.MonotonicClock
  * The scans asked of Android while a dash never approved is looked for, by the screen ([com.reau.app.DashSearch]) and by the projection waiting for it
  * ([com.reau.app.service.WifiDashLinkUp]): one pace for the two, since Android counts them together. A phone at rest on the house's Wi-Fi makes no scan of its
  * own, so with none asked for a motorcycle switched on later is never in the list. The Bluetooth scans of a pod with nothing to show on it have a pace of their
- * own ([com.reau.app.pod.PodRestSearch]): Android counts them apart.
+ * own ([com.reau.app.pod.PodScanRoom]): Android counts them apart.
  */
 internal class ScanPace(private val everyMs: Long = EVERY_MS, private val nowMs: () -> Long = MonotonicClock::nowMs) {
     private var askedMs: Long? = null

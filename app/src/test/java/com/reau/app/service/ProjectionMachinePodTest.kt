@@ -193,13 +193,39 @@ class ProjectionMachinePodTest {
     @Test
     fun `a route that begins with the pod gone makes it a lost one, though the link told is the same`() {
         running()
-        on(PodChanged(PodLink.READY))
+        on(PodChanged(PodLink.READY, onClock = true))
         on(PodChanged(PodLink.SCANNING, goneAtRest = true))
-        assertTrue(state.podAtRest)
+        assertTrue(state.podAtRest && state.podIdle)
         on(PodChanged(PodLink.SCANNING))
-        assertFalse(state.podGoneAtRest)
-        assertFalse(state.podAtRest)
+        assertFalse(state.podGoneAtRest || state.podGoneFromClock)
+        assertFalse(state.podAtRest || state.podIdle)
         assertEquals(PodLink.SCANNING, state.pod)
+        on(PodChanged(PodLink.SCANNING, goneAtRest = true))
+        assertTrue("the route over with the pod not back: nothing to show", state.podIdle)
+        assertFalse("but it did not go from its clock", state.podAtRest)
+    }
+
+    @Test
+    fun `a pod lost with something to show that is over since is not one at rest, whatever its link goes through, until it is on its clock`() {
+        running()
+        on(PodChanged(PodLink.READY))
+        on(PodChanged(PodLink.DROPPED))
+        assertFalse(state.podIdle)
+        for (link in listOf(PodLink.DROPPED, PodLink.SCANNING, PodLink.CONNECTING, PodLink.SCANNING, PodLink.BLUETOOTH_OFF, PodLink.SCANNING)) {
+            on(PodChanged(link, goneAtRest = true))
+            assertTrue("$link", state.podGoneAtRest && state.podIdle)
+            assertFalse("$link", state.podGoneFromClock || state.podAtRest)
+        }
+        on(PodChanged(PodLink.READY))
+        assertFalse("linked", state.podIdle || state.podAtRest)
+        on(PodChanged(PodLink.READY, onClock = true))
+        assertTrue(state.podIdle && state.podAtRest)
+        for (link in listOf(PodLink.BLUETOOTH_OFF, PodLink.SCANNING, PodLink.CONNECTING)) {
+            on(PodChanged(link, goneAtRest = true))
+            assertTrue("$link", state.podGoneFromClock && state.podAtRest && state.podIdle)
+        }
+        on(PodChanged(PodLink.READY))
+        assertFalse("and nothing of that is left once it is linked", state.podGoneAtRest || state.podGoneFromClock)
     }
 
     @Test

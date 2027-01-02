@@ -165,6 +165,29 @@ class PodScreenKeepTest {
     }
 
     @Test
+    fun `a route over with the pod already lost leaves the limit and the count that the loss had`() {
+        val ride = Ride()
+        assertTrue(ride.rig.connect())
+        ride.rig.session.show(com.reau.app.pod.PodScreen.Compass(com.reau.app.pod.PodCompass.N, false))
+        ride.rig.run(60_000L)
+        ride.light()
+        ride.ignitionOff()
+        ride.rig.run(60_000L)
+        val lostAt = checkNotNull(ride.state.podLostAtMs)
+        ride.rig.session.show(com.reau.app.pod.PodScreen.Clock)
+        ride.rig.run(60_000L)
+        assertEquals("looked for with nothing to show", PodState.STANDBY, ride.rig.session.state)
+        assertTrue(ride.state.podIdle)
+        assertEquals(limit, ride.screenLimit)
+        ride.rig.run(lostAt + limit - 10L - ride.rig.clock.nowMs)
+        assertNull("lit a moment before", ride.decide())
+        assertTrue("and the full screen holds the display on", PodAway.holdsScreen(ride.state, ride.rig.clock.nowMs, 0L, null, 5))
+        ride.rig.run(10L)
+        assertEquals(ScreenKeepPolicy.WHY_NO_PANEL, ride.decide())
+        assertEquals(false, PodAway.holdsScreen(ride.state, ride.rig.clock.nowMs, 0L, null, 5))
+    }
+
+    @Test
     fun `back on its clock after the Bluetooth, the long limit again, and linked, none`() {
         val ride = Ride()
         assertTrue(ride.rig.connect())

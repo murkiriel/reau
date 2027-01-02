@@ -48,6 +48,21 @@ class FakePodTransportTest {
     }
 
     @Test
+    fun `a scan that sees nothing is taken and finds no pod, until it sees`() {
+        pod.scanSees = false
+        pod.startScan()
+        advance(300)
+        assertEquals(1 to true, pod.scans to pod.scanning)
+        pod.ignition()
+        advance(300)
+        assertEquals(0, found)
+        pod.scanSees = true
+        pod.startQuietScan()
+        advance(300)
+        assertEquals(1, found)
+    }
+
+    @Test
     fun `a frame with a bad CRC gets a NACK and is not drawn`() {
         link()
         val bad = PodProtocol.status(PodScreen.Status(0x1C, false)).also { it[19] = (it[19].toInt() xor 1).toByte() }

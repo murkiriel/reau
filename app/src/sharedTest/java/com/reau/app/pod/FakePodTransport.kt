@@ -28,6 +28,9 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
     /** The phone's Bluetooth: off, nothing is found (the session does not scan then; the knob is read when it starts a search). */
     override var bluetoothOn: Boolean = true
 
+    /** Off, a scan is taken and brings nothing, as on a phone that keeps its results back. */
+    override var scanSees: Boolean = true
+
     // The pod.
     var advertising = true
 
@@ -131,7 +134,7 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
 
     private fun hear() {
         post(scanDelayMs) {
-            if (scanning && advertising && !linked) {
+            if (scanning && scanSees && advertising && !linked) {
                 hasKnownPod = true
                 listener?.onPodFound()
             }

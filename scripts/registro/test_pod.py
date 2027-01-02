@@ -273,6 +273,53 @@ class SemTela(Base):
         self.assertEqual(1197, pod.fatos(self.bloco(projecao(*self.SUMIDO[:6])))["pronto_s"], "no relógio, ainda procurado, está pronto")
 
 
+class TelaQueAcabou(Base):
+    """O Pod cai com uma rota ligada, e a rota acaba antes de ele voltar: a busca leve toma o lugar da outra, e ele segue sumido até voltar."""
+
+    CAIDO = (
+        estado("10:00:02.000", "IDLE", "SCANNING"), linha("10:00:02.500", "pod", "scan: a pod was found"), estado("10:00:03.000", "HANDSHAKE", "READY"),
+        estado("10:02:00.000", "READY", "RETRY_WAIT"), estado("10:02:02.000", "RETRY_WAIT", "SCANNING"),
+    )
+    ACABOU = (
+        linha("10:05:17.000", "pod", "lost, and no screen waits for it; still looked for, with nothing to show"), estado("10:05:17.001", "SCANNING", "STANDBY"),
+        linha("10:05:32.000", "pod", "nothing to show, looking for it with a light scan"),
+    )
+    DE_VOLTA = (
+        estado("10:15:00.000", "STANDBY", "CONNECTING"), estado("10:15:00.300", "CONNECTING", "HANDSHAKE"), estado("10:15:01.000", "HANDSHAKE", "READY"),
+        linha("10:15:01.001", "pod", "back after 583 s with nothing to show (light scans: 20)"), estado("10:15:06.000", "READY", "STANDBY"),
+    )
+
+    def test_a_linha_do_tempo_diz_que_a_tela_acabou_e_nao_que_esta_no_relogio(self):
+        dito = "\n".join(ler_registro.linha_do_tempo(self.linhas(projecao(*self.CAIDO, *self.ACABOU, *self.DE_VOLTA))))
+        esperado = ["Pod: perdido", "Pod: segue perdido, e nenhuma tela espera mais por ele; a busca leve continua", "Pod: sem tela para mostrar, procurando com a busca leve",
+                    "Pod: voltou sem tela para mostrar, depois de 9 min 43 s (20 buscas leves)", "Pod: no relógio dele (sem tela para mostrar)"]
+        posicoes = [dito.index(t) for t in esperado]
+        self.assertEqual(sorted(posicoes), posicoes, dito)
+        self.assertEqual(1, dito.count("no relógio dele"), "só depois de voltar")
+
+    def test_a_queda_ja_contada_nao_conta_outra_vez_e_a_busca_largada_nao_e_problema(self):
+        texto = projecao(*self.CAIDO, *self.ACABOU, *self.DE_VOLTA)
+        dito = "\n".join(pod.texto(self.bloco(texto)))
+        self.assertIn("1 queda depois de pronto; pronto por", dito)
+        self.assertNotIn("sumiu", dito)
+        self.assertNotIn("a projeção acabou com o Pod ainda sem ser achado", dito)
+        self.assertEqual([], [a for a in ler_registro.problemas(self.linhas(texto)) if "Pod" in a])
+        self.assertEqual(["achou", "largada"], [como for _, _, como in pod._buscas(self.bloco(texto))])
+
+    def test_sumido_nao_e_pronto_ate_voltar(self):
+        # Pronto de 10:00:03 a 10:02:00 e, de volta, de 10:15:01 ao fim, 10:20:00.
+        self.assertEqual(117 + 299, pod.fatos(self.bloco(projecao(*self.CAIDO, *self.ACABOU, *self.DE_VOLTA)))["pronto_s"])
+        self.assertEqual(117, pod.fatos(self.bloco(projecao(*self.CAIDO, *self.ACABOU)))["pronto_s"])
+
+    def test_a_busca_que_nao_tinha_como_achar_diz_isso_e_o_pod_segue_como_estava(self):
+        texto = projecao(
+            *self.CAIDO[:3], estado("10:02:00.000", "READY", "STANDBY"), linha("10:02:02.000", "pod", "nothing to show, looking for it with a light scan"),
+            linha("10:02:17.000", "pod", "the light scan could not look for it (refused, or the phone's Location is off)"))
+        dito = "\n".join(ler_registro.linha_do_tempo(self.linhas(texto)))
+        self.assertIn("Pod: a busca leve não tinha como achá-lo (recusada, ou com a Localização do celular desligada); segue contado como estava", dito)
+        self.assertEqual((0, 1197), (pod.fatos(self.bloco(texto))["sumiu"], pod.fatos(self.bloco(texto))["pronto_s"]))
+
+
 class Problemas(Base):
     def achados(self, texto):
         return ler_registro.problemas(self.linhas(texto))

@@ -135,6 +135,35 @@ class PodSideEventsTest {
     }
 
     @Test
+    fun `a pod lost with something to show that is over since is told as gone at once, and never as on its clock on the way`() {
+        val s = Setup(paired = true)
+        s.rig.pod.holdsIdleLink = true
+        assertTrue(s.rig.connect())
+        s.rig.session.show(com.reau.app.pod.PodScreen.Compass(com.reau.app.pod.PodCompass.N, false))
+        s.rig.run(20_000)
+        val from = s.reported.size
+        s.rig.pod.ignitionOff()
+        s.rig.run(2 * 60_000L)
+        s.rig.session.show(com.reau.app.pod.PodScreen.Clock)
+        s.rig.run(10 * 60_000L)
+        s.rig.pod.ignition()
+        assertTrue(s.rig.runUntil { s.rig.ready() })
+        val told = s.toldAfter(from).filterIsInstance<ProjectionEvent.PodChanged>()
+        val gone = told.indexOf(ProjectionEvent.PodChanged(PodLink.SCANNING, goneAtRest = true))
+        assertTrue("$told", told.take(gone).none { it.goneAtRest || it.onClock || it.link == PodLink.READY })
+        assertEquals(
+            listOf(
+                ProjectionEvent.PodChanged(PodLink.SCANNING, goneAtRest = true),
+                ProjectionEvent.PodChanged(PodLink.CONNECTING, goneAtRest = true),
+                ProjectionEvent.PodChanged(PodLink.READY),
+            ),
+            told.drop(gone),
+        )
+        val line = s.events.summary(frames = 0)
+        assertTrue("one loss: $line", "ready 2 time(s), lost 1 time(s)" in line)
+    }
+
+    @Test
     fun `a new run begins with nothing known of the pod of the last one`() {
         val s = Setup(paired = true)
         s.events.onState(PodState.STANDBY)

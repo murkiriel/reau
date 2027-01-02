@@ -81,6 +81,9 @@ class TripPodLostTest {
         /** The route ended: the Pod shows its own clock, and says no more whether the bike is on. */
         fun onClock() = apply { controller.submit(ProjectionEvent.PodChanged(PodLink.READY, onClock = true)) }
 
+        /** The Pod is looked for with nothing to show on it: it was not found at its clock, or the route ended with it away. */
+        fun missed() = apply { controller.submit(ProjectionEvent.PodChanged(PodLink.SCANNING, goneAtRest = true)) }
+
         /** [seconds] in which the phone goes at [mps]. */
         fun go(seconds: Int, mps: Double = 15.0, errorM: Float = 5f) = apply {
             repeat(seconds) {
@@ -147,6 +150,40 @@ class TripPodLostTest {
         assertTrue("the bike itself, after ten minutes parked", rides.running)
         assertFalse("parked for good", rides.stand(2 * 3_600).running)
         assertEquals((600 + 300 + 600 + 3 * 3_600) * 1_000, rides.onlyTripMs())
+    }
+
+    /** The trips as they are without the Pod being missed, in [after] each way of leaving the bike; the GPS is on then ten minutes after, or it is not ([gps]). */
+    private fun sameTrips(gps: Boolean, before: Ride.() -> Ride) {
+        val after = mapOf<String, Ride.() -> Ride>(
+            "parked for good" to { stand(2 * 3_600) },
+            "off again after a quarter of an hour" to { stand(900).go(900).stand(2 * 3_600) },
+            "a walk" to { stand(310).go(2 * 3_600, 1.4) },
+            "a car" to { stand(310).go(2 * 3_600, 20.0) },
+        )
+        for ((what, leave) in after) {
+            fun trips(missed: Boolean) = riding().before().run { if (missed) missed() else this }.leave().trips.trips.map { it.totals.totalMs }
+            assertEquals(what, trips(missed = false), trips(missed = true))
+        }
+        for (missed in listOf(false, true)) assertEquals("$missed", gps, riding().before().run { if (missed) missed() else this }.stand(600).trips.phone.gps)
+    }
+
+    @Test
+    fun `a Pod found missing from its clock changes nothing of the trips, for the hour that REau stays on`() {
+        sameTrips(gps = true) { onClock().stand(45) }
+        val ride = riding(minutes = 5).onClock()
+        val parked = ride.now()
+        ride.stand(45).missed().stand(1_200).go(600)
+        val legs = ride.trips.trips.map { it.totals.totalMs }
+        assertEquals("twenty minutes parked and off again: $legs", 2, legs.size)
+        assertTrue("the bike, as it was seen to leave: $legs", legs.all { it in 590_000..600_000 })
+        assertTrue(ride.running)
+        val left = ride.stand(2 * 3_600).offMs
+        assertTrue("$left from $parked", left != null && left - parked > PodAway.ON_CLOCK_STOP_MS)
+    }
+
+    @Test
+    fun `nor does a route that ends with the Pod already lost, for which the GPS goes off as it always did`() {
+        sameTrips(gps = false) { pod(PodLink.DROPPED).stand(45) }
     }
 
     @Test

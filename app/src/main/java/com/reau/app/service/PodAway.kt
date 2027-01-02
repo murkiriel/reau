@@ -12,8 +12,8 @@ import kotlin.math.abs
  * that is off (its battery may be flat) while the rider rides with the map on the phone, so the count starts again at every sign of the rider
  * ([PodRiderSigns]: a touch on REau, a route that moves, a call). A Pod at rest ([Projection.podAtRest]: with no route it ends its link and is on its clock, or was there when the bike was switched off)
  * is what a ride with no route looks like, and also what is left after arriving: it counts, with far longer limits ([screenLimitMs], [stopLimitMs]) than a Pod that is lost (a link fallen with something
- * to show, or never made). The limit is always the one of the state now; the count runs from the loss of the link (the Pod going to its clock is one, and a link made again at rest, with nothing
- * sent on it, does not end it) or the last sign, whichever is later.
+ * to show, or never made). Between the two, one lost with something to show that is over since has the longer limit of the turn off alone ([Projection.podIdle]). The limit is always the one of the
+ * state now; the count runs from the loss of the link (the Pod going to its clock is one, and a link made again at rest, with nothing sent on it, does not end it) or the last sign, whichever is later.
  */
 internal object PodAway {
     /** With the Pod on its clock the screen is lit again, and held on by the full screen, for this long. */
@@ -28,8 +28,8 @@ internal object PodAway {
     /** How long the Pod may be away before the screen is let go: [ON_CLOCK_SCREEN_MS] at rest ([Projection.podAtRest]), else the dash's ([ScreenKeepPanel.limitMs]). The one source of this limit. */
     fun screenLimitMs(onClock: Boolean, noDashStopMinutes: Int): Long = if (onClock) ON_CLOCK_SCREEN_MS else ScreenKeepPanel.limitMs(noDashStopMinutes)
 
-    /** How long before the turn off by itself, from the rider's time [settingMs] (0 or less is never, and stays so). */
-    fun stopLimitMs(onClock: Boolean, settingMs: Long): Long = if (onClock && settingMs > 0) maxOf(settingMs, ON_CLOCK_STOP_MS) else settingMs
+    /** How long before the turn off by itself, from the rider's time [settingMs] (0 or less is never, and stays so): [ON_CLOCK_STOP_MS] at least with nothing to show on the Pod ([Projection.podIdle]). */
+    fun stopLimitMs(idle: Boolean, settingMs: Long): Long = if (idle && settingMs > 0) maxOf(settingMs, ON_CLOCK_STOP_MS) else settingMs
 
     /**
      * The last sign as the turn off by itself counts it: the rider's ([riderSignMs]) and, with a Pod that was linked and is not, the trip history's word that the bike moved ([movedMs]): neither a ride with no route nor one

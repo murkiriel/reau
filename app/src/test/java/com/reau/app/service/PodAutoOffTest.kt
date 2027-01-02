@@ -273,11 +273,14 @@ class PodAutoOffTest {
     @Test
     fun `the machine stops at the exact time, on the clock at the longer of the rider's and an hour, never staying never`() {
         val onClock = away.copy(pod = PodLink.READY)
+        val over = away.copy(pod = PodLink.SCANNING, podGoneAtRest = true)
         for (setting in listOf(5L, 10L, 20L)) {
             assertEquals(false, stops(away, setting * MINUTE - 1, setting))
             assertTrue(stops(away, setting * MINUTE, setting))
-            assertEquals(false, stops(onClock, 60 * MINUTE - 1, setting))
-            assertTrue(stops(onClock, 60 * MINUTE, setting))
+            for (idle in listOf(onClock, over, over.copy(podGoneFromClock = true))) {
+                assertEquals(false, stops(idle, 60 * MINUTE - 1, setting))
+                assertTrue(stops(idle, 60 * MINUTE, setting))
+            }
         }
         assertEquals("a longer time than the hour is kept", false, stops(onClock, 90 * MINUTE - 1, 90))
         assertTrue(stops(onClock, 90 * MINUTE, 90))
@@ -362,7 +365,7 @@ class PodAutoOffTest {
     }
 
     @Test
-    fun `a whole call between two looks, then a Pod that does not come back, counts from the call's end`() {
+    fun `a whole call between two looks, then a Pod that does not come back, has an hour from the call's end`() {
         val ride = Ride(minutes = 5)
         ride.run(5_000L)
         assertTrue(ride.rig.runUntil { ride.rig.session.state == PodState.STANDBY })
@@ -375,11 +378,43 @@ class PodAutoOffTest {
         val hungUp = ride.rig.clock.nowMs
         ride.rig.session.setCallRinging(false)
         assertEquals("the call took the Pod off its clock", false, ride.controller.state.podOnClock)
-        ride.run(4 * MINUTE)
+        ride.run(MINUTE)
+        assertTrue("with nothing to show it is looked for as at rest, for the bike switched on again", ride.controller.state.podIdle)
+        ride.run(58 * MINUTE)
         assertTrue(ride.running)
-        ride.run(3 * MINUTE)
-        assertEquals(listOf(5), ride.told)
-        assertTrue(checkNotNull(ride.stoppedAtMs) - hungUp in 5 * MINUTE..5 * MINUTE + PodAway.COMING_BACK_MS + LOOK)
+        ride.run(2 * MINUTE)
+        ride.assertStopped(60, hungUp)
+    }
+
+    @Test
+    fun `a route that ends on the phone with the bike switched off leaves an hour from the loss, and the bike switched on in it is linked to`() {
+        for (back in listOf(false, true)) {
+            val ride = Ride(minutes = 5)
+            ride.rig.pod.holdsIdleLink = true
+            ride.rig.pod.advertisesForMs = 30_000L
+            ride.linkWithScreen()
+            ride.rig.pod.ignitionOff()
+            ride.run(MINUTE)
+            val lost = checkNotNull(ride.controller.state.podLostAtMs)
+            assertEquals("the rider's time while the route is on", false, ride.controller.state.podIdle)
+            ride.run(2 * MINUTE)
+            ride.rig.session.show(PodScreen.Clock)
+            ride.run(50 * MINUTE)
+            assertTrue(ride.running)
+            assertEquals("the same absence", lost, ride.controller.state.podLostAtMs)
+            if (back) {
+                ride.rig.pod.ignition()
+                ride.run(MINUTE)
+                assertTrue(ride.controller.state.podLinked)
+                ride.run(30 * MINUTE)
+                assertTrue("past the hour of the loss", ride.running)
+            } else {
+                ride.run(6 * MINUTE)
+                assertTrue(ride.running)
+                ride.run(2 * MINUTE)
+                ride.assertStopped(60, lost)
+            }
+        }
     }
 
     @Test

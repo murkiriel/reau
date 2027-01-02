@@ -78,6 +78,12 @@ interface PodTransport {
     /** As [startScan], with less of the radio: for a pod with nothing to show on it, looked for all through a ride ([PodRestSearch]). It may take a second or two more to find it. */
     fun startQuietScan() = startScan()
 
+    /**
+     * Whether the scan last asked for could find a pod at all: Android took it, and nothing that can be told keeps its results back. Read at the end of a window that found none, which with false says nothing of the pod
+     * ([PodRestSearch]).
+     */
+    val scanSees: Boolean get() = true
+
     fun stopScan()
 
     /** Connects to the pod that was found; the answer is [Listener.onConnected] or [Listener.onDisconnected]. */

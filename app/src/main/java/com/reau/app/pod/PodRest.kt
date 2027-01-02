@@ -1,7 +1,5 @@
 package com.reau.app.pod
 
-import com.reau.app.dash.ScanPace
-
 /** What is known of a pod with nothing to be shown on it, beside the [PodState] its link is in ([PodSession.rest]). */
 enum class PodRest {
     /** Not at rest: something is to be shown, or the link that is up was never lost with nothing to show. The [PodState] says all there is. */
@@ -10,7 +8,7 @@ enum class PodRest {
     /** On its clock, as far as can be told: its link ended with nothing to show and it is looked for, or the link is up again with nothing sent on it. */
     CLOCK,
 
-    /** Looked for and not there (the ignition is off, or the bike is far). It goes on being looked for. */
+    /** Looked for and not there (the ignition is off, or the bike is far), at rest or since it had something to show that is over. It goes on being looked for. */
     GONE,
 }
 
@@ -20,14 +18,15 @@ enum class PodRest {
  * screen goes to it at once, and a pod that is not there is told so ([rest]).
  *
  * As light as can be: a scan of its own ([PodTransport.startQuietScan]), only while there is no link, in the windows of the search for a lost pod ([PodSession.SCAN_WINDOW_MS] on, [PodSession.SCAN_PAUSE_MS] off: any 30 s of
- * the pod's calls have 15 s of listening in them), and with no end, since an ignition can come at any time. Android refuses an app's sixth scan in 30 s, and a pod may end the links one after the other, or the Bluetooth go
- * off and on: [pace] keeps the scans apart.
+ * the pod's calls have 15 s of listening in them), as far apart as [room] says, and with no end, since an ignition can come at any time. A pod that was lost with something to show comes here from the other search once
+ * that is over ([lost]).
  *
  * No clock, no lock and no thread of its own: [PodSession] calls it inside its lock, and with its own time.
  */
 internal class PodRestSearch(
     private val transport: PodTransport,
-    clockMs: () -> Long,
+    /** Told of every scan of the session, the ones of the other search too. */
+    private val room: PodScanRoom,
     private val log: (String) -> Unit,
     /** [rest] is another one now. */
     private val tell: (PodRest) -> Unit,
@@ -44,14 +43,12 @@ internal class PodRestSearch(
     var dueMs = NEVER
         private set
 
-    /** Every scan of the session is told to it (`take`), the ones of the other searches too, and only the ones of this one wait for it. */
-    val pace = ScanPace(SCAN_EVERY_MS, clockMs)
-
     private var scanning = false
 
-    /** Since when there is no link, [NEVER] with one up, and the windows opened since then. */
+    /** Since when there is no link, [NEVER] with one up, and the windows opened since then, with those of them in which nothing could be seen ([PodTransport.scanSees]). */
     private var downMs = NEVER
     private var windows = 0
+    private var blind = 0
 
     /** When the last link became ready, and how many at rest, one after the other, ended within [SHORT_LINK_MS]. */
     private var upMs = NEVER
@@ -78,24 +75,36 @@ internal class PodRestSearch(
         if (downMs == NEVER) {
             downMs = now
             windows = 0
+            blind = 0
         }
         if (misses >= MAX_MISSES) gone("found and not linked to $misses times in a row") else if (rest == PodRest.NONE) rest = PodRest.CLOCK
     }
 
+    /** The pod has no link and no screen waits for one: what was to be shown is over, or there never was any. It is told as gone, and looked for from here on ([wait]). */
+    fun lost() = gone("lost, and no screen waits for it")
+
     fun tick(now: Long) {
         if (dueMs == NEVER || now < dueMs) return
+        val left = room.leftMs(light = true)
         if (scanning) {
+            val saw = transport.scanSees
             transport.stopScan()
             scanning = false
             dueMs = now + PodSession.SCAN_PAUSE_MS
-            gone("not found in ${PodSession.SCAN_WINDOW_MS / MS_PER_S} s, switched off or far")
-        } else if (pace.take(onlyIfDue = true)) {
+            // A window in which nothing could be seen says nothing of the pod: it is told as it was.
+            if (saw) {
+                gone("not found in ${PodSession.SCAN_WINDOW_MS / MS_PER_S} s, switched off or far")
+            } else if (++blind == 1) {
+                log("pod: the light scan could not look for it (refused, or the phone's Location is off)")
+            }
+        } else if (left > 0L) {
+            dueMs = now + left
+        } else {
             scanning = true
             dueMs = now + PodSession.SCAN_WINDOW_MS
             if (++windows == 1) log("pod: nothing to show, looking for it with a light scan")
+            room.taken()
             transport.startQuietScan()
-        } else {
-            dueMs = now + pace.leftMs()
         }
     }
 
@@ -142,9 +151,6 @@ internal class PodRestSearch(
 
     companion object {
         const val NEVER = -1L
-
-        /** Four scans and no more fit in any 30 s at this pace, so the one of a screen asked for right after them has room too. */
-        const val SCAN_EVERY_MS = 7_600L
 
         /** A link at rest that ends within this is a short one: a pod that keeps doing that is linked to less and less often. */
         const val SHORT_LINK_MS = 30_000L
