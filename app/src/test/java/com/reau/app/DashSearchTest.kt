@@ -196,12 +196,17 @@ class DashSearchTest {
     }
 
     @Test
-    fun `the activity has the search look anew after the dash is forgotten, both ways, and after the Pod is changed for the dash`() {
+    fun `the activity has the search look anew after the dash is forgotten, with the projection off and on, and after the Pod is changed for the dash`() {
         val main = java.io.File("src/main/java/com/reau/app/MainActivity.kt").readText()
         val forget = main.substring(main.indexOf("onForgetDash = {"), main.indexOf("onForgetPod = {"))
-        assertTrue("forgotten with the projection off", forget.substringBefore("} else {").contains("forgotten(setPairing, forgetDash(this, pairingStore))"))
-        assertTrue("forgotten after the stop", forget.substringAfter("} else {").contains("runOnUiThread { if (!isDestroyed) forgotten(setPairing, cleared) }"))
-        assertTrue(main.contains("setPairing(cleared.toUi()).also { dashSearch.again() }"))
+        // The Keystore is read and written off the main thread, in the order of before: the others held, the projection stopped and waited for, the dash forgotten, the screen told.
+        val steps = listOf(
+            "holdForForget()", "if (on) ProjectionService.stop(this)", "forgetScope.launch {", "projection.first { it.phase == Phase.STOPPED }",
+            "val cleared = forgetDash(app, pairingStore).toUi()", "runOnUiThread { if (!isDestroyed) forgotten(setPairing, cleared) }",
+        ).map { forget.indexOf(it) }
+        assertTrue("$steps", steps.all { it >= 0 } && steps == steps.sorted())
+        assertEquals("by no other way", 1, Regex("""forgetDash\(""").findAll(forget).count())
+        assertTrue(main.contains("setPairing(cleared).also { dashSearch.again() }"))
         val saved = main.substring(main.indexOf("private fun saved("), main.indexOf("private fun toggle("))
         assertTrue("the panel's type changed", saved.contains("dashSearch.afterSettings(before, it)"))
     }
