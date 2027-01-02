@@ -68,15 +68,20 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
     /** When set, the pod ends each link this long after it came up (a pod that cannot hold a handshake). */
     var dropAfterLinkMs: Long? = null
 
+    /** What comes of asking the phone's radio about a link that is up ([askSignal]), and how long after; null is no answer, which is all there is of a link that is not up. */
+    var signal: PodSignal? = PodSignal.HEARD
+    var signalDelayMs = 20L
+
     /** What [confirmPod] does (nothing: this one keeps no pod). */
     var onConfirm: () -> Unit = {}
 
     override fun confirmPod() = onConfirm()
 
-    /** The virtual time of each [connect], each [startScan] and each [startQuietScan]. */
+    /** The virtual time of each [connect], each [startScan], each [startQuietScan] and each [askSignal]. */
     val connectAts = ArrayList<Long>()
     val scanAts = ArrayList<Long>()
     val quietScanAts = ArrayList<Long>()
+    val signalAts = ArrayList<Long>()
 
     // What the pod saw and shows.
     val received = ArrayList<PodRx>()
@@ -187,6 +192,13 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
         return true
     }
 
+    override fun askSignal() {
+        signalAts += clock.nowMs
+        val answer = signal ?: return
+        // A question that was not taken is told with no link too.
+        post(signalDelayMs) { if (linked || answer == PodSignal.NOT_ASKED) listener?.onSignal(answer) }
+    }
+
     override fun disconnect() {
         dials++
         if (linked) {
@@ -232,7 +244,7 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
         post(postDelayMs) { listener?.onDisconnected(PodDropCause.POD) }
     }
 
-    /** The link goes away with no callback (the writes after it are refused). */
+    /** The link goes away with no callback (the writes after it are refused, and nothing answers [askSignal]). */
     fun silentLoss() {
         linked = false
     }

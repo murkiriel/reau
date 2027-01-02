@@ -10,6 +10,7 @@ import com.reau.app.service.ProjectionEvent
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -83,6 +84,12 @@ class TripPodLostTest {
 
         /** The Pod is looked for with nothing to show on it: it was not found at its clock, or the route ended with it away. */
         fun missed() = apply { controller.submit(ProjectionEvent.PodChanged(PodLink.SCANNING, goneAtRest = true)) }
+
+        /** The phone's Bluetooth is off, with nothing to show on the Pod. */
+        fun noBluetooth() = apply { controller.submit(ProjectionEvent.PodChanged(PodLink.BLUETOOTH_OFF, goneAtRest = true)) }
+
+        /** Where the bike is, as kept. */
+        fun spot(): String? = trips.store.parkedPod.read()?.line()
 
         /** [seconds] in which the phone goes at [mps]. */
         fun go(seconds: Int, mps: Double = 15.0, errorM: Float = 5f) = apply {
@@ -179,6 +186,18 @@ class TripPodLostTest {
         assertTrue(ride.running)
         val left = ride.stand(2 * 3_600).offMs
         assertTrue("$left from $parked", left != null && left - parked > PodAway.ON_CLOCK_STOP_MS)
+    }
+
+    @Test
+    fun `the Bluetooth off for a while with the bike away is no Pod that comes, and leaves where the bike is`() {
+        for (missed in listOf(false, true)) {
+            val ride = riding().onClock().stand(30)
+            val spot = ride.spot()
+            assertNotNull(spot)
+            if (missed) ride.missed()
+            ride.stand(60).noBluetooth().stand(600).missed().stand(60)
+            assertEquals("$missed", spot, ride.spot())
+        }
     }
 
     @Test

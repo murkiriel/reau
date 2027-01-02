@@ -22,7 +22,7 @@ enum class PodDropCause {
  * The transport calls its [listener] from one thread only, never from inside one of its own methods that [PodSession] called (a callback that
  * comes out of [write] must be posted, not nested), and lets only one write be in flight: [write] is not called again before [Listener.onWritten].
  */
-interface PodTransport {
+interface PodTransport : PodRadio {
     interface Listener {
         /** A scan found the pod. */
         fun onPodFound()
@@ -38,6 +38,9 @@ interface PodTransport {
 
         /** The pod said something (through the local server or a notification: the session does not care which). */
         fun onReceived(bytes: ByteArray)
+
+        /** What came of [PodRadio.askSignal]. */
+        fun onSignal(signal: PodSignal) {}
     }
 
     var listener: Listener?

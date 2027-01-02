@@ -67,6 +67,9 @@ object PodGatt {
         else -> PodDropCause.OTHER
     }
 
+    /** What the stack's [status] for the strength of a link says of it: with anything but a success there is none to measure. */
+    fun signal(status: Int): PodSignal = if (status == 0) PodSignal.HEARD else PodSignal.NONE
+
     /**
      * The descriptors to write to hear the pod through notifications: the standard one, when the characteristic has it ([present]), written once. A pod seen on the bench has none (nor any
      * other): then nothing is turned on and nothing is waited for, since its answers come to the phone's local server.
