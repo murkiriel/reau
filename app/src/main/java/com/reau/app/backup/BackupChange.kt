@@ -15,12 +15,16 @@ internal class BackupChange(private val folder: File, private val parts: BackupP
     private val before = File(folder, "before")
 
     /** Is there from the moment the rider said yes until all is done: how many starts of REau have gone on with it since it last went forward, and how far it was then ([far]). */
-    private val going = File(folder, "going")
+    private val going = File(folder, GOING)
 
     /** Is there once the settings are in place. */
     private val chosen = File(folder, "chosen")
 
+    /** Is there while all goes back to what it was: how many times that was begun. */
+    private val undoing = File(folder, "undoing")
+
     val isGoing: Boolean get() = going.exists()
+    val isUndoing: Boolean get() = isGoing && undoing.exists()
     val isChosen: Boolean get() = chosen.exists()
 
     /** Writes down what is here, and that it begins. With nothing changed yet; false when it cannot be written. */
@@ -40,12 +44,24 @@ internal class BackupChange(private val folder: File, private val parts: BackupP
         parts.settings.write(BackupText.of(inside, BackupNames.SETTINGS).orEmpty(), manifest.dev, shown, parts.trips.anyPlace) && chosen.writeWhole { }
     }.getOrDefault(false)
 
-    /** All is as [begin] found it. Each is done, whatever the others said. */
-    fun undo() {
-        runCatching { BackupText.of(before, BackupNames.SETTINGS)?.let(parts.settings::putBack) }
-        runCatching { BackupText.of(before, BackupNames.CHOICES)?.let(parts.choices::putBack) }
-        runCatching { parts.pictures.undo(inside, before) }
-        end()
+    /**
+     * All is as [begin] found it. That it is being undone is written first, or REau ended in the middle would go on putting in place, at its next start, a file of which a part is gone. Each step is done, whatever the
+     * others said. False when one did not go: the marks and what was here stay, and it is to be done again; the last time of [BackupDesk.MOST_STARTS] after the first ends it all the same.
+     */
+    fun undo(): Boolean {
+        val times = runCatching { undoing.readText().toInt() }.getOrDefault(0)
+        undoing.writeWhole { it.write("${times + 1}".toByteArray()) }
+        val steps = listOf(
+            { parts.settings.putBack(checkNotNull(BackupText.of(before, BackupNames.SETTINGS))) },
+            { parts.choices.putBack(checkNotNull(BackupText.of(before, BackupNames.CHOICES))) },
+            {
+                parts.pictures.undo(inside, before)
+                true
+            },
+        )
+        val over = steps.map { runCatching(it).getOrDefault(false) }.all { it } || times >= BackupDesk.MOST_STARTS
+        if (over) end()
+        return over
     }
 
     /** Whether one more start of REau may go on with it: [BackupDesk.MOST_STARTS] in a row with nothing more done are the most, or a file that ends REau each time would never let it open. */
@@ -60,6 +76,7 @@ internal class BackupChange(private val folder: File, private val parts: BackupP
     fun end() {
         going.vanish()
         chosen.vanish()
+        undoing.vanish()
     }
 
     /** Goes up with each step that is done: the settings, and each trip that is added. */
@@ -68,4 +85,10 @@ internal class BackupChange(private val folder: File, private val parts: BackupP
     private fun mark(starts: Int, far: Int) = going.writeWhole { it.write("$starts $far".toByteArray()) }
 
     private fun keep(name: String, values: Map<String, Any>) = check(File(before, name).writeWhole { it.write(BackupText.write(values).toByteArray()) })
+
+    companion object {
+        private const val GOING = "going"
+
+        fun isGoingIn(folder: File): Boolean = File(folder, GOING).exists()
+    }
 }

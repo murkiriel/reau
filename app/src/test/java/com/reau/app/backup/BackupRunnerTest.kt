@@ -14,7 +14,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -124,13 +123,13 @@ class BackupRunnerTest {
             ready(from.export())
             assertTrue(runner.apply(world))
             assertTrue("$at ${turn.state.value}", turn.state.value is BackupState.Applied)
-            // What is forgotten is forgotten by another thread.
-            delay(300)
+            // What is forgotten is forgotten by another thread: until it has nothing more to do.
+            android.settle()
             assertEquals("$at", listOf(5_000L, 5_000L), spots.map { it.read()?.atMs })
             endTrips()
             val now = phone.settings.load()
             if (now.recordsTrips) TripWatch.follow(android.context, now)
-            delay(300)
+            android.settle()
             assertEquals("the next start, $at", listOf(5_000L, 5_000L), spots.map { it.read()?.atMs })
         }
     }
@@ -142,7 +141,7 @@ class BackupRunnerTest {
         phone.store.parked.keep(spot())
         ready(from.export())
         assertTrue(runner.apply(world))
-        delay(300)
+        android.settle()
         assertEquals(5_000L, phone.store.parked.read()?.atMs)
     }
 
@@ -277,6 +276,28 @@ class BackupRunnerTest {
         left.writeText("trips")
         TripWatch.erase(android.context, 5)
         assertFalse(left.exists())
+        assertFalse("nor is there a folder to be seen to at each start", world.post.isThere)
+    }
+
+    @Test
+    fun `erasing a trip takes one that waits for the yes with it, and not one that is being put in place`() = runBlocking {
+        val bytes = filled().export()
+        ready(bytes)
+        TripWatch.erase(android.context, 5)
+        assertFalse(phone.staging.exists())
+        runner.apply(world)
+        assertEquals("the file is to be picked again", BackupState.Failed(BackupProblem.NOT_OPENED), turn.state.value)
+        phone.take(bytes)
+        phone.desk().choose()
+        TripWatch.erase(android.context, 5)
+        assertEquals(2, phone.desk().finish(places = true).result.added)
+    }
+
+    @Test
+    fun `an export leaves nothing for the next start to do`() {
+        phone.ride(90)
+        runner.export(world, target)
+        assertFalse(world.post.isThere)
     }
 
     @Test
@@ -324,6 +345,7 @@ class BackupRunnerTest {
         phone.prefs.left = Int.MAX_VALUE
         ready(from.export())
         runner.apply(world)
+        assertEquals(listOf(200, 1), listOf(phone.settings.load().density, phone.gallery.state().users.size))
         assertEquals("read", puts.unlessPut(seen, { "read" }) { "saved" })
         assertEquals("saved", puts.unlessPut(seen + 1, { "read" }) { "saved" })
     }

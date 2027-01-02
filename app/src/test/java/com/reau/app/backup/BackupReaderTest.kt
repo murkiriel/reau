@@ -138,6 +138,16 @@ class BackupReaderTest {
     }
 
     @Test
+    fun `a phone that cannot write down which pictures are here has no room`() {
+        phone.room = {
+            // In the way of the file that is written.
+            File(phone.staging, "in/pictures.twins.new/x").mkdirs()
+            Long.MAX_VALUE / 2
+        }
+        refused(BackupProblem.NO_ROOM, good)
+    }
+
+    @Test
     fun `whoever gives it up has nothing of it left, and hears no problem`() {
         var times = 0
         val giveUp = { if (++times == 3) throw CancellationException() }

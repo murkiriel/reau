@@ -14,6 +14,9 @@ internal class FailingPrefs(private val real: FakePrefs = FakePrefs(), left: Int
     var left: Int by writes::left
     var own = Int.MAX_VALUE
     val map get() = real.map
+
+    /** Is told of each writing, before it. */
+    var onWrite: () -> Unit = {}
     private val disk = LinkedHashMap<String, Any?>()
 
     /** What the disk has under [key]. */
@@ -23,6 +26,13 @@ internal class FailingPrefs(private val real: FakePrefs = FakePrefs(), left: Int
         real.map.clear()
         real.map.putAll(disk)
         own = Int.MAX_VALUE
+    }
+
+    /** The app ended when this had [then], in the memory and on the disk. */
+    fun restart(then: Map<String, Any?>) {
+        disk.clear()
+        disk.putAll(then)
+        restart()
     }
 
     override fun edit(): SharedPreferences.Editor {
@@ -40,6 +50,7 @@ internal class FailingPrefs(private val real: FakePrefs = FakePrefs(), left: Int
             }
 
             override fun commit(): Boolean {
+                onWrite()
                 editor.commit()
                 if (left <= 0 || own <= 0) return false
                 left--

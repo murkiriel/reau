@@ -135,7 +135,7 @@ class BackupPicturesTest {
         phone.gallery.store(here).import({ "picture mine".byteInputStream() })
         filled().kept["one"] = "theirs"
         phone.take(from.export())
-        phone.meanwhile = { error("it does not go") }
+        phone.refuseOne()
         assertEquals(BackupProblem.NOT_APPLIED, phone.problemOf { phone.desk().choose() })
         assertFalse(phone.gallery.store(came).hasPicture())
         assertEquals("picture mine", phone.gallery.store(here).originalFile.readText())

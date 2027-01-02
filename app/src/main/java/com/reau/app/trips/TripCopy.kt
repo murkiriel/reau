@@ -191,8 +191,9 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
     fun write(out: OutputStream, together: String = ALL_TRIPS, gpx: Boolean = true, done: (Int) -> Unit = {}): Int {
         val (edits, trips) = synchronized(store) { store.edits to store.entries() }
         val names = TripFileNames()
-        fun whole(trip: TripEntry) = store.read(trip.id)?.let { TripSent.of(trip, it, TripHiding(emptyList(), 0), pinned = store.pins.of(trip.id)) }
-        val several = gpx && trips.asSequence().mapNotNull(::whole).take(2).count() > 1
+        val toShow = store.takeIf { gpx }
+        fun whole(trip: TripEntry) = toShow?.read(trip.id)?.let { TripSent.of(trip, it, TripHiding(emptyList(), 0), pinned = store.pins.of(trip.id)) }
+        val several = trips.asSequence().mapNotNull(::whole).take(2).count() > 1
         fun gone(times: Int) = done(if (several) times / 2 else times)
         ZipOutputStream(out).use { zip ->
             // First, so that a copy that ends in the middle has them. An REau of before passes over it: its name is no trip's.
@@ -209,7 +210,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                 // One with no times goes under another name: an REau of before the mark would take it for one with hours, and show them.
                 zip.putNextEntry(ZipEntry("$OWN${trip.id}${if (trip.untimed) BARE else TRIP}"))
                 store.fileOf(trip.id).inputStream().use { it.copyTo(zip) }
-                val sent = if (gpx) whole(trip) else null
+                val sent = whole(trip)
                 if (sent != null) {
                     zip.putNextEntry(ZipEntry(names.of(sent.called, sent.startMs, sent.startOffsetMin, !sent.untimed)))
                     zip.writeGpx(sent, trip.id)

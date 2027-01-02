@@ -53,6 +53,15 @@ internal class BackupRig(private val root: File, private val dev: Boolean = true
 
     /** What happens as the choice "one" is put, after the pictures and before the settings. */
     var meanwhile: (() -> Unit)? = null
+
+    /** That choice does not go, once. */
+    fun refuseOne() {
+        meanwhile = {
+            meanwhile = null
+            error("it does not go")
+        }
+    }
+
     val ways = TripChoices(File(root, "trips"))
     val said = ArrayList<String>()
 
@@ -65,7 +74,10 @@ internal class BackupRig(private val root: File, private val dev: Boolean = true
         override fun drawFrame(original: File, frame: File, params: WallpaperParams) =
             frame.writeText("frame of ${original.readText()} with ${params.serialized()}")
     }
-    private val storeOf = { dir: File -> WallpaperStore(dir, imaging) }
+    private val storeOf = { dir: File ->
+        passed()
+        WallpaperStore(dir, imaging)
+    }
     val gallery = WallpaperGallery(File(root, "wallpaper"), EXAMPLES, { said += it }, storeOf)
 
     val settings get() = settingsOver(prefs, dev)
@@ -73,6 +85,7 @@ internal class BackupRig(private val root: File, private val dev: Boolean = true
 
     private fun choice(name: String, devOnly: Boolean = false, last: Boolean = false) = BackupChoice(name, devOnly, last, { kept[name] }) {
         if (name == "one") meanwhile?.invoke()
+        passed()
         kept[name] = it
         last
     }
@@ -103,15 +116,45 @@ internal class BackupRig(private val root: File, private val dev: Boolean = true
         }
     }
 
+    /** At which of the steps of an undoing REau ends, and how many there were until now. */
+    private var endsAt = 0
+    private var steps = 0
+    private var then: () -> Unit = {}
+
+    private fun passed() {
+        if (endsAt == 0 || !File(staging, "undoing").exists() || ++steps != endsAt) return
+        val map = prefs.map.toMap()
+        val words = kept.toMap()
+        val files = File(root.parentFile, "${root.name}.then")
+        root.copyRecursively(files)
+        then = {
+            check(root.deleteRecursively() && files.renameTo(root))
+            prefs.restart(map)
+            kept.clear()
+            kept.putAll(words)
+        }
+    }
+
+    /** What was taken does not go, and REau ends at the step [at] of the undoing of it; false when it has fewer. */
+    fun endUndoing(at: Int): Boolean {
+        prefs.onWrite = ::passed
+        endsAt = at
+        refuseOne()
+        check(problemOf { desk().choose() } == BackupProblem.NOT_APPLIED)
+        endsAt = 0
+        then()
+        return steps >= at
+    }
+
     /** REau ends while what was taken is being put in place, with the pictures there and the settings not: the files are as they were at that moment. */
     fun endInTheMiddle() {
         val then = File(root.parentFile, "${root.name}.then")
         meanwhile = {
+            meanwhile = null
             root.copyRecursively(then)
             error("it ends")
         }
         check(problemOf { desk().choose() } == BackupProblem.NOT_APPLIED)
-        meanwhile = null
         check(root.deleteRecursively() && then.renameTo(root))
         kept["one"] = "theirs"
     }

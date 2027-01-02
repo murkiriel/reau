@@ -46,10 +46,11 @@ internal class BackupSettings(
         return MapPrefs(kept().filterKeys { it !in crops } + new)
     }
 
-    /** After a writing that failed: what was there ([before]) is there again, and in force. */
-    fun putBack(before: Map<String, Any>) {
-        put(before)
+    /** After a writing that failed: what was there ([before]) is there again, and in force. False when it did not go to the disk. */
+    fun putBack(before: Map<String, Any>): Boolean {
+        val whole = put(before)
         open(prefs).load().let { DashTrials.apply(it.dashTrials.on, it.noTimeTrial, dev) }
+        return whole
     }
 
     /** What of a file is for this build. An experiment of the Dev build goes from a Dev to a Dev alone. */

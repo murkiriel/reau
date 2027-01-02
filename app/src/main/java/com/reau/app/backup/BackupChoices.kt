@@ -7,15 +7,19 @@ import kotlin.reflect.KMutableProperty0
 
 /**
  * One choice of the rider's that is kept apart from the settings: its [name] in the file, and how it is read and put here; what [set] is given may be of any type, and it
- * says whether the screens are to be made again for it. [devOnly]: a release does not have it. [last]: it is put after all the rest, for that reason (the language). [kept] is all that is to be known of it to have it as it
- * was, by [back], when a backup does not go through: for most, what goes in the file.
+ * says whether the screens are to be made again for it. [devOnly]: a release does not have it. [last]: it is put after all the rest, for that reason (the language). [back] is for one that needs more than what goes in
+ * the file to be as it was when a backup does not go through.
  */
 internal class BackupChoice(
-    val name: String, val devOnly: Boolean = false, val last: Boolean = false,
-    val get: () -> Any?, val kept: () -> Any? = get, private val back: ((Any) -> Unit)? = null, val set: (Any) -> Boolean,
+    val name: String, val devOnly: Boolean = false, val last: Boolean = false, val get: () -> Any?, private val back: Back? = null, val set: (Any) -> Boolean,
 ) {
+    /** All that is to be known of a choice ([kept]), and what has it so again. */
+    class Back(val kept: () -> Any?, val put: (Any) -> Unit)
+
+    fun kept(): Any? = (back?.kept ?: get)()
+
     fun putBack(was: Any) {
-        if (back == null) set(was) else back.invoke(was)
+        if (back == null) set(was) else back.put(was)
     }
 
     companion object {
@@ -50,10 +54,9 @@ internal class BackupChoices(all: List<BackupChoice>, dev: Boolean) {
     /** As they are, for [putBack]. The [BackupChoice.last] ones are not in it: they are put only when nothing is to go back any more. */
     fun kept(): Map<String, Any> = buildMap { for (choice in here) if (!choice.last) choice.kept()?.let { put(choice.name, it) } }
 
-    /** Each is done, whatever the others said. */
-    fun putBack(before: Map<String, Any>) {
-        for (choice in here) before[choice.name]?.let { was -> runCatching { choice.putBack(was) } }
-    }
+    /** Each is done, whatever the others said; false when one did not go. */
+    fun putBack(before: Map<String, Any>): Boolean =
+        here.map { choice -> runCatching { before[choice.name]?.let(choice::putBack) }.isSuccess }.all { it }
 }
 
 /** How the trips are shown, as [trips] keeps it. */
@@ -72,8 +75,7 @@ internal fun choicesOf(trips: TripChoices): List<BackupChoice> = listOf(
 internal fun choiceOf(question: PanelQuestionStore): BackupChoice = BackupChoice(
     "panel_answered",
     get = { true.takeIf { question.question() == PanelChoice.Question.DONE } },
-    kept = { question.question().name },
-    back = { was -> PanelChoice.Question.entries.firstOrNull { it.name == was }?.let(question::putBack) },
+    back = BackupChoice.Back({ question.question().name }) { was -> PanelChoice.Question.entries.firstOrNull { it.name == was }?.let(question::putBack) },
 ) {
     if (it == true) question.answered()
     false

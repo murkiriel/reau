@@ -27,12 +27,12 @@ class BackupIsWiredTest {
     @Test
     fun `the open screen reads the settings again`() {
         val screen = source("MainActivity.kt")
-        assertTrue("val restored = com.reau.app.backup.Backups.changes.collectAsStateWithLifecycle().value\n" in screen)
-        val follows = screen.substringAfter("LaunchedEffect(restored) {").substringBefore("        }\n")
-        assertTrue("if (restored == backupSeen) return@LaunchedEffect\n" in follows && "backupSeen = restored\n" in follows)
-        assertTrue("idleWatch.setSwitch(settingsReloaded().lockMode)\n" in follows)
+        assertTrue("        backup.Follow { idleWatch.setSwitch(settingsReloaded().lockMode) }\n" in screen)
+        val follows = own.getValue("BackupFollower.kt")
+        assertTrue("if (restored == seen) return@LaunchedEffect\n            seen = restored\n            reload()\n" in follows)
+        assertTrue("made before the settings are read", "private var seen = Backups.changes.value\n" in follows && "    private val backup = com.reau.app.backup.BackupFollower()\n" in screen)
         val saved = screen.substringAfter("private fun saved(").substringBefore("private fun ")
-        assertTrue("and does not save its own over them", saved.indexOf("Backups.unlessPut(backupSeen, store::load) {") in 0 until saved.indexOf("save("))
+        assertTrue("and does not save its own over them", saved.indexOf("backup.unlessPut(store::load) {") in 0 until saved.indexOf("save("))
     }
 
     @Test

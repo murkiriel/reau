@@ -54,6 +54,13 @@ internal class TestAndroid(files: File) {
     /** Something that the app's one [TripWatch] remembers. */
     fun ofWatch(name: String, value: Any?) = field(TripWatch::class.java, name).set(null, value)
 
+    /** Until the trips' following of the settings has nothing more to do: what it began is over, with no recording watched any more. */
+    suspend fun settle() {
+        TripWatch.runs?.follow(com.reau.app.settings.REauSettings(tripHistory = false))
+        val scope = field(TripWatch::class.java, "scope").get(null) as kotlinx.coroutines.CoroutineScope
+        checkNotNull(scope.coroutineContext[kotlinx.coroutines.Job]).children.forEach { it.join() }
+    }
+
     fun forget() {
         project(Projection())
         accept(0)

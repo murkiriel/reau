@@ -1,5 +1,6 @@
 package com.reau.app.backup
 
+import com.reau.app.trips.vanish
 import com.reau.app.trips.writeWhole
 import java.io.File
 import java.io.InputStream
@@ -63,7 +64,7 @@ internal class BackupDesk(private val folder: File, private val parts: BackupPar
         val entries = listOf(
             BackupEntry(BackupNames.SETTINGS, BackupText.write(parts.settings.read())),
             BackupEntry(BackupNames.CHOICES, BackupText.write(parts.choices.read())),
-        ) + parts.pictures.entries() + listOfNotNull(BackupSecrets.entry()) + parts.trips.entries(goOn, done)
+        ) + parts.pictures.entries() + listOfNotNull(BackupSecrets.entry) + parts.trips.entries(goOn, done)
         val manifest = BackupManifest(phone.app, phone.dev, phone.now(), entries.map { it.name })
         ZipOutputStream(roomy(out, goOn)).use { zip ->
             for (entry in listOf(BackupEntry(BackupNames.MANIFEST, manifest.text())) + entries) {
@@ -84,8 +85,8 @@ internal class BackupDesk(private val folder: File, private val parts: BackupPar
     /** Reads the file that [open] opens, and says what it has. Whatever was being looked at before goes. */
     fun take(open: () -> InputStream?, goOn: () -> Unit = {}): BackupSummary {
         needIdle()
-        // One that was said yes to is not thrown away for another.
-        if (change.isGoing) fail(BackupProblem.NOT_APPLIED)
+        // One that was said yes to is not thrown away for another; one that did not go back whole has another chance now.
+        if (change.isGoing && !(change.isUndoing && change.undo())) fail(BackupProblem.NOT_APPLIED)
         clear()
         val from = runCatching(open).getOrNull() ?: fail(BackupProblem.NOT_OPENED)
         return runCatching { from.use { look(it, goOn) } }.getOrElse {
@@ -104,18 +105,21 @@ internal class BackupDesk(private val folder: File, private val parts: BackupPar
         if (phone.free() - trips.bytes < ROOM) fail(BackupProblem.NO_ROOM)
         goOn()
         val pictures = parts.pictures.prepare(inside)
+        // A picture that could not be drawn for that reason would be taken for a bad one.
+        if (!hasRoom) fail(BackupProblem.NO_ROOM)
         // With it there, and only then, what is in the folder may be put in place.
         if (!File(inside, BackupNames.MANIFEST).writeWhole { it.write(manifest.text().toByteArray()) }) fail(BackupProblem.NO_ROOM)
         val turnsOn = parts.settings.turnsTripsOn(BackupText.of(inside, BackupNames.SETTINGS).orEmpty(), manifest.dev)
         return BackupSummary(manifest.madeAtMs, manifest.app, manifest.dev, trips.trips, trips.bikes, pictures, turnsOn)
     }
 
-    /** Puts in place all but the trips, of what [take] looked at. When some of it does not go, all is as it was, and it throws [BackupProblem.NOT_APPLIED]; with the projection on, nothing is done, and it can be asked again. */
+    /** Puts in place all but the trips, of what [take] looked at. When some of it does not go, all is as it was, and it throws [BackupProblem.NOT_APPLIED]; with the projection on, nothing is done, and it can be asked again. What is no longer there ([dropTaken]) is [BackupProblem.NOT_OPENED]. */
     fun choose() {
         needIdle()
-        if (change.begin() && change.putAll()) return
-        change.undo()
-        clear()
+        if (!File(inside, BackupNames.MANIFEST).isFile) fail(BackupProblem.NOT_OPENED)
+        val begun = change.begin()
+        if (begun && change.putAll()) return
+        if (!begun || change.undo()) clear()
         fail(BackupProblem.NOT_APPLIED)
     }
 
@@ -137,6 +141,7 @@ internal class BackupDesk(private val folder: File, private val parts: BackupPar
     /** At REau's start, before the settings are read: what was said yes to and not finished goes on, or is undone. What is left of it in the folder is for [drop], away from the main thread. */
     fun resume(): BackupStart {
         if (!change.isGoing) return BackupStart.NOTHING
+        if (change.isUndoing) return BackupStart.UNDONE.also { change.undo() }
         val goesOn = change.goesOn()
         return when {
             change.isChosen && !goesOn -> BackupStart.PARTLY.also { change.end() }
@@ -165,5 +170,13 @@ internal class BackupDesk(private val folder: File, private val parts: BackupPar
         const val ROOM = 50L * 1024 * 1024
         const val MOST_STARTS = 3
         const val INSIDE = "in"
+
+        /**
+         * The rider erases trips while what was taken from a file waits in [folder] for his yes: it has trips too, and goes. What is still being read, or is being put in place, stays. True when nothing that was to go is left.
+         */
+        fun dropTaken(folder: File): Boolean {
+            val ready = File(folder, "$INSIDE/${BackupNames.MANIFEST}")
+            return !ready.exists() || BackupChange.isGoingIn(folder) || ready.vanish() && folder.deleteRecursively()
+        }
     }
 }

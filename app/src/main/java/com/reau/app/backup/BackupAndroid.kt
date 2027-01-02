@@ -13,20 +13,18 @@ import com.reau.app.card.motion.MotionReaders
 import com.reau.app.dash.DashConfig
 import com.reau.app.service.PrefsRingStep
 import com.reau.app.service.PrefsZoom
-import com.reau.app.settings.AppLanguage
 import com.reau.app.settings.AppLanguages
 import com.reau.app.settings.MediaTekPhone
 import com.reau.app.settings.PanelQuestionStore
 import com.reau.app.settings.SettingsStore
+import com.reau.app.trips.TripPost
 import com.reau.app.trips.TripWatch
 import java.io.File
 
 /** Gives [BackupDesk] what this phone has. */
 internal object BackupAndroid {
-    private const val FOLDER = "backup"
-
     /** The app's own folder, which nothing else reads: what was taken from a file waits there for the rider's yes, and for the end of it. */
-    fun folderOf(app: Context): File = File(app.filesDir, FOLDER)
+    fun folderOf(app: Context): File = File(app.filesDir, TripPost.BACKUP)
 
     fun deskOf(app: Context): BackupDesk {
         val dev = BuildConfig.DEBUG
@@ -47,7 +45,7 @@ internal object BackupAndroid {
         BackupChoice.number("ring_step", PrefsRingStep(app)::step),
         choiceOf(PanelQuestionStore.open(app)),
         BackupChoice("language", last = true, get = { AppLanguages.current(app).tag }) {
-            it is String && AppLanguages.keep(app, AppLanguage.fromTag(it))
+            it is String && AppLanguages.keep(app, AppLanguages.fromTag(it))
         },
     ) + choicesOf(TripWatch.store(app).choices)
 

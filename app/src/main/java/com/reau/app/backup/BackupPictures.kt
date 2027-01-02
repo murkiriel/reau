@@ -17,8 +17,11 @@ private class PictureNames(folder: File, name: String) {
 
     fun read(): Map<String, String>? = file.takeIf { it.isFile }?.readLines()?.associate { it.substringBefore(' ') to it.substringAfter(' ') }
 
-    fun keep(names: Map<String, String>) =
-        check(file.writeWhole { out -> out.write(names.entries.joinToString("") { "${it.key} ${it.value}\n" }.toByteArray()) })
+    /** What is not written is for this phone's lack of room, and not for the file. */
+    fun keep(names: Map<String, String>) {
+        val text = names.entries.joinToString("") { "${it.key} ${it.value}\n" }
+        if (!file.writeWhole { it.write(text.toByteArray()) }) fail(BackupProblem.NO_ROOM)
+    }
 }
 
 /**
@@ -98,9 +101,9 @@ internal class BackupPictures(
         return gallery.playlist().isNotEmpty()
     }
 
-    /** The gallery is as the folder [before] says, with none of the pictures that came. */
+    /** The gallery is as the folder [before] says, with none of the pictures that came; it throws when that is not done whole. */
     fun undo(folder: File, before: File) {
-        val was = File(before, BackupNames.GALLERY).takeIf { it.isFile }?.let { WallpaperGalleryState.parse(it.readText()).checked(examples) } ?: return
+        val was = WallpaperGalleryState.parse(File(before, BackupNames.GALLERY).readText()).checked(examples)
         gallery.update { was.copy(nextUser = it.nextUser) }
         val there = was.users + File(before, TOUCHED).readLines()
         PictureNames(folder, HERE).read().orEmpty().values.filter { it !in there }.forEach(gallery::discard)
@@ -140,10 +143,9 @@ internal class BackupPictures(
             isSameFile(stillOf(one), stillOf(other)) && isSameFile(File(one, WallpaperStore.MOTION_FRAMES), File(other, WallpaperStore.MOTION_FRAMES))
 
         private fun isSameFile(one: File?, other: File?): Boolean {
-            val size = one?.length() ?: 0
-            if (size != (other?.length() ?: 0)) return false
-            if (size == 0L || one == null || other == null) return size == 0L
-            return one.inputStream().buffered().use { a -> other.inputStream().buffered().use { b -> isSameStream(a, b) } }
+            val (here, there) = listOf(one, other).map { file -> file?.takeIf { it.length() > 0 } }
+            if (here == null || there == null) return here == there
+            return here.length() == there.length() && here.inputStream().buffered().use { a -> there.inputStream().buffered().use { b -> isSameStream(a, b) } }
         }
 
         private fun isSameStream(one: InputStream, other: InputStream): Boolean {

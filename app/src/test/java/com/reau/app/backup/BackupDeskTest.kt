@@ -130,6 +130,11 @@ class BackupDeskTest {
         phone.prefs.left = 0
         assertEquals(BackupProblem.NOT_APPLIED, phone.problemOf { phone.desk().choose() })
         assertEquals(before, phone.facts())
+        // That it went back did not go to the disk either: it is seen to again at the next start.
+        phone.prefs.left = Int.MAX_VALUE
+        assertEquals(BackupStart.UNDONE, phone.desk().resume())
+        assertEquals(before, phone.facts())
+        phone.desk().drop()
         assertFalse(phone.staging.exists())
         assertEquals("nor is there anything to go on with", BackupStart.NOTHING, phone.desk().resume())
         assertEquals("the picture that came is gone", 1, File(folder.root, "phone/wallpaper/img").list().orEmpty().size)
@@ -176,13 +181,46 @@ class BackupDeskTest {
     }
 
     @Test
+    fun `REau ended at any step of the undoing goes on with that alone`() {
+        val bytes = filled().apply { ways.light = true }.export()
+        var at = 1
+        while (true) {
+            val rig = BackupRig(File(folder.root, "phone$at"), dev = false).apply {
+                save { it.copy(density = 220) }
+                kept += mapOf("one" to "mine", "language" to "pt")
+                picture("picture mine")
+            }
+            val before = rig.facts() to rig.ways.light
+            rig.take(bytes)
+            if (!rig.endUndoing(at)) break
+            assertTrue("$at", File(rig.staging, "undoing").exists())
+            assertEquals("$at", BackupStart.UNDONE, rig.desk().resume())
+            assertEquals("$at", before, rig.facts() to rig.ways.light)
+            assertEquals("$at", 1, File(folder.root, "phone$at/wallpaper/img").list().orEmpty().size)
+            assertEquals("$at", BackupStart.NOTHING, rig.desk().resume())
+            at++
+        }
+        assertTrue("before the settings, among the choices and among the pictures: $at", at > 3)
+    }
+
+    @Test
+    fun `what does not go back is tried again so many times, and not for ever`() {
+        val before = mine().facts()
+        phone.take(filled().export())
+        phone.prefs.left = 0
+        assertEquals(BackupProblem.NOT_APPLIED, phone.problemOf { phone.desk().choose() })
+        val times = BackupDesk.MOST_STARTS
+        assertEquals(List(times) { BackupStart.UNDONE } + BackupStart.NOTHING, List(times + 1) { phone.desk().resume() })
+        assertEquals(before, phone.facts())
+    }
+
+    @Test
     fun `one that does not go at the next start is undone there and then`() {
         val before = mine().facts()
         phone.take(filled().export())
         phone.endInTheMiddle()
-        phone.meanwhile = { error("it does not go") }
+        phone.refuseOne()
         assertEquals(BackupStart.UNDONE, phone.desk().resume())
-        phone.meanwhile = null
         assertEquals(before, phone.facts())
     }
 
@@ -298,7 +336,7 @@ class BackupDeskTest {
         val trips = unzipped(parts.getValue("trips.zip"))
         val all = (parts + trips).values.map { it.decodeToString() }
         for (secret in listOf(name, serial, testAddress(), "000111")) assertFalse(all.any { secret in it })
-        assertEquals(null, BackupSecrets.entry())
+        assertEquals(null, BackupSecrets.entry)
         assertEquals("the copy of the trips has no GPX file", emptyList<String>(), trips.keys.filterNot { it.startsWith("reau/") })
     }
 

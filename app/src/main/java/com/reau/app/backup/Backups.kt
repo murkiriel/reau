@@ -43,7 +43,10 @@ internal object Backups {
 
     val state: StateFlow<BackupState> = turn.state
 
-    /** What a file brings is being put in place: the screen offers no Ligar meanwhile. One that comes by another way is not stopped, and the trips that are still to come wait for it to end. */
+    /**
+     * What a file brings is being put in place. REQUIRED of the screen: while it is true, it offers no Ligar, from any of its buttons, and no change of the settings, or the projection may begin with a part of them. A Ligar
+     * that comes by another way is not stopped here; the trips that are still to come wait for it to end.
+     */
     val busy: StateFlow<Boolean> = turn.busy
 
     /** Goes up when the settings were changed by a file: a screen that has them read them again, or its next save would put back the ones of before. */

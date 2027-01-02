@@ -239,8 +239,8 @@ class MainActivity : ComponentActivity() {
     // The idle count of the 0.3.97 test build: REau in front, the dash ready and the switch on, the screen does not go off by itself, it goes into the lock (IdleLockWatch).
     private val idleWatch = com.reau.app.ui.IdleLockWatch(this, lockMode, keepOn)
 
-    /** The [com.reau.app.backup.Backups.changes] that there were when this screen last read the settings. */
-    private var backupSeen = com.reau.app.backup.Backups.changes.value
+    // A backup may put other settings in place while this screen is open.
+    private val backup = com.reau.app.backup.BackupFollower()
 
     // The donation sheet's opening by itself (DonatePrompt).
     internal val donateAuto = com.reau.app.ui.donateAutoOf(this, starting = { quickStartPending }, locked = { !phoneUnlocked() || lockMode.active })
@@ -409,9 +409,7 @@ class MainActivity : ComponentActivity() {
         // The server is switched on by hand, so Android Auto's settings open by themselves, once for each projection.
         var aaSettingsOpened by remember(startedAt) { mutableStateOf(false) }
         androidx.compose.runtime.LaunchedEffect(projection.androidAuto, startedAt, onScreen, androidAutoVersion) {
-            if (AndroidAuto.opensSettingsByItself(
-                    projection.androidAuto, aaSettingsOpened, onScreen, androidAutoVersion != null,
-                )) {
+            if (AndroidAuto.opensSettingsByItself(projection.androidAuto, aaSettingsOpened, onScreen, androidAutoVersion != null)) {
                 aaSettingsOpened = true
                 RideDiagnostics.log("aa-server", "the head unit server is off: Android Auto's settings open by themselves")
                 openAndroidAutoSettings()
@@ -422,18 +420,11 @@ class MainActivity : ComponentActivity() {
 
         // The lock mode turned on by itself after the system closed REau (LockModeNotice.autoOn writes the store behind the screen): the settings are read again,
         // so the screen shows the switch on and a later save does not write it off again.
-        FollowLockAutoOn {
-            idleWatch.setSwitch(settingsReloaded().lockMode)
-        }
+        FollowLockAutoOn { idleWatch.setSwitch(settingsReloaded().lockMode) }
         // The browser switch goes off with the projection (the service writes it): the screen follows when it ends.
         androidx.compose.runtime.LaunchedEffect(startedAt == null) { if (startedAt == null) settingsReloaded() }
         // A backup put other settings in place: a later save of this screen's would put back the ones of before.
-        val restored = com.reau.app.backup.Backups.changes.collectAsStateWithLifecycle().value
-        androidx.compose.runtime.LaunchedEffect(restored) {
-            if (restored == backupSeen) return@LaunchedEffect
-            backupSeen = restored
-            idleWatch.setSwitch(settingsReloaded().lockMode)
-        }
+        backup.Follow { idleWatch.setSwitch(settingsReloaded().lockMode) }
     }
 
     /** The main screen with its cards and the way to every other screen. */
@@ -698,7 +689,7 @@ class MainActivity : ComponentActivity() {
     /** Saves [after], reads it back and lets everything that follows a change know; the settings now. */
     private fun saved(store: SettingsStore, before: com.reau.app.settings.REauSettings, after: com.reau.app.settings.REauSettings) =
         // Not over the ones of a backup put since this screen read its own: it is given those, to show.
-        com.reau.app.backup.Backups.unlessPut(backupSeen, store::load) {
+        backup.unlessPut(store::load) {
             store.run {
                 save(com.reau.app.ui.keepPodOrientation(before, after, ProjectionService.projection.value.phase != Phase.STOPPED))
                 load().also { com.reau.app.bikes.BikeWatch.panelChosen(this@MainActivity, before, it) }
