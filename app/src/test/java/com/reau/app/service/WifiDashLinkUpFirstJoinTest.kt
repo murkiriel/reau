@@ -598,6 +598,7 @@ class WifiDashLinkUpFirstJoinTest {
             wifi.value = WifiState(WifiConnStatus.ERROR, ssid = pairing.ssid, error = "cancelled", dashVisible = dashVisible)
         }
 
+        val windowLater get() = up.windowLater
         val androidAutoStarts get() = effects.count { it == ProjectionEffect.StartAndroidAuto }
         val limits get() = effects.filterIsInstance<ProjectionEffect.StartAndroidAutoHold>()
     }
@@ -662,15 +663,24 @@ class WifiDashLinkUpFirstJoinTest {
 
     @Test
     fun `a request held again by another lock gives no new wait, and a try that ends with the window up does not uncover it`() {
-        val ride = askedAsThePhoneWasUnlocked(waitMs = 200)
+        val ride = askedAsThePhoneWasUnlocked(waitMs = 1_000)
         assertEquals(3, ride.limits.size)
-        Thread.sleep(600)
+        Thread.sleep(2_500)
         assertEquals("the try ended by its own time and the window is still up", true, ride.state.aaHeld)
         assertEquals(0, ride.androidAutoStarts)
 
         val held = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_AB12_345678", cause = "the phone is locked")
         repeat(3) { ride.retry(then = held) }
         assertEquals("no window comes of a request that is held", 3, ride.limits.size)
+    }
+
+    @Test
+    fun `once the Wi-Fi came the unlocking is over, a reconnection that is late has no window to come`() {
+        val ride = askedAsThePhoneWasUnlocked(waitMs = 300)
+        wifi.value = WifiState(WifiConnStatus.CONNECTED, ssid = "RE_AB12_345678")
+        ride.retry(then = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_AB12_345678", cause = "the dash is away"))
+        Thread.sleep(1_000)
+        assertEquals(false, ride.windowLater)
     }
 
     @Test

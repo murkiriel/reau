@@ -118,6 +118,27 @@ class DashWifiManagerOnAPhoneTest {
         assertEquals("the start that joined it asked for nothing anew", 1, phone.asks.size)
     }
 
+    /** What is heard of the window of a first approval begun with the phone locked, which is unlocked after [lockedMs]; [then] is what the projection does next. */
+    private fun heardOfTheWindow(lockedMs: Long, then: TestPhone.() -> Unit = {}): List<Boolean> {
+        val phone = TestPhone(memory = anotherDash()).locks()
+        val heard = ArrayList<Boolean>()
+        phone.link.onFirstJoin { heard += it }
+        phone.start()
+        phone.start()
+        phone.pass(lockedMs)
+        assertEquals("asked for, and then left to the unlocking", listOf(true, false), heard)
+        phone.unlocks()
+        phone.then()
+        assertEquals("one request, whoever listens", 1, phone.asks.size)
+        return heard
+    }
+
+    @Test
+    fun `whoever waits for the window of a first connection hears that it comes as the phone is unlocked`() {
+        assertEquals("with a try waiting", listOf(true, false, true), heardOfTheWindow(lockedMs = 5_000))
+        assertEquals("with that try over, from the next one", listOf(true, false, true), heardOfTheWindow(lockedMs = MINUTE) { start() })
+    }
+
     @Test
     fun `a first connection that comes to wait for the rider only after a scan says so then`() {
         val phone = TestPhone(memory = unapproved(), scans = false).locks()

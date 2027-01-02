@@ -152,7 +152,7 @@ class BikesScreenTest {
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val noPin = context.getString(com.reau.app.R.string.moto_add_pin_sub)
         compose.onNodeWithText(noPin).performScrollTo().assertIsDisplayed()
-        ui = ui.copy(on = true, pinTriesLeft = 3)
+        ui = ui.copy(on = true, pin = AddPin(3, null))
         compose.onNodeWithText(noPin).assertDoesNotExist()
     }
 

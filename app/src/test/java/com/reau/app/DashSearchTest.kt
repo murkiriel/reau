@@ -225,6 +225,19 @@ class DashSearchTest {
     }
 
     @Test
+    fun `a name the search found while another was being typed counts as known, and undone it is searched for again`() {
+        val rig = Rig(DashFinder.Step.SEARCH, everyMs = 200)
+        rig.search.onResume(owner)
+        rig.search.afterName("R")
+        val before = rig.scans.scans
+        rig.step = DashFinder.Step.KNOWN
+        Thread.sleep(600)
+        rig.step = DashFinder.Step.SEARCH
+        rig.search.afterName("")
+        assertEquals(before + 1, rig.scans.scans)
+    }
+
+    @Test
     fun `each turn finds its scan due, and seldom enough to be of use`() {
         assertTrue(DashSearch.SCAN_EVERY_MS > com.reau.app.dash.ScanPace.EVERY_MS)
         assertTrue(DashSearch.SCAN_EVERY_MS <= 40_000)
@@ -303,6 +316,7 @@ class DashSearchTest {
         assertTrue("$steps", steps.all { it >= 0 } && steps == steps.sorted())
         assertEquals("by no other way", 1, Regex("""forgetDash\(""").findAll(forget).count())
         assertTrue(main.contains("setPairing(cleared).also { dashSearch.again() }"))
+        assertTrue("a name undone, letter by letter", main.contains("savePairing(pairingStore, typed).also { dashSearch.afterName(it.ssid) }"))
         val saved = main.substring(main.indexOf("private fun saved("), main.indexOf("private fun toggle("))
         assertTrue("the panel's type changed", saved.contains("dashSearch.afterSettings(before, it)"))
     }

@@ -414,7 +414,7 @@ internal class WifiDashLinkUp(
             watchPause(wanted, isPrefix)
         }
         if (outcome != null) return report(outcome, onReady, onFailed)
-        // This try ends with the window still up: what waits for it goes on waiting.
+        // This try ends with the request held again, by another lock: its window is still to come, and what waits for it goes on waiting.
         if (leftToTheRider && !windowLater) {
             windowLater = true
             firstJoinListener?.invoke(false)
@@ -590,6 +590,7 @@ internal class WifiDashLinkUp(
         }
         if (reported != null && reported != pairing.ssid) pairing.remember(reported)
         windowLater = false
+        leftToTheRider = false
         firstJoinListener?.invoke(false)
         onReady(ssid, network())
     }

@@ -56,7 +56,9 @@ import com.reau.app.bikes.endLateBikeAdd
 import com.reau.app.bikes.heardBikeAddOver
 import com.reau.app.dash.DashName
 import com.reau.app.dash.DashSighting
+import com.reau.app.pod.PodFailure
 import com.reau.app.service.Phase
+import com.reau.app.service.PodLink
 import com.reau.app.service.Projection
 import com.reau.app.settings.PanelType
 import com.reau.app.ui.components.MsIcon
@@ -79,9 +81,30 @@ internal class BikeAddHost(
     val onBack: () -> Unit,
 )
 
+/** The Pod's PIN in "Adicionar moto": the tries left while it is asked for, and the words under its step. */
+internal data class AddPin(val triesLeft: Int? = null, val help: Int? = R.string.moto_add_pin_sub)
+
+/**
+ * The words under the PIN's step. A Pod is only to be found for some 30 s after its ignition comes on: after that no PIN ever shows, and nothing else says why. Once the session gave up the ignition
+ * does nothing any more, and it is what made it give up that is said.
+ */
+internal fun addPin(projection: Projection, triesLeft: Int?) = AddPin(
+    triesLeft,
+    when {
+        projection.pod == PodLink.GAVE_UP -> when (projection.podFailure) {
+            PodFailure.NOT_FOUND -> R.string.sub_pod_not_found
+            PodFailure.PIN_REFUSED -> R.string.sub_pod_pin_refused
+            PodFailure.PIN_TIMEOUT -> R.string.sub_pod_pin_timeout
+            null -> R.string.sub_pod_gave_up
+        }
+        triesLeft != null -> null
+        else -> R.string.moto_add_pin_sub
+    },
+)
+
 /** What "Adicionar moto" draws: [found] is the new dash's Wi-Fi name known, [typed] that name when the rider typed it (masked), [on] a projection that is not stopped. */
 internal data class BikeAddUi(
-    val type: PanelType, val minutesLeft: Int, val found: Boolean, val on: Boolean, val stopping: Boolean = false, val pinTriesLeft: Int? = null,
+    val type: PanelType, val minutesLeft: Int, val found: Boolean, val on: Boolean, val stopping: Boolean = false, val pin: AddPin = AddPin(),
     val typed: String? = null,
 )
 
@@ -128,8 +151,9 @@ internal fun BikeAddRoute(bikes: BikesShown, host: BikeAddHost, onStop: () -> Un
     // A name typed by hand says nothing of the ignition. The one typed here is kept; [DashSighting] has it too once this page was left and come back to.
     var byHand by rememberSaveable { mutableStateOf("") }
     val typed = host.dash.name.takeIf { found && (it == byHand || it == DashSighting.enteredName) }
+    val now = host.projection
     BikeAddScreen(
-        BikeAddUi(type, minutes, found, host.projection.phase != Phase.STOPPED, host.projection.stopping, host.pinTriesLeft, typed?.let(SsidMask::of)),
+        BikeAddUi(type, minutes, found, now.phase != Phase.STOPPED, now.stopping, addPin(now, host.pinTriesLeft), typed?.let(SsidMask::of)),
         BikeAddActions(onStop, host.onToggle, host.onBack, onName = { byHand = it; host.dash.onName(it) }),
     ) { host.troubles(type, found) }
 }
@@ -147,7 +171,7 @@ internal fun BikeAddScreen(ui: BikeAddUi, actions: BikeAddActions, troubles: @Co
             ) {
                 NewBikeCard(ui, actions.onStop)
                 troubles()
-                if (ui.pinTriesLeft != null) PodPinWarning(ui.pinTriesLeft, actions.onPodPin)
+                if (ui.pin.triesLeft != null) PodPinWarning(ui.pin.triesLeft, actions.onPodPin)
                 AddSteps(ui) { naming = true }
             }
             // Under what scrolls, so that Ligar is always in reach.
@@ -211,8 +235,7 @@ private fun AddSteps(ui: BikeAddUi, onName: () -> Unit) {
         AddStepRow(2, steps[1], stringResource(R.string.moto_add_ligar), stringResource(R.string.moto_add_ligar_sub))
         AddStepRow(
             3, steps[2], stringResource(if (pod) R.string.moto_add_pin else R.string.moto_add_confirm),
-            // A Pod is only to be found for some 30 s after its ignition comes on: after that no PIN ever shows, and nothing else says why.
-            if (pod && ui.pinTriesLeft != null) null else stringResource(if (pod) R.string.moto_add_pin_sub else R.string.moto_add_confirm_sub), last = true,
+            if (pod) ui.pin.help?.let { stringResource(it) } else stringResource(R.string.moto_add_confirm_sub), last = true,
         )
     }
 }

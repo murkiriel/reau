@@ -176,6 +176,7 @@ internal class DashSearch(
                 delay(offload.scanEveryMs)
                 // The name may have become known with no new list to say so: typed, or learned by the projection.
                 val nameKnown = withContext(offload.io) { known() }
+                named = nameKnown
                 if (decide(nameKnown) != DashFinder.Step.SEARCH) return@launch
             }
         }
