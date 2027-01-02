@@ -377,6 +377,17 @@ class BikeAddTest {
     }
 
     @Test
+    fun `an addition that cannot begin says so`() {
+        asBefore(first)
+        updates()
+        projection = Projection(phase = Phase.RUNNING)
+        assertFalse(turns.add(PanelType.DASH))
+        assertNull(phone.kept.adding)
+        projection = Projection()
+        assertTrue(turns.add(PanelType.DASH))
+    }
+
+    @Test
     fun `the first step is the new dash's Wi-Fi seen, and for the Pod the projection on`() {
         val (done, now, todo) = Triple(AddStep.DONE, AddStep.NOW, AddStep.TODO)
         assertEquals(listOf(now, todo, todo), addSteps(PanelType.DASH, found = false, on = false))

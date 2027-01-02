@@ -138,7 +138,12 @@ class BikeScreensWiredTest {
     fun `a motorcycle is added before its panel's mode is changed, only with the projection off, and given up by choosing the one there was`() {
         val screen = source("ui/BikeDataScreen.kt")
         val one = screen.substringAfter("fun addOne(type: PanelType) {").substringBefore("\n    }\n")
-        assertTrue(one, one.indexOf("addBike(context, type)") in 0 until one.indexOf("if (type != inUse) save(PanelChoice.withType(settings, type))"))
+        assertTrue(one, "startAdding(context, type) { if (type != inUse) save(PanelChoice.withType(settings, type)) }" in one)
+        assertEquals("the mode is changed by no other way", 1, Regex("""save\(""").findAll(one).count())
+        val start = source("ui/BikeAdd.kt").substringAfter("internal fun startAdding(").substringBefore("\n}\n")
+        assertTrue(start, "if (yes) began() else Toast.makeText(" in start && "if (projectionOff(app)) R.string.trip_way_failed else R.string.moto_add_running" in start)
+        val steps = source("bikes/BikeLinkSteps.kt").substringAfter("internal fun addBike(").substringBefore("\n}\n")
+        assertTrue(steps, "val began = BikeLinks.of(app).add(type)" in steps && "then(began)" in steps)
         assertTrue("val stop: () -> Unit = { bikes?.all?.firstOrNull { it.number == bikes.before }?.let(::choose) ?: stopAddingBike(context) }" in screen)
         assertTrue("val add = bikeAdd(bikes, stopped, ::addOne)" in screen)
         val add = source("ui/BikeAdd.kt")

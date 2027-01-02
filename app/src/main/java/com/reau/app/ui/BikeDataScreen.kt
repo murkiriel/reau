@@ -25,7 +25,6 @@ import com.reau.app.bikes.BikeWatch
 import com.reau.app.bikes.BikesShown
 import com.reau.app.bikes.PanelAnswer
 import com.reau.app.bikes.PanelWait
-import com.reau.app.bikes.addBike
 import com.reau.app.bikes.panelAnswer
 import com.reau.app.bikes.stopAddingBike
 import com.reau.app.settings.PanelChoice
@@ -83,8 +82,7 @@ internal fun BikeDataScreen(
         toData()
     }
     fun addOne(type: PanelType) {
-        addBike(context, type)
-        if (type != inUse) save(PanelChoice.withType(settings, type))
+        startAdding(context, type) { if (type != inUse) save(PanelChoice.withType(settings, type)) }
         toData()
     }
     val shown = bikes?.shown

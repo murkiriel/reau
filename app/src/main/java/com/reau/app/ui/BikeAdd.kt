@@ -2,6 +2,8 @@
 
 package com.reau.app.ui
 
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,6 +16,8 @@ import com.reau.app.R
 import com.reau.app.bikes.BikeLinks
 import com.reau.app.bikes.BikeWatch
 import com.reau.app.bikes.BikesShown
+import com.reau.app.bikes.addBike
+import com.reau.app.bikes.projectionOff
 import com.reau.app.settings.PanelType
 import com.reau.app.ui.components.NavRow
 import com.reau.app.ui.components.SettingsGroup
@@ -35,6 +39,15 @@ internal fun bikeAdd(bikes: BikesShown?, stopped: Boolean, onAdd: (PanelType) ->
         }
     }
     return BikeAdd(enabled = stopped) { asking = true }
+}
+
+/** Begins to add a motorcycle with the panel [type]; [began] changes the panel's mode only when it did. One that could not says so. */
+internal fun startAdding(context: Context, type: PanelType, began: () -> Unit) {
+    val app = context.applicationContext
+    addBike(app, type) { yes ->
+        // The list's button is off with something on, so that is what came on since; else what is kept could not be read or written.
+        if (yes) began() else Toast.makeText(app, if (projectionOff(app)) R.string.trip_way_failed else R.string.moto_add_running, Toast.LENGTH_LONG).show()
+    }
 }
 
 /** The line of "Minhas motos" that adds one. */

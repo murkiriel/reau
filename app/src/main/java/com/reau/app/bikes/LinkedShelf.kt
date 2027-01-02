@@ -61,9 +61,7 @@ internal fun BikeTurns.endLate() {
 }
 
 /** The rider adds a motorcycle with the panel [type]. */
-internal fun BikeTurns.add(type: PanelType) {
-    step { on -> if (on) add(type) }
-}
+internal fun BikeTurns.add(type: PanelType): Boolean = step { on -> on && add(type) } == true
 
 /** The rider adds none any more: what was in use before comes back. */
 internal fun BikeTurns.stopAdding() {

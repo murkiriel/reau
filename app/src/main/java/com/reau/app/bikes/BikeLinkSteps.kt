@@ -40,12 +40,15 @@ internal fun projectionOff(app: Context): Boolean =
 
 internal fun settleBikes(app: Context) = BikeWatch.change(app, due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }
 
-/** The rider adds a motorcycle with the panel [type]: with the projection off, the next one found is it. Left open, it ends by itself. */
-internal fun addBike(context: Context, type: PanelType) {
+/**
+ * The rider adds a motorcycle with the panel [type]: with the projection off, the next one found is it. Left open, it ends by itself. [then] hears, on the main thread, whether it began: one that cannot changes nothing.
+ */
+internal fun addBike(context: Context, type: PanelType, then: (Boolean) -> Unit) {
     val app = context.applicationContext
     BikeWatch.change(app) {
-        BikeLinks.of(app).add(type)
+        val began = BikeLinks.of(app).add(type)
         armAddEnd(app)
+        Handler(Looper.getMainLooper()).post { then(began) }
     }
 }
 

@@ -26331,6 +26331,8 @@ MUTATIONS += [
     ('Adicionar moto: a atual entra com a senha de fabrica', MAIN + 'bikes/BikePlaces.kt', 'shared.takeIf { bike.type == PanelType.DASH }.orEmpty()', '""', ['BikeAddTest']),
     ('Adicionar moto: a senha vai a outro painel depois de separadas', MAIN + 'bikes/BikePlaces.kt', 'val apart = kept.takenOn || ', 'val apart = ', ['BikeAddTest']),
     ('Adicionar moto: a senha vai a outro painel com a chave de antes', MAIN + 'bikes/BikePlaces.kt', 'return if (apart) "" else password', 'return password.takeUnless { kept.takenOn }.orEmpty()', ['BikeAddTest']),
+    ('Adicionar moto: o modo muda sem a adicao ter comecado', MAIN + 'ui/BikeAdd.kt', 'if (yes) began() else ', 'began(); if (!yes) ', ['BikeScreensWiredTest']),
+    ('Adicionar moto: a que nao comeca e dada por comecada', MAIN + 'bikes/LinkedShelf.kt', 'step { on -> on && add(type) } == true', 'step { on -> on && add(type) } != null', ['BikeAddTest']),
 ]
 
 
