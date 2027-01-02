@@ -25015,6 +25015,14 @@ MUTATIONS += [
 _T60R = MAIN + 'dash/video/EncoderOrder.kt'
 _T60G = _T60T + ['CeilingRestartTest']
 MUTATIONS += [
+    ("reinício: a oferta da superfície não espera a resposta", MAIN + "video/DashCompositor.kt",
+     "        onGlThread(wait = true) {\n            made = runCatching { gl.reserveOutput", "        onGlThread(wait = false) {\n            made = runCatching { gl.reserveOutput", ["MadeAheadTest"]),
+    ("reinício: quem pede para esperar não espera", MAIN + "video/DashCompositor.kt",
+     "        if (wait && !done.await(GL_WAIT_MS, TimeUnit.MILLISECONDS)) {\n            log(\"${RideDiagnostics.WARN}compositor: the GL thread did not answer in $GL_WAIT_MS ms; what",
+     "        if (false) {\n            log(\"${RideDiagnostics.WARN}compositor: the GL thread did not answer in $GL_WAIT_MS ms; what", ["MadeAheadTest"]),
+    ("reinício: o laço fica com o codificador antigo", MAIN + "stream/VideoLoop.kt", "        val old = encoder\n        encoder = fresh\n", "        val old = encoder\n", ["CeilingRestartTest"]),
+    ("reinício: a superfície recusada refaz o codificador a cada consulta", MAIN + "stream/VideoLoop.kt",
+     "            if (rebuildDue(failedPolls)) {\n                failedPolls = 0\n", "            if (rebuildDue(failedPolls)) {\n", ["CeilingRestartTest"]),
     ('gigante: o descanso solta o que passa do segundo teto', _T60C, 'spent && !hard && held == 0 -> Verdict.SEND', 'spent && held == 0 -> Verdict.SEND', _T60T),
     ('gigante: o segundo teto não tem válvula', _T60C, '(spent && !hard) || stoppedMs >= HARD_WAIT_MS ->', '(spent && !hard) ->', _T60T),
     ('gigante: na parada longa o pedido sai a cada quadro', _T60C, 'if (held <= MAX_HELD) askDueMs.set(0L)', 'askDueMs.set(0L)', _T60T),

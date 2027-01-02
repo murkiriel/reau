@@ -303,6 +303,8 @@ class CeilingRestartTest {
         val heard = given.indexOf("fresh.tookOver()\n")
         assertTrue("the guard hears of it before a frame is drawn on it", heard in 0 until given.indexOf("swapTo(fresh, wanted)\n"))
         assertTrue(given, "override fun askBitrate(fresh: DashEncoder) = fresh.requestBitrate(wanted.bitrateBps)" in given)
+        val swap = loop.between("private fun swapTo(", "\n    }\n")
+        assertTrue("the loop goes on with the new one: $swap", "        val old = encoder\n        encoder = fresh\n" in swap)
         // The stop takes the lock the poll has for the whole of a restart, and then lets go of the encoder in use; the poll is interrupted only there.
         assertTrue("    @Synchronized\n    fun stop() {\n" in loop)
         assertTrue("    private fun pollLocked() = synchronized(this) {\n" in loop)
@@ -314,6 +316,7 @@ class CeilingRestartTest {
     fun `an output that was refused counts as a failed poll, so a new encoder is built as for a codec that failed`() {
         val poll = source("stream/VideoLoop.kt").between("private fun pollLocked()", "val timed = encoded.getOrNull()")
         assertTrue(poll, "failedPolls = failedPollsAfter(failedPolls, encoded.isFailure || compositor.outputRefused)\n" in poll)
+        assertTrue("one build for each two seconds of it: $poll", "            if (rebuildDue(failedPolls)) {\n                failedPolls = 0\n" in poll)
         assertTrue(poll, "rebuild(g.rebuildAction())" in poll.substringAfter("if (rebuildDue(failedPolls)) {"))
     }
 
