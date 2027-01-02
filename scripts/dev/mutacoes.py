@@ -19732,6 +19732,8 @@ MUTATIONS += [
     ("Pod, escrita de outro aparelho: entra como se fosse do Pod", MAIN + "pod/PodGatt.kt", "ignoreCase = true) && podWrote", "ignoreCase = true) && false", ["PodGattTest"]),
     ("Pod, escrita de outro aparelho: outro endereço basta, antes de o Pod escrever pelo seu", MAIN + "pod/PodGatt.kt", "ignoreCase = true) && podWrote", "ignoreCase = true)", ["PodGattTest"]),
     ("Pod, escrita de outro aparelho: ninguém anota que o Pod escreveu", MAIN + "pod/AndroidPodTransport.kt", "        if (writer.address == pod) podWroteAt = generation\n", "", ["AndroidPodTransportIsWiredTest"]),
+    ("Recorte fixo: o anel volta sobre o menu", _RNSIDES, "if (tuned?.mapCropAlways != true || it == com.reau.app.aa.AaScreen.NAV) session", "session", ["CropIsNativeTest"]),
+    ("Recorte fixo: o zoom anda sem ninguém ver, com o wallpaper", _RNSIDES, "ignored: Android Auto is not on the dash\")\n            return false\n", "ignored: Android Auto is not on the dash\")\n", ["CropIsNativeTest"]),
     ("Recorte fixo: a troca da chave não chega aos anéis", _RNSIDES, "            if (before.mapCropAlways != settings.mapCropAlways) session.ringFollowsScreen(cropNow())\n", "", ["CropIsNativeTest"]),
     ("Pod, escrita de outro aparelho: o transporte não olha quem escreveu", MAIN + "pod/AndroidPodTransport.kt", "if (!fromAnother(device)) received", "received", ["AndroidPodTransportIsWiredTest"]),
     ("Android Auto sem permissão: o Android 12 entra", MAIN + "aa/AndroidAutoPermissions.kt", "if (sdk < Build.VERSION_CODES.TIRAMISU) emptyList() else ", "", ["AndroidAutoPermissionsTest"]),

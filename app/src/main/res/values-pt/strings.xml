@@ -1602,7 +1602,7 @@
     <string name="google_head_unit">Por padrão o REau se apresenta ao Android Auto com o próprio nome. Ligado, ele se apresenta como o Desktop Head Unit, o emulador de central do Google, o que pode fazer o Android Auto mostrar apps instalados de fora da Play Store; com o nome do REau, eles só aparecem se você ligar “Fontes desconhecidas” nas configurações do desenvolvedor do Android Auto. Na primeira vez com cada nome o Android Auto pode pedir de novo as permissões no celular, e vale a partir da próxima vez que você ligar.</string>
     <string name="map_crop_always_title">Sempre recortar o mapa</string>
     <string name="map_crop_always_sub">Mantém o recorte da navegação em todas as telas</string>
-    <string name="map_crop_always_info">Normalmente o REau reconhece a tela do Android Auto e troca o recorte sozinho. Ligado, o recorte da aba Navegação e o zoom do joystick ficam em todas as telas: use se o seu mapa aparece com bordas ou fora do lugar. No menu, na música e em outros apps, as bordas podem ficar cortadas.</string>
+    <string name="map_crop_always_info">Normalmente o REau reconhece a tela do Android Auto e troca o recorte sozinho. Ligado, o recorte da aba Navegação, o zoom do joystick e o anel de manobras ficam em todas as telas: use se o seu mapa aparece com bordas ou fora do lugar. No menu, na música e em outros apps, as bordas podem ficar cortadas.</string>
     <string name="map_crop_always_note">“Sempre recortar o mapa” está ligado: só vale o recorte da aba Navegação.</string>
     <string name="aa_vehicle_title">Como o REau se apresenta ao Android Auto</string>
     <string name="aa_vehicle_moto">Moto</string>

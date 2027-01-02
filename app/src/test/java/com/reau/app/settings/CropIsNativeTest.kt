@@ -98,6 +98,11 @@ class CropIsNativeTest {
         assertEquals("the start, each screen, the ring's switch and the crop's", 4, sides.split("session.ringFollowsScreen(cropNow())").size - 1)
         assertTrue("if (before.mapCropAlways != settings.mapCropAlways) session.ringFollowsScreen(cropNow())\n" in sides)
         assertEquals(4, sides.split("ringFollowsScreen(").size - 1)
-        assertTrue("no zoom is moved unseen", "if (setup.card != null) {" in sides.substringAfter("private fun zoomHere(").substringBefore("val screen = cropNow()"))
+        assertTrue(
+            "a ring taken away by the rider does not come back over the menu, with the crop always the map's",
+            "if (tuned?.mapCropAlways != true || it == com.reau.app.aa.AaScreen.NAV) session.ringFollowsScreen(cropNow())\n" in sides,
+        )
+        val unseen = sides.substringAfter("private fun zoomHere(").substringBefore("val screen = cropNow()")
+        assertTrue("no zoom is moved unseen", "if (setup.card != null) {" in unseen && "            return false\n        }" in unseen)
     }
 }

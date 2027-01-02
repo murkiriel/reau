@@ -936,7 +936,13 @@ internal class LiveSides(
         }
         // The app menu's own fit, as Android Auto changes screen (the first value is the screen now)
         val follower = FitFollower({ tuned?.let(::inStreamArea) }, ::remap) { RideDiagnostics.log("projection", it) }
-        if (setup.card == null) scope.launch { com.reau.app.aa.AaScreens.watch.crop.drop(1).collect { follower.on(it); session.ringFollowsScreen(cropNow()) } }
+        if (setup.card == null) scope.launch {
+            com.reau.app.aa.AaScreens.watch.crop.drop(1).collect {
+                follower.on(it)
+                // With the map's crop always, the ring is everywhere and only the rider's button takes it away: the menu or an app opened does not bring it back over itself, the map does.
+                if (tuned?.mapCropAlways != true || it == com.reau.app.aa.AaScreen.NAV) session.ringFollowsScreen(cropNow())
+            }
+        }
         // The dash's joystick drives Android Auto (keys and the wheel); every button is logged, known or not.
         // Gemini only where its microphone was given (the switch "Gemini pelo joystick").
         // The rider's joystick page, one tap one action; the calls on the same sides.

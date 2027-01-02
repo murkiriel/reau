@@ -1642,7 +1642,7 @@
     <string name="google_head_unit">By default REau presents itself to Android Auto under its own name. Turned on, it presents itself as the Desktop Head Unit, Google’s head unit emulator, which may make Android Auto show apps installed from outside the Play Store; under REau’s name they only appear if you turn on “Unknown sources” in Android Auto’s developer settings. The first time with each name Android Auto may ask for the phone’s permissions again, and it counts from the next time you turn on.</string>
     <string name="map_crop_always_title">Always crop to the map</string>
     <string name="map_crop_always_sub">Keeps the navigation’s crop on every screen</string>
-    <string name="map_crop_always_info">REau normally recognizes Android Auto’s screen and switches the crop by itself. When on, the crop of the Navigation tab and the joystick’s zoom stay on every screen: use it if your map shows up with borders or out of place. In the menu, in music and in other apps, the edges may be cut off.</string>
+    <string name="map_crop_always_info">REau normally recognizes Android Auto’s screen and switches the crop by itself. When on, the crop of the Navigation tab, the joystick’s zoom and the maneuver ring stay on every screen: use it if your map shows up with borders or out of place. In the menu, in music and in other apps, the edges may be cut off.</string>
     <string name="map_crop_always_note">“Always crop to the map” is on: only the crop of the Navigation tab counts.</string>
     <string name="aa_vehicle_title">Show REau to Android Auto as</string>
     <string name="aa_vehicle_moto">Motorcycle</string>
