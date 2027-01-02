@@ -34,7 +34,7 @@ object HeartPulse {
     }
 
     /**
-     * Runs the beat for ever: [onScale] gets the scale at each frame, [frameMs] suspends to the next frame and answers its time in ms, and [pause] waits the rest. It ends only
+     * Runs the beat for ever: [onScale] gets the scale once in each turn of [CalmLoop], [frameMs] suspends to the next frame and answers its time in ms, and [pause] waits the rest. It ends only
      * when the coroutine is cancelled (the heart leaves the screen, or a test rule cancels the frames).
      */
     suspend fun run(onScale: (Float) -> Unit, frameMs: suspend () -> Long, pause: suspend (Long) -> Unit) {

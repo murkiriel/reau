@@ -20218,7 +20218,7 @@ MUTATIONS += [
     ("Festas: o desenho para com a projeção ligada", FESTA + "Season.kt", "projecting -> SeasonPace.CALM", "projecting -> SeasonPace.STILL", ["SeasonTest"]),
     ("Festas: o desenho não se acalma com a projeção ligada", FESTA + "Season.kt", "            projecting -> SeasonPace.CALM\n", "", ["SeasonTest"]),
     ("Festas: o desenho se mexe embaixo da tela de bloqueio", FESTA + "Season.kt", "            covered -> SeasonPace.STILL\n", "", ["SeasonTest"]),
-    ("Festas: com a projeção desligada, o desenho não descansa", FESTA + "Season.kt", "FULL(25L)", "FULL(0L)", ["SeasonTest"]),
+    ("Festas: com a projeção desligada, o desenho descansa demais", FESTA + "Season.kt", "FULL(0L)", "FULL(120L)", ["SeasonTest"]),
     ("Festas: o descanso entre os quadros some", FESTA + "SeasonBar.kt", "CalmLoop.next(last, rest, ::nextFrameMs, { delay(it) })", "nextFrameMs()", ["SeasonTest"]),
     ("Festas: depois do descanso a cena fica para trás", FESTA + "SeasonScenes.kt", "private const val MOST_S = 0.2f", "private const val MOST_S = 0.05f", ["SeasonTest"]),
     ("Festas: uma parada longa do celular pula a cena", FESTA + "SeasonScenes.kt", ".coerceIn(0f, MOST_S)", ".coerceIn(0f, 60f)", ["SeasonTest"]),
