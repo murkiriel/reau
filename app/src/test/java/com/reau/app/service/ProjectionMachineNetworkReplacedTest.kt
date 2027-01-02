@@ -107,8 +107,9 @@ class ProjectionMachineNetworkReplacedTest {
         on(DashRetryDue, 28_902L)
         on(BikeNetworkAvailable, 29_000L) // connecting: the news is the retry's business, not kept
         assertNull(state.bikeNetworkAtMs)
-        val wait = on(DashChanged(DashLink.DROPPED), 29_100L).filterIsInstance<RetryDashIn>().single().delayMs
-        assertEquals("the second wait doubles", 4_000L, wait)
+        val effects = on(DashChanged(DashLink.DROPPED), 29_100L)
+        assertTrue(effects.none { it == StartDash })
+        assertEquals("a wait all the same, and the first one again (ProjectionMachineDashReturnsTest)", 2_000L, effects.filterIsInstance<RetryDashIn>().single().delayMs)
     }
 
     @Test

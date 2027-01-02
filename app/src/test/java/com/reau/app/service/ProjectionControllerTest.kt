@@ -184,6 +184,33 @@ class ProjectionControllerTest {
         assertEquals(listOf("noDashStopped 5", "stopAndroidAuto", "stopDash", "release"), calls.filterNot { it.startsWith("cancel") || it.startsWith("schedule") })
     }
 
+    /** A Wi-Fi that comes and goes, or a radio switched off and on, cuts every wait, so that no retry ever falls due: the return itself looks at the rider's limit. */
+    @Test
+    fun `a Wi-Fi that keeps coming back is held to the rider's limit too, and what its returns are worth is in the log`() {
+        val network = listOf(BikeNetworkAvailable)
+        val radio = listOf(ProjectionEvent.WifiRadio(false), ProjectionEvent.WifiRadio(true))
+        for (back in listOf(network, radio)) for ((limitMs, tap) in listOf(5 * 60_000L to false, 5 * 60_000L to true, 0L to false)) {
+            log.clear()
+            var now = 0L
+            val ports = object : Recording() {
+                override fun dashTapPending() = tap
+            }
+            val c = ProjectionController(ports, { log += it }, clock = { now }, noDashStopMs = { limitMs })
+            c.submit(Start)
+            c.submit(DashChanged(DashLink.DROPPED))
+            while (c.state.phase == Phase.RUNNING && now < 30 * 60_000L) {
+                now += 20_000L
+                back.forEach(c::submit)
+                c.submit(DashChanged(DashLink.DROPPED))
+            }
+            val stops = limitMs > 0L && !tap
+            assertEquals("no limit is none, nor is there one with only the rider's tap missing", stops, c.state.phase == Phase.STOPPED)
+            if (stops) assertTrue("$now", now in limitMs..8 * 60_000L)
+            assertEquals(DashReturns.FULL, log.count { "the waits between tries start over, as does the time to stop by itself" in it })
+            assertEquals("only a long one has a later return that counts", !stops, log.any { "(4 in this absence)" in it && "the time to stop by itself does not" in it })
+        }
+    }
+
     @Test
     fun `there is no limit while only the rider's tap is missing, and a link that cannot tell keeps it`() {
         var now = 0L

@@ -2713,9 +2713,9 @@ MUTATIONS = [
     ('JoinTries 04/12: as associações não são contadas no total', MAIN + 'dash/JoinTries.kt',
      '            began++\n', '', ['QuietGraceTest']),
     ('ProjectionMachine 04/12: a tentativa segurada vira outra tentativa contada', MAIN + 'service/ProjectionMachine.kt',
-     'val wait = dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = nowMs - goneAt)', 'val wait = dashRetryDelayMs(state.dashRetries + 1, goneMs = nowMs - goneAt)', ['QuietGraceTest']),
+     'val wait = dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = ', 'val wait = dashRetryDelayMs(state.dashRetries + 1, goneMs = ', ['QuietGraceTest']),
     ('ProjectionMachine 04/12: a espera da tentativa segurada conta desde que o celular ligou', MAIN + 'service/ProjectionMachine.kt',
-     'dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = nowMs - goneAt)', 'dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = nowMs)', ['QuietGraceTest']),
+     'dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = DashReturns.paceGoneMs(state, goneAt, nowMs))', 'dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = nowMs)', ['QuietGraceTest']),
     ('ProjectionMachine 04/12: a tentativa segurada soma uma tentativa', MAIN + 'service/ProjectionMachine.kt',
      'Step(state.copy(dash = DashLink.DROPPED, dashGoneAtMs = goneAt), listOf(ProjectionEffect.RetryDashIn(wait)))', 'Step(state.copy(dash = DashLink.DROPPED, dashGoneAtMs = goneAt, dashRetries = state.dashRetries + 1), listOf(ProjectionEffect.RetryDashIn(wait)))', ['QuietGraceTest']),
     ('ProjectionMachine 04/12: a tentativa segurada de um painel pronto o derruba', MAIN + 'service/ProjectionMachine.kt',
@@ -4241,10 +4241,10 @@ MUTATIONS = [
     ("Wi-Fi desligado: o rádio é ouvido fora de uma projeção rodando", MAIN + "service/ProjectionMachine.kt",
      "state.phase != Phase.RUNNING -> Step(state, emptyList())\n        !on ->", "false -> Step(state, emptyList())\n        !on ->", ["ProjectionMachineWifiOffTest"]),
     ("Wi-Fi desligado: o rádio que liga não corta a espera do painel", MAIN + "service/ProjectionMachine.kt",
-     "state.wifiOff -> bikeNetworkAvailable(state.copy(wifiOff = false), nowMs)", "state.wifiOff -> Step(state.copy(wifiOff = false), emptyList())",
+     "state.wifiOff -> bikeNetworkAvailable(state.copy(wifiOff = false), nowMs, noDashStopMs)", "state.wifiOff -> Step(state.copy(wifiOff = false), emptyList())",
      ["ProjectionMachineWifiOffTest", "WifiDashLinkUpRadioTest"]),
     ("Wi-Fi desligado: o rádio que liga corta a espera mesmo sem ter estado desligado", MAIN + "service/ProjectionMachine.kt",
-     "state.wifiOff -> bikeNetworkAvailable(state.copy(wifiOff = false), nowMs)", "true -> bikeNetworkAvailable(state.copy(wifiOff = false), nowMs)",
+     "state.wifiOff -> bikeNetworkAvailable(state.copy(wifiOff = false), nowMs, noDashStopMs)", "true -> bikeNetworkAvailable(state.copy(wifiOff = false), nowMs, noDashStopMs)",
      ["ProjectionMachineWifiOffTest"]),
     ("Wi-Fi desligado: um painel pronto não limpa a bandeira", MAIN + "service/ProjectionMachine.kt",
      "dashWasReady = true, dashFirstJoin = false, wifiOff = false),", "dashWasReady = true, dashFirstJoin = false),", ["ProjectionMachineWifiOffTest"]),
@@ -20092,7 +20092,7 @@ MUTATIONS += [
     ("Pod desliga: os sinais do piloto não são lidos", _PAM, "originMs = state.podRunAtMs, riderSignMs = riderSignMs", "originMs = state.podRunAtMs, riderSignMs = null", _PAO),
     ("Pod desliga: a olhada não é marcada", _PAC, "lookAtThePodLater(++podLookNumber)", "Unit", _PAO),
     ("Pod desliga: só uma olhada", _PAC, "if (mine == podLookNumber) lookAtThePodLater(mine)", "Unit", _PAO),
-    ("Pod desliga: o tempo escolhido não vale para o Pod", _PAC, " && event !is ProjectionEvent.PodAwayDue) return", ") return", _PAO),
+    ("Pod desliga: o tempo escolhido não vale para o Pod", _PAC, ", is ProjectionEvent.PodAwayDue ->", " ->", _PAO),
     ("Pod desliga: o serviço não passa os sinais", MAIN + "service/ProjectionService.kt", "riderSignMs = { PodAway.stopSignMs(controller.state, PodRiderSigns.shared.look(this), com.reau.app.trips.TripWatch.movedMs()) },", "", _PAO),
     ("Pod desliga: o ajuste some do modo Pod", MAIN + "ui/SettingsScreen.kt", 'ModeRow("no_dash_stop", Serves.BOTH)', 'ModeRow("no_dash_stop", Serves.DASH)', ["SettingsByPanelTest"]),
 ]
@@ -24876,7 +24876,7 @@ MUTATIONS += [
     ('wifi060: Wi-Fi desligado: o aviso continua a mandar tocar em Conectar', MAIN + "dash/DashWifiManager.kt",
      '        everConnected = false\n        windowUp.tell(false)\n', '        everConnected = false\n', _W060B),
     ('wifi060: vinte minutos: a projeção para com a janela na mão do piloto', MAIN + "service/ProjectionController.kt",
-     '        if (event == ProjectionEvent.DashRetryDue && runCatching(ports::dashTapPending).getOrDefault(false)) return 0L\n', '', _W060B + ['ProjectionControllerTest']),
+     'if (tap) 0L else runCatching(noDashStopMs)', 'runCatching(noDashStopMs)', _W060B + ['ProjectionControllerTest']),
     ('wifi060: vinte minutos: a ligação que não sabe dizer segura a projeção', MAIN + "service/ProjectionController.kt",
      'runCatching(ports::dashTapPending).getOrDefault(false)', 'runCatching(ports::dashTapPending).getOrDefault(true)', ['ProjectionControllerTest']),
     ('wifi060: vinte minutos: a janela atrás da trava segura a projeção', MAIN + "dash/DashWifiManager.kt",
@@ -26489,6 +26489,40 @@ MUTATIONS += [
     ('Adicionar moto: a pagina sem a ajuda da localizacao', MAIN + 'BikeAddTroubles.kt', 'help == DashFindingLook.Help.ALLOW_LIST || ', '', ['BikeScreensWiredTest']),
     ('Adicionar moto: esquecer o painel volta para a linha principal', MAIN + 'MainActivity.kt', '            forgetScope.launch {\n                if (on)', '            kotlinx.coroutines.runBlocking {\n                if (on)', ['DashSearchTest']),
     ('Adicionar moto: a senha em uso vai tambem a quem nao e a atual', MAIN + 'bikes/BikePlaces.kt', ' && bike.number == book.current }.orEmpty()', ' }.orEmpty()', ['BikeAddTest']),
+]
+
+
+# A volta do Wi-Fi do painel no meio de uma ausência (02/01/2027): as tentativas rápidas de novo, também com uma tentativa em curso, e a medida disso.
+_VW = "Volta do Wi-Fi: "
+_VWD = MAIN + "service/DashReturns.kt"
+_VWM = MAIN + "service/ProjectionMachine.kt"
+_VWC = MAIN + "service/ProjectionController.kt"
+_VWT = ["ProjectionMachineDashReturnsTest"]
+MUTATIONS += [
+    (_VW + "com uma tentativa em curso não vale nada", _VWM, "DashLink.CONNECTING -> Step(DashReturns.taken(state, nowMs), emptyList())", "DashLink.CONNECTING -> Step(state, emptyList())", _VWT),
+    (_VW + "sem ausência também conta", _VWD, "        if (state.dashRetries == 0 && state.dashGoneAtMs == null) return state\n", "", ["ProjectionMachineBikeNetworkTest"]),
+    (_VW + "a quarta vale como as três primeiras", _VWD, "const val FULL = 3", "const val FULL = 4", _VWT),
+    (_VW + "só duas valem tudo", _VWD, "const val FULL = 3", "const val FULL = 2", _VWT),
+    (_VW + "a mesma volta conta de novo", _VWD, "val same = lastAt != null && nowMs - lastAt < SAME_MS", "val same = false", _VWT),
+    (_VW + "a mesma volta dura um milissegundo a mais", _VWD, "nowMs - lastAt < SAME_MS", "nowMs - lastAt <= SAME_MS", _VWT),
+    (_VW + "a mesma volta se renova a cada aviso", _VWD, "dashReturnAtMs = if (same) lastAt else nowMs", "dashReturnAtMs = nowMs", _VWT),
+    (_VW + "não recomeça o tempo de se desligar", _VWD, "quick.dashReturns <= FULL -> quick.copy(dashGoneAtMs = null)", "quick.dashReturns <= FULL -> quick", _VWT),
+    (_VW + "a que vem depois das três adia o desligar", _VWD, "nowMs - lastAt >= LATER_MS -> quick\n", "nowMs - lastAt >= LATER_MS -> quick.copy(dashGoneAtMs = null)\n", _VWT),
+    (_VW + "depois das três, cinco minutos e mais um milissegundo", _VWD, "nowMs - lastAt >= LATER_MS", "nowMs - lastAt > LATER_MS", _VWT),
+    (_VW + "depois das três, todas voltam às tentativas rápidas", _VWD, "            else -> state\n", "            else -> quick\n", _VWT),
+    (_VW + "o ritmo conta só desde que o painel sumiu", _VWD, "nowMs - maxOf(goneAtMs, state.dashReturnAtMs ?: goneAtMs)", "nowMs - goneAtMs", _VWT),
+    (_VW + "a tentativa segurada conta só desde que o painel sumiu", _VWM,
+     "val wait = dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = DashReturns.paceGoneMs(state, goneAt, nowMs))", "val wait = dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = nowMs - goneAt)", _VWT),
+    (_VW + "o painel pronto não esquece as voltas", _VWM, "DashReturns.over(state).copy(dash = link, ", "state.copy(dash = link, ", _VWT),
+    (_VW + "o servidor de rede não esquece as voltas", MAIN + "service/ProjectionNetworkRule.kt", "DashReturns.over(state).copy(networkServer = true, ", "state.copy(networkServer = true, ", _VWT),
+    (_VW + "o Wi-Fi que vai e volta nunca deixa desligar", _VWM, "val due = dashRetryDue(DashReturns.taken(state, nowMs), nowMs, noDashStopMs)", "val due = tryDash(DashReturns.taken(state, nowMs))", _VWT),
+    (_VW + "o rádio que vai e volta nunca deixa desligar", _VWM, "wifiRadio(state, event.on, nowMs, noDashStopMs)", "wifiRadio(state, event.on, nowMs, 0L)", _VWT),
+    (_VW + "o tempo escolhido não vale", _VWC, "ProjectionEvent.BikeNetworkAvailable, is ProjectionEvent.WifiRadio", "is ProjectionEvent.WifiRadio", ["ProjectionControllerTest"]),
+    (_VW + "o tempo escolhido não vale para o rádio", _VWC, "is ProjectionEvent.WifiRadio, is ProjectionEvent.PodAwayDue ->", "is ProjectionEvent.PodAwayDue ->", ["ProjectionControllerTest"]),
+    (_VW + "desliga com a janela à espera do toque do piloto", _VWC, "val tap = event !is ProjectionEvent.PodAwayDue && ", "val tap = event == ProjectionEvent.DashRetryDue && ", ["ProjectionControllerTest"]),
+    (_VW + "nada no registro", _VWC, "                DashReturns.line(before, step.state)?.let(log)\n", "", ["ProjectionControllerTest"]),
+    (_VW + "a linha sai a cada evento", _VWD, "if (times <= before.dashReturns) return null", "if (times < before.dashReturns) return null", ["ProjectionControllerTest"]),
+    (_VW + "a linha diz sempre que o tempo de se desligar recomeça", _VWD, "if (times <= FULL) \"as does", "if (times > 0) \"as does", ["ProjectionControllerTest"]),
 ]
 
 

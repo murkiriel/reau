@@ -120,6 +120,10 @@ data class Projection(
     val dashRetries: Int = 0,
     /** When the dash went, while it is being tried again: the pace of the tries counts from here. */
     val dashGoneAtMs: Long? = null,
+    /** How many times the dash's Wi-Fi came back in this absence with no dash up after it, as [DashReturns] counts them. */
+    val dashReturns: Int = 0,
+    /** When the last of [dashReturns] came; null with none. */
+    val dashReturnAtMs: Long? = null,
     /** The dash was ready at least once since this start: only then does a failed link mean it was lost. */
     val dashWasReady: Boolean = false,
     /** The dash's Wi-Fi being asked for has not been approved by the rider yet: Android's dialog is expected (DashJoin). */
@@ -321,7 +325,8 @@ sealed interface ProjectionEvent {
 
     /**
      * The bike's Wi-Fi is up (again). A dash dropped and waiting out its retry is tried at once instead of at the end of
-     * the wait: the wait is for a dash that is not there, and the Wi-Fi coming back says it is.
+     * the wait: the wait is for a dash that is not there, and the Wi-Fi coming back says it is. With a try under way, it is
+     * the tries after it that are the quick ones again, should it fail ([DashReturns]).
      */
     data object BikeNetworkAvailable : ProjectionEvent
 
@@ -452,7 +457,8 @@ data class Step(val state: Projection, val effects: List<ProjectionEffect>)
  * - The phone's Wi-Fi radio going off is acted on at once ([Projection.wifiOff]), but the rider is told only if it stays off for [WIFI_OFF_WAIT_MS], counted
  *   again from zero each time it goes off.
  * - A dash gone for the rider's limit ([NO_DASH_STOP_MS] unless the settings say otherwise; none, if they say so) stops the
- *   projection by itself, as the rider's Desligar would, and the rider is told.
+ *   projection by itself, as the rider's Desligar would, and the rider is told. Its Wi-Fi coming back starts that time and the pace of
+ *   the tries over, within a measure ([DashReturns]).
  * - Reconnecting happens only while the rider has the projection on: nothing starts by itself.
  * - With the network server on, the dash is not looked for at all: switched on, the dash is let
  *   go and nothing about it is heard; switched off, it is looked for again.
@@ -470,7 +476,7 @@ object ProjectionMachine {
      * How long a dash may stay gone, by default, before the projection stops by itself (the settings offer 5, 10 and 20 minutes
      * or no limit: [step] takes the rider's choice, 0 being none). Observed in the ride logs: the bike was switched
      * off and the phone kept Android Auto, the decoder and the locks for minutes until the rider tapped Desligar; a dash
-     * that came back after a stop of the bike did so within six minutes. It is checked when a retry is due (at most a minute apart).
+     * that came back after a stop of the bike did so within six minutes. It is checked when a retry is due (at most a minute apart) and when the bike's Wi-Fi comes back.
      */
     const val NO_DASH_STOP_MS = 20 * 60_000L
 
@@ -519,14 +525,14 @@ object ProjectionMachine {
         is ProjectionEvent.DashChanged -> dashChanged(state, event.link, nowMs)
         ProjectionEvent.DashRetryDue -> dashRetryDue(state, nowMs, noDashStopMs)
         ProjectionEvent.DashHeld -> dashHeld(state, nowMs)
-        ProjectionEvent.BikeNetworkAvailable -> bikeNetworkAvailable(state, nowMs)
+        ProjectionEvent.BikeNetworkAvailable -> bikeNetworkAvailable(state, nowMs, noDashStopMs)
         ProjectionEvent.DashSighted -> dashSighted(state)
         is ProjectionEvent.DashFirstJoin -> dashFirstJoin(state, event)
         is ProjectionEvent.DashAskSpent -> Step(state.copy(dashAskSpent = event.on && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.DashNameUnseen -> Step(state.copy(dashNameUnseen = event.on && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.DashWindow -> Step(state.copy(dashWindowUp = event.on && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.DashAway -> Step(state.copy(dashAwayName = event.name.takeIf { state.phase == Phase.RUNNING }), emptyList())
-        is ProjectionEvent.WifiRadio -> wifiRadio(state, event.on, nowMs)
+        is ProjectionEvent.WifiRadio -> wifiRadio(state, event.on, nowMs, noDashStopMs)
         ProjectionEvent.WifiOffWaitOver -> Step(state.copy(wifiOffLasted = state.wifiOff), emptyList())
         is ProjectionEvent.PodChanged -> podChanged(state, event, nowMs)
         is ProjectionEvent.PodAwayDue -> podAwayDue(state, event.riderSignMs, nowMs, noDashStopMs)
@@ -669,14 +675,14 @@ object ProjectionMachine {
         return when (link) {
             DashLink.READY -> Step(
                 // A ready dash is proof the radio is on, whatever the broadcast said or missed.
-                state.copy(dash = link, dashRetries = 0, dashGoneAtMs = null, dashWasReady = true, dashFirstJoin = false, wifiOff = false),
+                DashReturns.over(state).copy(dash = link, dashRetries = 0, dashGoneAtMs = null, dashWasReady = true, dashFirstJoin = false, wifiOff = false),
                 listOf(ProjectionEffect.StartVideo),
             )
             // Taken by another app: tried again on the same timer, so it comes up by itself once the other lets go.
             DashLink.DROPPED, DashLink.TAKEN -> {
                 val attempt = state.dashRetries + 1
                 val goneAt = state.dashGoneAtMs ?: nowMs
-                val wait = dashRetryDelayMs(attempt, goneMs = nowMs - goneAt)
+                val wait = dashRetryDelayMs(attempt, goneMs = DashReturns.paceGoneMs(state, goneAt, nowMs))
                 if (link == DashLink.DROPPED && networkReplaced(state, nowMs)) {
                     // The dash's Wi-Fi is already up again, as another network, and the session was only bound to the one that went: it is tried now, not
                     // after the wait (ride log of 28/11/2026: the network was back 8 ms before the session failed and the wait of 2 s followed). The
@@ -727,7 +733,7 @@ object ProjectionMachine {
     private fun dashHeld(state: Projection, nowMs: Long): Step {
         if (state.phase != Phase.RUNNING || state.dash != DashLink.CONNECTING) return Step(state, emptyList())
         val goneAt = state.dashGoneAtMs ?: nowMs
-        val wait = dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = nowMs - goneAt)
+        val wait = dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = DashReturns.paceGoneMs(state, goneAt, nowMs))
         return Step(state.copy(dash = DashLink.DROPPED, dashGoneAtMs = goneAt), listOf(ProjectionEffect.RetryDashIn(wait)))
     }
 
@@ -762,29 +768,35 @@ object ProjectionMachine {
 
     /**
      * The bike's Wi-Fi is back while a dropped dash waits for its retry: the wait is cut and the dash is tried now,
-     * and the pace of the waits starts over (the next failure waits 2 s again, not the minute of a long absence).
-     * A dash being connected, ready, taken by another app (the Wi-Fi is not what it waits for) or not running at
+     * and the pace of the waits starts over (the next failure waits 2 s again, not the minute of a long absence),
+     * within the measure of [DashReturns]. A dash being connected in the middle of an absence has the pace start over too: the
+     * Wi-Fi is up before the dash answers, so the try under way may fail, and it was the one after it that waited the minute.
+     * A dash being connected for the first time, ready, taken by another app (the Wi-Fi is not what it waits for) or not running at
      * all is none of this event's business.
      */
-    private fun bikeNetworkAvailable(state: Projection, nowMs: Long): Step {
+    private fun bikeNetworkAvailable(state: Projection, nowMs: Long, noDashStopMs: Long): Step {
         // A network up under a live session: said, for the drop that follows it (the session is lost as it fails to send on the network that went).
         if (state.phase == Phase.RUNNING && state.dash == DashLink.READY) return Step(state.copy(bikeNetworkAtMs = nowMs), emptyList())
-        if (state.phase != Phase.RUNNING || state.dash != DashLink.DROPPED) return Step(state, emptyList())
-        val due = tryDash(state.copy(dashRetries = 0, dashGoneAtMs = null))
-        return Step(
-            due.state.copy(dashRetries = 0, dashGoneAtMs = null),
-            listOf(ProjectionEffect.CancelDashRetry) + due.effects,
-        )
+        if (state.phase != Phase.RUNNING) return Step(state, emptyList())
+        return when (state.dash) {
+            DashLink.CONNECTING -> Step(DashReturns.taken(state, nowMs), emptyList())
+            DashLink.DROPPED -> {
+                // As a retry that falls due, the stop included: a Wi-Fi that keeps coming back cuts every wait, and no retry would ever fall due to look at it.
+                val due = dashRetryDue(DashReturns.taken(state, nowMs), nowMs, noDashStopMs)
+                Step(due.state, listOf(ProjectionEffect.CancelDashRetry) + due.effects)
+            }
+            else -> Step(state, emptyList())
+        }
     }
 
     /**
      * The radio went off, or came on. On after being off: the wait for the retry is cut and the dash is tried now, with the pace of the waits starting
      * over ([bikeNetworkAvailable]); the radio was the reason the tries failed, not the dash. On when it was not known to be off, or off again: only the flag.
      */
-    private fun wifiRadio(state: Projection, on: Boolean, nowMs: Long): Step = when {
+    private fun wifiRadio(state: Projection, on: Boolean, nowMs: Long, noDashStopMs: Long): Step = when {
         state.phase != Phase.RUNNING -> Step(state, emptyList())
         !on -> Step(state.copy(wifiOff = true), emptyList())
-        state.wifiOff -> bikeNetworkAvailable(state.copy(wifiOff = false), nowMs)
+        state.wifiOff -> bikeNetworkAvailable(state.copy(wifiOff = false), nowMs, noDashStopMs)
         else -> Step(state, emptyList())
     }
 

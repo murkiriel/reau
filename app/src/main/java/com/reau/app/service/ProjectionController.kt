@@ -95,10 +95,11 @@ class ProjectionController(
                 val next = synchronized(lock) {
                     queue.removeFirstOrNull().also { if (it == null) { draining = false; emptied = true } }
                 } ?: return
-                val step = ProjectionMachine.step(state, next, clock(), limitFor(next))
-                val changed = step.state != state
+                val before = state
+                val step = ProjectionMachine.step(before, next, clock(), limitFor(next))
                 state = step.state
-                if (changed) guarded("reporting the state") { onChange(step.state) }
+                if (step.state != before) guarded("reporting the state") { onChange(step.state) }
+                DashReturns.line(before, step.state)?.let(log)
                 step.effects.forEach(::carryOut)
             }
         } finally {
@@ -238,13 +239,15 @@ class ProjectionController(
     }
 
     /**
-     * The limit is looked up only for the events that use it (a retry coming due, a look at the Pod), so the settings are not read at every event. There is none for
-     * a dash that waits for the rider's tap alone ([Ports.dashTapPending]).
+     * The limit is looked up only for the events that use it (a retry coming due, the dash's Wi-Fi or the phone's radio back, a look at the Pod), so the settings are not read at every
+     * event. There is none for a dash that waits for the rider's tap alone ([Ports.dashTapPending]).
      */
-    private fun limitFor(event: ProjectionEvent): Long {
-        if (event != ProjectionEvent.DashRetryDue && event !is ProjectionEvent.PodAwayDue) return ProjectionMachine.NO_DASH_STOP_MS
-        if (event == ProjectionEvent.DashRetryDue && runCatching(ports::dashTapPending).getOrDefault(false)) return 0L
-        return runCatching(noDashStopMs).getOrDefault(ProjectionMachine.NO_DASH_STOP_MS)
+    private fun limitFor(event: ProjectionEvent): Long = when (event) {
+        ProjectionEvent.DashRetryDue, ProjectionEvent.BikeNetworkAvailable, is ProjectionEvent.WifiRadio, is ProjectionEvent.PodAwayDue -> {
+            val tap = event !is ProjectionEvent.PodAwayDue && runCatching(ports::dashTapPending).getOrDefault(false)
+            if (tap) 0L else runCatching(noDashStopMs).getOrDefault(ProjectionMachine.NO_DASH_STOP_MS)
+        }
+        else -> ProjectionMachine.NO_DASH_STOP_MS
     }
 
     companion object {
