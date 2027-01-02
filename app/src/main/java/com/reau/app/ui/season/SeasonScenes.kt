@@ -54,6 +54,19 @@ sealed interface SeasonScene {
     }
 }
 
+private const val STEP_S = 0.05f
+private const val MOST_S = 0.2f
+
+/** Moves the scene by the [ms] since the last frame, in short steps: after a rest it is where the clock says, with its trails whole. A long stop of the phone counts little. */
+internal fun SeasonScene.goOn(ms: Long) {
+    var left = (ms / 1000f).coerceIn(0f, MOST_S)
+    do {
+        val dt = minOf(left, STEP_S)
+        step(dt)
+        left -= dt
+    } while (left > 0f)
+}
+
 /** Santa rides along the bar's line and throws a hat on the R and three presents: one on the E, two beside the name. They stay; each new pass only stirs them. */
 class ChristmasScene(private val stage: SeasonStage, private val tops: NameTops, private val random: Random) : SeasonScene {
     override var t = 0f

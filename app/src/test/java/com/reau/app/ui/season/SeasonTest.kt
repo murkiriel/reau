@@ -48,7 +48,20 @@ class SeasonTest {
         assertEquals(SeasonPace.STILL, Season.pace(projecting = false, covered = true))
         assertEquals(SeasonPace.STILL, Season.pace(projecting = true, covered = true))
         assertEquals("no rest with the projection off", 0L, SeasonPace.FULL.restMs)
-        assertTrue("some 20 a second", SeasonPace.CALM.restMs in 30L..45L)
+        assertTrue("less than 10 a second", SeasonPace.CALM.restMs in 80L..110L)
+    }
+
+    @Test
+    fun `after a rest the scene is where the clock says, in short steps, and a long stop counts little`() {
+        fun after(ms: Long) = ChristmasScene(phone(), tops(), Random(1)).apply { goOn(ms) }.t
+        for (ms in listOf(0L, 16L, 50L, 107L, 200L)) assertEquals("$ms ms", ms / 1000f, after(ms), 0.001f)
+        assertEquals("a long stop", 0.2f, after(5_000L), 0.001f)
+        assertEquals("the clock went back", 0f, after(-40L), 0f)
+        val rested = ChristmasScene(phone(), tops(), Random(1)).apply { repeat(40) { goOn(100L) } }
+        val stepped = ChristmasScene(phone(), tops(), Random(1)).apply { repeat(80) { goOn(50L) } }
+        assertEquals(stepped.t, rested.t, 0.01f)
+        assertTrue("the bar asks it of the scene", "made.goOn(now - last)" in File("src/main/java/com/reau/app/ui/season/SeasonBar.kt").readText())
+        assertTrue("short steps", "val dt = minOf(left, STEP_S)" in File("src/main/java/com/reau/app/ui/season/SeasonScenes.kt").readText())
     }
 
     @Test

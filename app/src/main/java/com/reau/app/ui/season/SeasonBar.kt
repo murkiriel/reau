@@ -146,7 +146,7 @@ internal fun SeasonBar(season: Season, day: LocalDate, pace: SeasonPace, modifie
         while (scene === made) {
             if (rest > 0L) delay(rest)
             val now = nextFrameMs()
-            val moved = runCatching { made.step(((now - last) / 1000f).coerceIn(0f, 0.05f)) }
+            val moved = runCatching { made.goOn(now - last) }
             moved.exceptionOrNull()?.let { return@LaunchedEffect giveUp(it) }
             last = now
             tick = now

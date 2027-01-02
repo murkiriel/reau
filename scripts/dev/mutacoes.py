@@ -20162,6 +20162,8 @@ MUTATIONS += [
     ("Festas: o desenho não se acalma com a projeção ligada", FESTA + "Season.kt", "            projecting -> SeasonPace.CALM\n", "", ["SeasonTest"]),
     ("Festas: o desenho se mexe embaixo da tela de bloqueio", FESTA + "Season.kt", "            covered -> SeasonPace.STILL\n", "", ["SeasonTest"]),
     ("Festas: o descanso entre os quadros some", FESTA + "SeasonBar.kt", "            if (rest > 0L) delay(rest)\n", "", ["SeasonTest"]),
+    ("Festas: depois do descanso a cena fica para trás", FESTA + "SeasonScenes.kt", "private const val MOST_S = 0.2f", "private const val MOST_S = 0.05f", ["SeasonTest"]),
+    ("Festas: uma parada longa do celular pula a cena", FESTA + "SeasonScenes.kt", ".coerceIn(0f, MOST_S)", ".coerceIn(0f, 60f)", ["SeasonTest"]),
     ("Festas: o ano passa por baixo dos ícones numa barra estreita", FESTA + "SeasonStage.kt", "((room - 4f) / DIGITS_ROOM).coerceIn(0.33f, 1f)", "1f", ["SeasonTest"]),
     ("Festas: num tablet a moto some no meio da barra", FESTA + "SeasonStage.kt", "maxOf(12f, whenAt(right + 40f) + 3f)", "12f", ["SeasonTest"]),
     ("Festas: o gorro treme na primeira passada", FESTA + "SeasonScenes.kt", "if (passes < 1f || after >= 1.6f) return 0f", "if (passes < 0f || after >= 1.6f) return 0f", ["SeasonTest"]),
