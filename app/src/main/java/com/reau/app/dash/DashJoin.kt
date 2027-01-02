@@ -36,7 +36,8 @@ object DashJoin {
      * How often the watches over the dash's Wi-Fi look at Android's list of networks for the dash ([DashWifiManager]'s watch over a request and
      * over a loss, and [com.reau.app.service.DashLinkUp]'s over the pause and the first approval): 0.5 s since 23/11/2026, from 2 s. The ride log of
      * that night had the dash in the list 2.9 to 7.0 s before REau acted, 1 s of it the look falling late on the 2 s tick. Only the list the system
-     * already has is read; a scan is never asked for (Android limits those and they cost battery), so the scan itself, 3 to 6 s, is the system's.
+     * already has is read; no look asks for a scan (Android limits those and they cost battery), so the scan itself, 3 to 6 s, is the system's. Only
+     * a first approval whose dash is not seen asks for one, every half a minute ([ScanPace]).
      * The rules that follow a look keep their own times (the 4 s between two refilings, the 2 s a request is left alone, the 6 s hold), so a
      * faster look does not make a faster loop of requests.
      */

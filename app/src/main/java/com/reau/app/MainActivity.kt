@@ -469,7 +469,7 @@ class MainActivity : ComponentActivity() {
         open: (SettingsPage) -> Unit,
     ) = SettingsActions(
         onSettings = saveSettings,
-        onPairing = { setPairing(savePairing(pairingStore, it)) },
+        onPairing = { typed -> setPairing(savePairing(pairingStore, typed).also { dashSearch.afterName(it.ssid) }) },
         // With the projection on, it is switched off first: the pairing is not cleared in the middle of a reconnection.
         onForgetDash = {
             val on = ProjectionService.projection.value.phase != Phase.STOPPED

@@ -405,7 +405,7 @@ internal class WifiDashLinkUp(
         var outcome: WifiState?
         do {
             outcome = withTimeoutOrNull(joining.waitMs) {
-                wifiState.first { it.status == WifiConnStatus.CONNECTED || it.status == WifiConnStatus.ERROR }
+                wifiState.first { windowComing(it); it.status == WifiConnStatus.CONNECTED || it.status == WifiConnStatus.ERROR }
             }
         } while (outcome == null && joining.worthWaiting())
         if (leftToTheRider && outcome?.status == WifiConnStatus.ERROR) {
@@ -414,9 +414,25 @@ internal class WifiDashLinkUp(
             watchPause(wanted, isPrefix)
         }
         if (outcome != null) return report(outcome, onReady, onFailed)
+        // This try ends with the window still up: what waits for it goes on waiting.
+        if (leftToTheRider && !windowLater) {
+            windowLater = true
+            firstJoinListener?.invoke(false)
+        }
         onFailed(RECONNECT_NOT_BACK_YET)
         // A network that came as this start gave up was told too early: the projection still took the dash for one that is connecting, and passed it over.
         if (wifiState.value.status == WifiConnStatus.CONNECTED) bikeNetworkAvailable()
+    }
+
+    /**
+     * The phone was unlocked and the request that waited for it goes out: its window comes now, and what waits for it waits from here. Only the state of a request going out has no
+     * [WifiState.cause]: one held again by another lock has, and a wait begun anew at each of those would never end.
+     */
+    private fun windowComing(now: WifiState) {
+        val asked = now.status == WifiConnStatus.REQUESTING && !now.untilUnlocked && now.cause == null
+        if (!leftToTheRider || !windowLater || !asked) return
+        windowLater = false
+        firstJoinListener?.invoke(true)
     }
 
     override fun askAgain(): Boolean {

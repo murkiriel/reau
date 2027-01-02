@@ -189,6 +189,36 @@ class DashSearchTest {
     }
 
     @Test
+    fun `the search called off while it runs, as with the Pod chosen, ends the scans`() {
+        val rig = Rig(DashFinder.Step.SEARCH, everyMs = 200)
+        rig.search.onResume(owner)
+        rig.off = true
+        rig.listArrives()
+        Thread.sleep(900)
+        assertEquals(1, rig.scans.scans)
+    }
+
+    @Test
+    fun `a name typed and then undone has the search start again, once, and no other letter does`() {
+        val rig = Rig(DashFinder.Step.KNOWN)
+        rig.search.onResume(owner)
+        rig.step = DashFinder.Step.SEARCH
+        rig.search.afterName("RE_AB12_345679")
+        assertEquals("still a dash's name", 0, rig.scans.scans)
+        rig.search.afterName("")
+        assertEquals("known as the screen came on, and now gone", 1, rig.scans.scans)
+
+        val typing = Rig(DashFinder.Step.SEARCH, known = { false })
+        typing.search.onResume(owner)
+        listOf("R", "RE", "RE_").forEach(typing.search::afterName)
+        assertEquals("it was never one", 1, typing.scans.scans)
+        typing.search.afterName("RE_AB12_345678")
+        typing.search.afterName("X")
+        typing.search.afterName("XY")
+        assertEquals(2, typing.scans.scans)
+    }
+
+    @Test
     fun `each turn finds its scan due, and seldom enough to be of use`() {
         assertTrue(DashSearch.SCAN_EVERY_MS > com.reau.app.dash.ScanPace.EVERY_MS)
         assertTrue(DashSearch.SCAN_EVERY_MS <= 40_000)

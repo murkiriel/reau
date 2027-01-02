@@ -1865,6 +1865,7 @@
     <string name="moto_add_confirm">ยืนยันการเชื่อมต่อ</string>
     <string name="moto_add_confirm_sub">ในข้อความของ Android ให้แตะปุ่มเชื่อมต่อ</string>
     <string name="moto_add_pin">ใส่ PIN ที่ Pod แสดง</string>
+    <string name="moto_add_pin_sub">ไม่มี PIN ใช่ไหม ปิดแล้วเปิดสวิตช์กุญแจอีกครั้ง</string>
     <string name="moto_add_kept">รถคันอื่นยังคงเก็บไว้</string>
     <string name="moto_add_others_wait">REau จะไม่เชื่อมต่อกับคันอื่นจนกว่าคันนี้จะเชื่อมต่อ</string>
     <string name="moto_add_over_title">หมดเวลาแล้ว</string>

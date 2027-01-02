@@ -1904,6 +1904,7 @@
     <string name="moto_add_confirm">Bestätige die Verbindung</string>
     <string name="moto_add_confirm_sub">Tippe im Hinweis von Android auf Verbinden</string>
     <string name="moto_add_pin">Gib die PIN ein, die der Pod anzeigt</string>
+    <string name="moto_add_pin_sub">Keine PIN? Schalte die Zündung aus und wieder ein</string>
     <string name="moto_add_kept">Deine anderen Motorräder bleiben gespeichert.</string>
     <string name="moto_add_others_wait">Bis das neue Motorrad verbunden ist, verbindet sich REau nicht mit den anderen.</string>
     <string name="moto_add_over_title">Die Zeit ist abgelaufen</string>

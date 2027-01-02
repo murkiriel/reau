@@ -22,7 +22,7 @@ internal object AndroidAutoHold {
     const val RELEASED_LINE = "projection: Android Auto is not held for Android's window any more"
 
     fun heldLine(delayMs: Long): String =
-        "projection: the dash's Wi-Fi may have to be approved in Android's window: Android Auto waits, at most ${delayMs / 1_000}s"
+        "projection: the dash's Wi-Fi may have to be approved in Android's window: Android Auto waits, at most ${delayMs / 1_000}s from now"
 
     /** Only the dash mode holds: the card mode has no Android Auto and the pod mode no dash. */
     fun ahead(state: Projection): Projection =

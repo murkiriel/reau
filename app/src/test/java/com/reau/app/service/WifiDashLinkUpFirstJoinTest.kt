@@ -564,13 +564,13 @@ class WifiDashLinkUpFirstJoinTest {
     // ── the link and the machine together: Android Auto waits for a window that only comes later ([AndroidAutoHold]) ─
 
     /** The projection switched on with this link, fed the way [LiveSides] feeds the machine. [underWay]: the Wi-Fi manager goes on by itself with what it was asked for, so the next tries join that. */
-    private inner class Ride(private val pairing: Pairing, var radio: Boolean = true, underWay: Boolean = false) {
+    private inner class Ride(private val pairing: Pairing, var radio: Boolean = true, underWay: Boolean = false, waitMs: Long = 30_000) {
         var state = Projection()
         val effects = mutableListOf<ProjectionEffect>()
         private val up = WifiDashLinkUp(scope, wifi, { null }, { ssid, _, prefix -> connects += ssid to prefix }, {}, pairing, { radio })
 
         init {
-            up.joining = WifiDashLinkUp.Joining(underWay = { underWay })
+            up.joining = WifiDashLinkUp.Joining(underWay = { underWay }, waitMs = waitMs)
             up.onWifiRadio { say(ProjectionEvent.WifiRadio(it)) }
             up.onFirstJoin { say(ProjectionEvent.DashFirstJoin(it, later = up.windowLater)) }
             say(ProjectionEvent.Start)
@@ -636,8 +636,8 @@ class WifiDashLinkUpFirstJoinTest {
     }
 
     /** A first approval that was left behind the lock and then asked for, with the projection's next try waiting for its answer. */
-    private fun askedAsThePhoneWasUnlocked(): Ride {
-        val ride = Ride(Pairing(joinedSsid = ""), underWay = true)
+    private fun askedAsThePhoneWasUnlocked(waitMs: Long = 30_000): Ride {
+        val ride = Ride(Pairing(joinedSsid = ""), underWay = true, waitMs = waitMs)
         assertEquals(true, ride.state.dashFirstJoin)
         val held = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_AB12_345678", untilUnlocked = true)
         wifi.value = held
@@ -657,7 +657,20 @@ class WifiDashLinkUpFirstJoinTest {
         val ride = askedAsThePhoneWasUnlocked()
         ride.refuse(dashVisible = true)
         assertEquals(1, ride.androidAutoStarts)
-        assertEquals("from the switch-on, and from the window asked for at once", 2, ride.limits.size)
+        assertEquals("from the switch-on, from the window asked for at once, and from the unlocking", 3, ride.limits.size)
+    }
+
+    @Test
+    fun `a request held again by another lock gives no new wait, and a try that ends with the window up does not uncover it`() {
+        val ride = askedAsThePhoneWasUnlocked(waitMs = 200)
+        assertEquals(3, ride.limits.size)
+        Thread.sleep(600)
+        assertEquals("the try ended by its own time and the window is still up", true, ride.state.aaHeld)
+        assertEquals(0, ride.androidAutoStarts)
+
+        val held = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_AB12_345678", cause = "the phone is locked")
+        repeat(3) { ride.retry(then = held) }
+        assertEquals("no window comes of a request that is held", 3, ride.limits.size)
     }
 
     @Test

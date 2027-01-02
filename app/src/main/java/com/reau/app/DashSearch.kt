@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.reau.app.dash.DashFinder
+import com.reau.app.dash.DashName
 import com.reau.app.dash.ScanPace
 import com.reau.app.settings.REauSettings
 import kotlinx.coroutines.CoroutineDispatcher
@@ -90,6 +91,9 @@ internal class DashSearch(
     /** The screen is on, between [onResume] and [onPause]. Main thread only. */
     private var resumed = false
 
+    /** The dash's name was known when last looked at ([decideThen]) or typed ([afterName]). Main thread only. */
+    private var named = false
+
     /** The parent of the decisions waiting for a read; it exists while the screen is on, and [onPause] ends it with whatever still waits. Main thread only. */
     private var onScreen: Job? = null
 
@@ -105,6 +109,7 @@ internal class DashSearch(
         deciding?.cancel()
         deciding = offload.scope.launch(parent) {
             val (nameKnown, off) = withContext(offload.io) { known() to searchOff() }
+            named = nameKnown
             // The Tripper Pod mode has no dash: nothing about the dash's Wi-Fi is searched for or asked, whatever is known of its name.
             act(if (off) DashFinder.Step.CANNOT else decide(nameKnown))
         }
@@ -134,6 +139,13 @@ internal class DashSearch(
                 DashFinder.Step.KNOWN, DashFinder.Step.CANNOT -> stop()
             }
         }
+    }
+
+    /** The dash's name as it is now typed on the screen, letter by letter: one that stops being a dash's has the search start again, and only then (each start spends a scan). */
+    fun afterName(typed: String) {
+        val was = named
+        named = DashName.isDashName(typed)
+        if (was && !named) again()
     }
 
     /** The Pod changed for the dash (or back) on the screen: the dash's name may now be to find. */

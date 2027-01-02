@@ -57,6 +57,9 @@ class AndroidAutoHoldTest {
         val looking = after(ProjectionEvent.DashFirstJoin(false, later = true), ProjectionEvent.DashChanged(DashLink.DROPPED), from = held())
         assertFalse("with no window yet the wait goes on from the switch-on", anew in looking.effects)
 
+        val stillLooking = ProjectionMachine.step(looking.state, ProjectionEvent.DashFirstJoin(false, later = true))
+        assertFalse("nor at each try that finds none: it would never end", anew in stillLooking.effects)
+
         val up = ProjectionMachine.step(looking.state, ProjectionEvent.DashFirstJoin(true))
         assertEquals(listOf(anew), up.effects)
         assertTrue(up.state.aaHeld)

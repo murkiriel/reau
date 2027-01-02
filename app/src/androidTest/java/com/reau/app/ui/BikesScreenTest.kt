@@ -149,6 +149,11 @@ class BikesScreenTest {
         assertEquals(listOf("RE_ZZ99_000222"), done)
         ui = BikeAddUi(PanelType.POD, 28, found = false, on = false)
         compose.onNodeWithTag("moto_add_name").assertDoesNotExist()
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val noPin = context.getString(com.reau.app.R.string.moto_add_pin_sub)
+        compose.onNodeWithText(noPin).performScrollTo().assertIsDisplayed()
+        ui = ui.copy(on = true, pinTriesLeft = 3)
+        compose.onNodeWithText(noPin).assertDoesNotExist()
     }
 
     @Test

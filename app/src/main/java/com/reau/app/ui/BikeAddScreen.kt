@@ -211,7 +211,8 @@ private fun AddSteps(ui: BikeAddUi, onName: () -> Unit) {
         AddStepRow(2, steps[1], stringResource(R.string.moto_add_ligar), stringResource(R.string.moto_add_ligar_sub))
         AddStepRow(
             3, steps[2], stringResource(if (pod) R.string.moto_add_pin else R.string.moto_add_confirm),
-            if (pod) null else stringResource(R.string.moto_add_confirm_sub), last = true,
+            // A Pod is only to be found for some 30 s after its ignition comes on: after that no PIN ever shows, and nothing else says why.
+            if (pod && ui.pinTriesLeft != null) null else stringResource(if (pod) R.string.moto_add_pin_sub else R.string.moto_add_confirm_sub), last = true,
         )
     }
 }
