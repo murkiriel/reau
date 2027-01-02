@@ -1894,7 +1894,7 @@
     <string name="moto_add_ligar">“चालू करें” पर टैप करें</string>
     <string name="moto_add_ligar_sub">प्रोजेक्शन शुरू होता है और REau कनेक्ट होता है</string>
     <string name="moto_add_confirm">कनेक्शन की पुष्टि करें</string>
-    <string name="moto_add_confirm_sub">Android की सूचना में कनेक्ट पर टैप करें</string>
+    <string name="moto_add_confirm_sub">Android की सूचना में “कनेक्ट करें” पर टैप करें</string>
     <string name="moto_add_pin">Pod पर दिख रहा PIN लिखें</string>
     <string name="moto_add_kept">बाकी बाइकें सहेजी रहती हैं।</string>
     <string name="moto_add_over_title">समय खत्म हो गया</string>

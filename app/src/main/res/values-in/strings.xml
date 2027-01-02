@@ -1885,7 +1885,7 @@
     <string name="moto_add_ligar">Ketuk Aktifkan</string>
     <string name="moto_add_ligar_sub">Proyeksi dimulai dan REau tersambung</string>
     <string name="moto_add_confirm">Konfirmasi sambungan</string>
-    <string name="moto_add_confirm_sub">Di pemberitahuan Android, ketuk Hubungkan</string>
+    <string name="moto_add_confirm_sub">Di pemberitahuan Android, ketuk Sambungkan</string>
     <string name="moto_add_pin">Ketik PIN yang ditampilkan Pod</string>
     <string name="moto_add_kept">Motor lainnya tetap tersimpan.</string>
     <string name="moto_add_over_title">Waktu habis</string>
