@@ -372,6 +372,13 @@ class BikeAddTest {
         phone.book.connectedDash(fourth, phone.now)
         updates()
         assertEquals("", phone.kept.of(phone.book.dashNamed(fourth)!!.number)!!.password)
+        // Nor to the current one when all the kept ones happen to have that same password: they are apart all the same.
+        for (bike in phone.book.all()) phone.kept.of(bike.number)?.let { phone.kept.keep(bike.number, it.copy(password = "only of the second")) }
+        val fifth = "RE_ZZ99_000555"
+        phone.book.connectedDash(fifth, phone.now)
+        phone.book.current = phone.book.dashNamed(fifth)!!.number
+        updates()
+        assertEquals("", phone.kept.of(phone.book.dashNamed(fifth)!!.number)!!.password)
     }
 
     @Test
