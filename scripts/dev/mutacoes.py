@@ -26492,5 +26492,52 @@ MUTATIONS += [
 ]
 
 
+# O backup do aplicativo inteiro (0.6.0), ainda sem tela.
+MUTATIONS += [
+    ('Backup: uma chave nova fica de fora', MAIN + 'backup/BackupKeys.kt', '"web_touch",', '', ['BackupKeysTest']),
+    ('Backup: os testes do Dev chegam ao publico', MAIN + 'backup/BackupSettings.kt', '(dev && fromDev || name !in BackupKeys.DEV_ONLY)', '(fromDev || name !in BackupKeys.DEV_ONLY)', ['BackupKeysTest']),
+    ('Backup: o padrao do outro app conta como escolha', MAIN + 'backup/BackupSettings.kt', 'unsaid[name] != value', 'unsaid.size >= 0', ['BackupKeysTest']),
+    ('Backup: um valor do tipo errado e guardado', MAIN + 'backup/BackupSettings.kt', 'BackupKeys.fits(name, value) && (dev', '(dev', ['BackupKeysTest']),
+    ('Backup: o lugar do recorte daqui fica com o ajuste de la', MAIN + 'backup/BackupSettings.kt', 'filterKeys { it !in places }', 'filterKeys { it !in places || it.isNotEmpty() }', ['BackupKeysTest']),
+    ('Backup: os ajustes nao passam pelas regras', MAIN + 'backup/BackupSettings.kt', 'store.save(store.load())', 'store.load()', ['BackupKeysTest']),
+    ('Backup: o papel de parede proprio sem imagem', MAIN + 'backup/BackupSettings.kt', 'now[BackupKeys.CARD] == REauSettings.OWN_CARD && !pictures', 'false', ['BackupKeysTest']),
+    ('Backup: o endereco de uma imagem sai no arquivo', MAIN + 'backup/BackupSettings.kt', 'fun read(): Map<String, Any> = kept().filterNot(::isAddress)', 'fun read(): Map<String, Any> = kept()', ['BackupKeysTest']),
+    ('Backup: o formato mais novo e aceito', MAIN + 'backup/BackupFormat.kt', '            if (format > FORMAT) fail(BackupProblem.NEWER)\n', '', ['BackupFormatTest', 'BackupReaderTest']),
+    ('Backup: linhas sem limite', MAIN + 'backup/BackupFormat.kt', '.take(MOST_LINES)', '', ['BackupFormatTest']),
+    ('Backup: um nome desconhecido vira caminho', MAIN + 'backup/BackupFormat.kt', '        if (file !in OF_PICTURE || !WallpaperGalleryState.isId(id)) return null\n', '', ['BackupFormatTest']),
+    ('Backup: outro arquivo no lugar do manifesto', MAIN + 'backup/BackupReader.kt', '        if (name != BackupNames.MANIFEST) fail(BackupProblem.NOT_A_BACKUP)\n', '', ['BackupReaderTest']),
+    ('Backup: dois arquivos com o mesmo nome', MAIN + 'backup/BackupReader.kt', 'if (name == BackupNames.MANIFEST || !came.add(name))', 'came.add(name)\n        if (name == BackupNames.MANIFEST)', ['BackupReaderTest']),
+    ('Backup: falta um arquivo e ninguem diz', MAIN + 'backup/BackupReader.kt', 'if (!whole || !came.containsAll(said.entries))', 'if (!whole)', ['BackupReaderTest']),
+    ('Backup: le um filme ate o fim', MAIN + 'backup/BackupReader.kt', '        if (!zip) return false\n', '        if (!zip && manifest != null) return false\n', ['BackupReaderTest']),
+    ('Backup: sem olhar o espaco ao abrir', MAIN + 'backup/BackupReader.kt', '                    if (!room()) fail(BackupProblem.NO_ROOM)\n', '', ['BackupReaderTest']),
+    ('Backup: um arquivo sem limite de tamanho', MAIN + 'backup/BackupTrips.kt', '                if (had > most) fail(BackupProblem.TOO_MUCH)\n', '', ['BackupReaderTest']),
+    ('Backup: a copia dos trajetos cortada passa', MAIN + 'backup/BackupTrips.kt', 'if (!whole) fail', 'if (!whole && trips < 0) fail', ['BackupReaderTest']),
+    ('Backup: o lugar mais velho toma o do mais novo', MAIN + 'backup/BackupTrips.kt', 'if (theirs.atMs > (file.read()?.atMs ?: Long.MIN_VALUE)) file.keep(theirs)', 'file.keep(theirs)', ['BackupDeskTest']),
+    ('Backup: um lugar do futuro e aceito', MAIN + 'backup/BackupTrips.kt', '?.takeIf { it.atMs <= now() + AHEAD_MS }', '', ['BackupDeskTest']),
+    ('Backup: os lugares vem sem ser guardados aqui', MAIN + 'backup/BackupTrips.kt', '        if (places) File(', '        File(', ['BackupDeskTest']),
+    ('Backup: os trajetos vao tambem em GPX', MAIN + 'backup/BackupTrips.kt', 'gpx = false', 'gpx = true', ['BackupDeskTest']),
+    ('Backup: o motivo dos trajetos que faltam nao e dito', MAIN + 'backup/BackupTrips.kt', 'TripsLack.ROOM -> BackupProblem.NO_ROOM', 'TripsLack.ROOM -> null', ['BackupDeskTest']),
+    ('Backup: a mesma imagem duas vezes', MAIN + 'backup/BackupPictures.kt', 'isSame(dir, gallery.dirOf(it)) }', 'isSame(dir, gallery.dirOf(it)) && it.isEmpty() }', ['BackupPicturesTest', 'BackupDeskTest']),
+    ('Backup: o endereco do original sai com a imagem', MAIN + 'backup/BackupPictures.kt', 'WallpaperStore.SOURCE), it.copy(address = null).serialized())', 'WallpaperStore.SOURCE), it.serialized())', ['BackupPicturesTest']),
+    ('Backup: o endereco que vem no arquivo fica', MAIN + 'backup/BackupPictures.kt', 'writeText(source.copy(address = null).serialized())', 'writeText(source.serialized())', ['BackupPicturesTest']),
+    ('Backup: uma imagem ruim entra', MAIN + 'backup/BackupPictures.kt', '!look.photo(store.originalFile) || moves == false', 'moves == false', ['BackupPicturesTest']),
+    ('Backup: um movimento ruim entra', MAIN + 'backup/BackupPictures.kt', '|| moves == false', '|| moves == null && store.hasMotion()', ['BackupPicturesTest']),
+    ('Backup: sem nenhuma das marcadas as daqui somem', MAIN + 'backup/BackupPictures.kt', 'marks.isEmpty() && theirs.marked.isNotEmpty()', 'false', ['BackupPicturesTest']),
+    ('Backup: os nomes das imagens nao ficam escritos', MAIN + 'backup/BackupPictures.kt', '.also(kept::keep)', '', ['BackupDeskTest']),
+    ('Backup: as imagens ficam quando o resto falha', MAIN + 'backup/BackupPictures.kt', '.forEach(gallery::discard)', '.forEach { }', ['BackupDeskTest']),
+    ('Backup: exporta ou importa com a projecao ligada', MAIN + 'backup/BackupDesk.kt', '        if (!phone.idle()) fail(BackupProblem.PROJECTING)\n', '', ['BackupDeskTest']),
+    ('Backup: os ajustes nao voltam quando falha', MAIN + 'backup/BackupDesk.kt', '        runCatching { parts.settings.putBack(before.third) }\n', '', ['BackupDeskTest']),
+    ('Backup: as escolhas nao voltam quando falha', MAIN + 'backup/BackupDesk.kt', '        runCatching { parts.choices.write(before.second) }\n', '', ['BackupDeskTest']),
+    ('Backup: sem olhar o espaco dos trajetos', MAIN + 'backup/BackupDesk.kt', '        if (phone.free() - trips.bytes < ROOM) fail(BackupProblem.NO_ROOM)\n', '', ['BackupReaderTest']),
+    ('Backup: o app encerrado no meio nao continua', MAIN + 'backup/BackupDesk.kt', 'return chosen.exists() || runCatching { putAll() }.getOrDefault(false)', 'return chosen.exists()', ['BackupDeskTest']),
+    ('Backup: continua para sempre', MAIN + 'backup/BackupDesk.kt', 'if (starts < MOST_STARTS && going', 'if (going', ['BackupDeskTest']),
+    ('Backup: outro arquivo toma o lugar do que esta entrando', MAIN + 'backup/BackupDesk.kt', '        if (going.exists()) fail(BackupProblem.NOT_APPLIED)\n', '', ['BackupDeskTest']),
+    ('Backup: o que veio do arquivo fica no celular', MAIN + 'backup/BackupDesk.kt', '        folder.deleteRecursively()\n', '', ['BackupDeskTest']),
+    ('Backup: a escolha so do Dev chega ao publico', MAIN + 'backup/BackupChoices.kt', 'all.filter { dev || !it.devOnly }', 'all', ['BackupDeskTest']),
+    ('Backup: o inicio nao retoma', MAIN + 'REauApp.kt', '        if (Application.getProcessName() == packageName) runCatching { com.reau.app.backup.Backups.atStart(this) }\n', '', ['BackupIsWiredTest']),
+    ('Backup: a tela aberta nao le os ajustes de novo', MAIN + 'MainActivity.kt', 'if (restored > 0)', 'if (restored < 0)', ['BackupIsWiredTest']),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

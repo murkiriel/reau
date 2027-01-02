@@ -396,7 +396,7 @@ class TripsScreenIsWiredTest {
         val way = source("ui/TripOut.kt").substringAfter("internal fun rememberTripIn(")
         assertTrue("nothing is read before a file is picked", "{ place ->\n        if (place != null) scope.launch {\n            busy = true\n            latest(brought(context, place) { went(it) })\n            busy = false\n" in way)
         assertTrue("the list is read again after it, and it stops where the phone has little room", "TripWatch.change(context) { store ->\n" in way && "TripCopy(store) { seeRoom(context) }.read(open, done = done)" in way)
-        assertEquals("nobody else makes one or reads one", setOf("ui/TripsCopying.kt", "ui/TripOut.kt"), all.filterValues { "TripCopy(" in it && "class TripCopy(" !in it }.keys)
+        assertEquals("nobody else makes one or reads one", setOf("ui/TripsCopying.kt", "ui/TripOut.kt", "backup/BackupTrips.kt"), all.filterValues { "TripCopy(" in it && "class TripCopy(" !in it }.keys)
     }
 
     @Test

@@ -74,6 +74,17 @@ object AppLanguages {
         }
     }
 
+    /** Keeps [language] with no screen at hand (a backup taken in). From Android 13 the screens follow by themselves; before it, true: each is to be made again by whoever shows it. */
+    fun keep(context: Context, language: AppLanguage): Boolean {
+        if (current(context) == language) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.getSystemService(LocaleManager::class.java).applicationLocales = localeList(language)
+            return false
+        }
+        prefs(context).edit { putString(KEY, language.tag) }
+        return true
+    }
+
     /**
      * Before Android 13: the context with the chosen language, for the screens and the service ([attachBaseContext]). The
      * app is one APK with all its languages in it, not a bundle that downloads languages, so the Play Core warning does not apply.

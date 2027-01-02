@@ -237,6 +237,8 @@ class TripLeakTest {
             "bikes/BikeErase.kt",
             // The screens of the motorcycles: their data, and the trips that are of none.
             "ui/BikeDataScreen.kt", "ui/BikesLoosePage.kt",
+            // The backup of the whole app, which has the copy of the trips in it.
+            "backup/BackupAndroid.kt", "backup/BackupDesk.kt", "backup/BackupPictures.kt", "backup/BackupReader.kt", "backup/Backups.kt", "backup/BackupTrips.kt",
         )
         assertEquals("the web server, the dash, the Pod, the video, the recordings and the log do not", allowed, know)
         val service = Regex("""\bapp\.trips\.\w+(\.\w+)?|\bTrip[A-Z]\w+(\.\w+)?""").findAll(sources().getValue("service/ProjectionService.kt")).map { it.value }.toList()
@@ -285,7 +287,7 @@ class TripLeakTest {
     fun `a trip goes to another app only from its share page, one file at a time, to be read and nothing else`() {
         val out = sources().getValue(OUT)
         assertEquals("nobody else has a file handed over or saved", setOf(OUT, "ui/TripShareScreen.kt", "ui/TripsCopying.kt"), sources().filterValues { Regex("""\brememberTripOut\(|\bTripOut\(""").containsMatchIn(it) }.keys)
-        assertEquals("nor written in the folder that other apps are handed from", setOf(OUT, "trips/TripPost.kt", "trips/TripWatch.kt", "trips/TripsOfBike.kt"), sources().filterValues { "TripPost" in it }.keys)
+        assertEquals("nor written in the folder that other apps are handed from", setOf(OUT, "trips/TripPost.kt", "trips/TripWatch.kt", "trips/TripsOfBike.kt", "backup/Backups.kt"), sources().filterValues { "TripPost" in it }.keys)
         assertEquals(1, Regex("startActivity\\(").findAll(out).count())
         assertEquals("the file, its name and its kind, with no words beside it", listOf("Intent.EXTRA_STREAM"), Regex("Intent\\.EXTRA_\\w+").findAll(out).map { it.value }.toList())
         assertEquals("to be read", listOf("Intent.FLAG_GRANT_READ_URI_PERMISSION"), Regex("Intent\\.FLAG_\\w+").findAll(out).map { it.value }.toList())

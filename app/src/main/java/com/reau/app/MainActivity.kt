@@ -424,6 +424,9 @@ class MainActivity : ComponentActivity() {
         }
         // The browser switch goes off with the projection (the service writes it): the screen follows when it ends.
         androidx.compose.runtime.LaunchedEffect(startedAt == null) { if (startedAt == null) settingsReloaded() }
+        // A backup put other settings in place: a later save of this screen's would put back the ones of before.
+        val restored = com.reau.app.backup.Backups.changes.collectAsStateWithLifecycle().value
+        androidx.compose.runtime.LaunchedEffect(restored) { if (restored > 0) idleWatch.setSwitch(settingsReloaded().lockMode) }
     }
 
     /** The main screen with its cards and the way to every other screen. */

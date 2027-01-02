@@ -785,9 +785,13 @@ class SettingsStore(
 
         fun open(context: Context): SettingsStore {
             val app = context.applicationContext
+            return over(app, app.getSharedPreferences(FILE, Context.MODE_PRIVATE))
+        }
+
+        /** The store as [open] gives it, reading and writing [prefs]: a backup is read over preferences in memory ([com.reau.app.backup.BackupSettings]), by the very rules of the settings. */
+        internal fun over(app: Context, prefs: SharedPreferences): SettingsStore {
             val trips = { com.reau.app.trips.tripsKeptOn(app) }
             val born = { InstallStore.answeredByBirth(app) }
-            val prefs = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
             return SettingsStore(prefs, mediaTek = { MediaTekPhone.currentKept(app) }, tripsKept = trips, answeredByBirth = born)
         }
     }

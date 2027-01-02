@@ -58,6 +58,8 @@ class REauApp : Application() {
         com.reau.app.dash.PictureCloser.shared.attach(getSharedPreferences(com.reau.app.dash.PictureCloser.FILE, MODE_PRIVATE))
         // No projection at a process's start: a mode of the panel that waited for one to stop is changed before the settings are read.
         runCatching { com.reau.app.bikes.PanelWait.apply(this) }
+        // A backup that was being put in place when REau ended goes on, before the settings that it changes are read. The main process only.
+        if (Application.getProcessName() == packageName) runCatching { com.reau.app.backup.Backups.atStart(this) }
         var settings = SettingsStore.open(this).load()
         // The log as the rider left it (on by default; off, nothing is written).
         RideDiagnostics.enabled = settings.rideLog
