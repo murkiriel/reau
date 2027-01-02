@@ -17,9 +17,10 @@ aparecem).
 - "Onde estacionei", na tela inicial, aponta para a moto e mostra a distância.
 - "Minhas motos": um apelido, os dados e os trajetos de cada moto.
 - O wallpaper do painel aceita vídeo e GIF.
-- Imagem quebrada no painel se refaz em cerca de 1 segundo, em todos os ritmos de vídeo.
-- Conexão: o REau insiste quando o painel não responde, e o Android 10 a 12 pergunta menos vezes.
-- Android 17: o assistente volta a ouvir pelo capacete, com a permissão "Dispositivos por perto".
+- Imagem quebrada no painel se refaz em cerca de 1 segundo, em todos os ritmos (falta confirmar na moto).
+- Conexão: o REau insiste quando o painel não responde, e o Android 10 a 12 pergunta menos vezes (falta confirmar na moto).
+- Android 17: o assistente volta a ouvir pelo capacete, com a permissão "Dispositivos por perto" (falta confirmar na moto).
+- Backup: leve ajustes, motos, trajetos e fotos para outro celular em um arquivo.
 -->
 
 ### Adicionado
@@ -29,25 +30,30 @@ aparecem).
 - **Minhas motos.** Cada moto tem o seu apelido, os seus dados e os seus trajetos. Uma moto com Tripper Dash e outra com Tripper Pod ficam pareadas ao mesmo tempo, e duas com o mesmo tipo de painel também (este último caso ainda não confirmado com dois painéis reais).
 - **Vídeo e GIF no wallpaper.** Escolha o trecho, de até 1 minuto, e o enquadramento; ele se repete, sem som.
 - **Moto ou carro.** Ajustes → Avançado → "Como o REau se apresenta ao Android Auto". Com "Carro", as rotas são de carro e podem passar por vias proibidas ou ruins para moto.
-- **Motor e Modo em "Dados da moto".** Aparecem em "Estado da moto" quando o painel os informa.
+- **Motor e Modo em "Dados da moto".** Aparecem em "Estado da moto" quando o painel os informa (ainda não confirmado na moto).
 - **Contar para um amigo.** Em "Apoie o REau", manda uma mensagem pronta com o link do app.
+- **Backup.** Em Ajustes → Backup, salve o REau inteiro em um arquivo e traga-o em outro celular: ajustes, motos, trajetos, fotos do wallpaper e o lugar onde a moto ficou. Senhas e pareamento não vão. O arquivo é pessoal, guarde-o só onde você confia. Vale também entre o REau e o REau Dev.
+- **"Sempre recortar o mapa", em Ajustes → Avançado.** Vem desligada. Ligada, o recorte da aba Navegação e o zoom do joystick valem em todas as telas do Android Auto.
 
 ### Alterado
-- **Uma imagem quebrada no painel se refaz em cerca de 1 segundo em todos os ritmos.** A imagem completa agora sai a cada 1,0 s também no perfil B do "Original+" e do "REau".
-- **O ritmo "Original" agora se chama "Original+".** No perfil A, o mapa pode aparecer um pouco antes no painel.
-- **O REau insiste quando o painel não responde ao conectar.** Ele repete o pedido em vez de só esperar.
+- **Uma imagem quebrada no painel se refaz em cerca de 1 segundo em todos os ritmos.** A imagem completa agora sai a cada 1,0 s também no perfil B do "Original+" e do "REau" (ainda não confirmado na moto).
+- **O ritmo "Original" agora se chama "Original+".** No perfil A, o mapa pode aparecer um pouco antes no painel (ainda não confirmado na moto).
+- **O REau insiste quando o painel não responde ao conectar.** Ele repete o pedido em vez de só esperar (ainda não confirmado na moto).
 - **A moto e o painel se escolhem num lugar só:** Ajustes → Moto e painel.
 - **As animações do app andam também com a projeção ligada** e com as animações do Android desligadas. Só o modo de bloqueio as para.
 - **O wallpaper padrão acompanha melhor o céu de verdade:** nuvens, altura do sol e fase da lua.
 - **"Apoie o REau" pode abrir sozinho de vez em quando,** com pelo menos 15 dias entre uma vez e outra. Basta fechar.
+- **O Dash volta mais rápido quando a moto é religada.** Quando o Wi-Fi do painel reaparece, o REau recomeça as tentativas rápidas em vez de esperar até 1 minuto (ainda não confirmado na moto).
+- **O Pod reconecta mesmo sem rota.** Se ele desliga e liga de novo, o REau o encontra e a próxima rota já aparece nele (ainda não confirmado com um Pod real).
+- **O REau não se desliga sozinho enquanto o Pod está conectado.** Sem rota, os 60 minutos só contam depois que o Pod some (ainda não confirmado com um Pod real).
 
 ### Removido
-- **Três chaves de Ajustes → Avançado saíram, e o que elas faziam agora fica sempre ligado:** "Reconhecer o mapa pela barra do Android Auto", "Vídeo mais forte (experimental)" e "Conter quadros grandes (experimental)".
+- **Quatro chaves de Ajustes → Avançado saíram.** O REau agora sempre troca o recorte sozinho; no lugar de "Trocar o recorte automaticamente" entra "Sempre recortar o mapa", para quem quer o recorte fixo. O que as outras três faziam fica sempre ligado: "Reconhecer o mapa pela barra do Android Auto", "Vídeo mais forte (experimental)" e "Conter quadros grandes (experimental)".
 
 ### Corrigido
-- **Android 10, 11 e 12: menos janelas "Conectar" quando o Wi-Fi da moto cai e volta.** Se o Android precisar perguntar, o REau espera você desbloquear o celular.
-- **Na primeira conexão, a moto ligada depois do "Ligar" é encontrada,** e o Android Auto não cobre a janela "Conectar".
-- **Android 17: o assistente volta a ouvir pelo microfone do capacete.** Precisa da permissão "Dispositivos por perto", e o REau avisa quando ela falta. Fones LE Audio ainda ficam de fora.
+- **Android 10, 11 e 12: menos janelas "Conectar" quando o Wi-Fi da moto cai e volta.** Se o Android precisar perguntar, o REau espera você desbloquear o celular (ainda não confirmado na moto).
+- **Na primeira conexão, a moto ligada depois do "Ligar" é encontrada,** e o Android Auto não cobre a janela "Conectar" (ainda não confirmado na moto).
+- **Android 17: o assistente volta a ouvir pelo microfone do capacete** (ainda não confirmado na moto). Precisa da permissão "Dispositivos por perto", e o REau avisa quando ela falta. Fones LE Audio ainda ficam de fora.
 - **Depois de recalcular a rota, a seta antiga não fica mais** no painel nem no Pod.
 - **Milhas e pés aparecem como no Android Auto.**
 - **Uma previsão do tempo vencida não aparece mais como a de agora,** e com internet por Bluetooth ou USB o aviso diz isso.
@@ -58,6 +64,9 @@ aparecem).
 - **"Alternar mapa e música" funciona também quando o REau lê o mapa como menu.**
 - **Atualizar o REau com ele ligado não mostra mais "O celular fechou o REau",** e a notificação muda de idioma junto com o app.
 - **Ao escolher o codificador "Do celular" num aparelho com chip MediaTek, um aviso conta o risco.**
+- **Quando o mapa não diz para que lado é a curva, a seta sai reta,** em vez de um lado inventado (ainda não confirmado na moto).
+- **O mapa é reconhecido mais vezes no Android Auto anterior ao 18.3,** sobretudo no Organic Maps.
+- **Uma imagem grande demais não trava mais o vídeo no painel,** nos celulares que usam o codificador por software (ainda não confirmado na moto).
 
 ## [0.5.0] - 2026-12-24
 
