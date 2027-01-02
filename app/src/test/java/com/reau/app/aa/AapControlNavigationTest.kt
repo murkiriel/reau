@@ -174,6 +174,35 @@ class AapControlNavigationTest {
     }
 
     @Test
+    fun `a legacy turn with no side said is a straight arrow, never a made-up side`() {
+        val turns = mapOf(
+            NextTurnDetail.NextEvent.SLIGHT_TURN to (NavigationType.TURN_SLIGHT_LEFT to NavigationType.TURN_SLIGHT_RIGHT),
+            NextTurnDetail.NextEvent.TURN to (NavigationType.TURN_NORMAL_LEFT to NavigationType.TURN_NORMAL_RIGHT),
+            NextTurnDetail.NextEvent.SHARP_TURN to (NavigationType.TURN_SHARP_LEFT to NavigationType.TURN_SHARP_RIGHT),
+            NextTurnDetail.NextEvent.U_TURN to (NavigationType.U_TURN_LEFT to NavigationType.U_TURN_RIGHT),
+            NextTurnDetail.NextEvent.ON_RAMP to (NavigationType.ON_RAMP_NORMAL_LEFT to NavigationType.ON_RAMP_NORMAL_RIGHT),
+            NextTurnDetail.NextEvent.OFFRAMP to (NavigationType.OFF_RAMP_NORMAL_LEFT to NavigationType.OFF_RAMP_NORMAL_RIGHT),
+            NextTurnDetail.NextEvent.FORK to (NavigationType.FORK_LEFT to NavigationType.FORK_RIGHT),
+            NextTurnDetail.NextEvent.MERGE to (NavigationType.MERGE_LEFT to NavigationType.MERGE_RIGHT),
+        )
+        fun shown(event: NextTurnDetail.NextEvent, side: NextTurnDetail.Side?): Int {
+            // Another turn first, so that an arrow left from before would be seen.
+            state(NavigationType.DESTINATION)
+            val detail = NextTurnDetail.newBuilder().setNextTurn(event).setRoad("Rua X")
+            side?.let { detail.setSide(it) }
+            on(NavigationStatus.MsgType.NEXTTURNDETAILS_VALUE, detail.buildPartial())
+            assertEquals("$event $side keeps its road", "Rua X", seen.last().road)
+            return seen.last().maneuverType
+        }
+        turns.forEach { (event, types) ->
+            assertEquals("$event left", types.first.number, shown(event, NextTurnDetail.Side.LEFT))
+            assertEquals("$event right", types.second.number, shown(event, NextTurnDetail.Side.RIGHT))
+            assertEquals("$event unspecified", NavigationType.STRAIGHT.number, shown(event, NextTurnDetail.Side.UNSPECIFIED))
+            assertEquals("$event absent", NavigationType.STRAIGHT.number, shown(event, null))
+        }
+    }
+
+    @Test
     fun `the legacy distance event gives the distance to the turn`() {
         on(
             NavigationStatus.MsgType.NEXTTURNDISTANCEANDTIME_VALUE,

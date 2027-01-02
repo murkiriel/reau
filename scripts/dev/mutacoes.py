@@ -6595,6 +6595,10 @@ MUTATIONS += [
      '<string name="driving_side_left">Mão inglesa</string>', '<string name="driving_side_left">Mão esquerda</string>', ["DrivingSideChoiceTest"]),
     ("P32M lado: a rotatória do formato antigo sem lado ganha direção", MAIN + "aa/AapNavigationStatus.kt",
      "!detail.hasSide() || detail.side == NavigationStatus.NextTurnDetail.Side.UNSPECIFIED ->", "false ->", ["AapControlNavigationTest"]),
+    ("Curva sem lado: o lado ausente vira esquerda", MAIN + "aa/AapNavigationStatus.kt",
+     "val sideSaid = detail.hasSide() && ", "val sideSaid = ", ["AapControlNavigationTest"]),
+    ("Curva sem lado: o lado não informado vira direita", MAIN + "aa/AapNavigationStatus.kt",
+     "detail.hasSide() && detail.side != NavigationStatus.NextTurnDetail.Side.UNSPECIFIED", "detail.hasSide()", ["AapControlNavigationTest"]),
 ]
 
 # Leva P32Z (20/11/2026): as cinco correções da revisão do plano 32.

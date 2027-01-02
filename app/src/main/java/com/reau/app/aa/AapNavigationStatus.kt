@@ -74,7 +74,8 @@ internal class AapControlNavigation(
             }
             NavigationStatus.MsgType.NEXTTURNDETAILS_VALUE -> runParsing("turn detail") {
                 val detail = message.parse(NavigationStatus.NextTurnDetail.newBuilder()).buildPartial()
-                AaLog.i("Nav: next turn event=%s side=%s", detail.nextTurn, detail.side)
+                // An absent side reads as LEFT, the first of the list: the log says that it did not come.
+                AaLog.i("Nav: next turn event=%s side=%s", detail.nextTurn, if (detail.hasSide()) detail.side else "absent")
                 publish(
                     current.copy(
                         active = true,
@@ -198,13 +199,16 @@ internal class AapControlNavigation(
     /**
      * Folds the legacy (event, side) pair into the modern NavigationType vocabulary the
      * parcel speaks, so downstream consumers only ever deal with one enum.
+     * A turn with no side said (absent or UNSPECIFIED) is a straight arrow: the road and the distance still go, and no side is made up.
+     * It is not -1, which would leave the arrow of the turn before on the dash.
      */
     @Suppress("CyclomaticComplexMethod") // a plain lookup, one branch per legacy event (as in MOTO-HUB)
     private fun legacyTurnToManeuverType(detail: NavigationStatus.NextTurnDetail): Int {
         val left = detail.side == NavigationStatus.NextTurnDetail.Side.LEFT
+        val sideSaid = detail.hasSide() && detail.side != NavigationStatus.NextTurnDetail.Side.UNSPECIFIED
         fun pick(leftType: NavigationStatus.NavigationManeuver.NavigationType,
                  rightType: NavigationStatus.NavigationManeuver.NavigationType) =
-            (if (left) leftType else rightType).number
+            (if (!sideSaid) NavigationType.STRAIGHT else if (left) leftType else rightType).number
         if (!detail.hasNextTurn()) return -1
         return when (detail.nextTurn) {
             NavigationStatus.NextTurnDetail.NextEvent.DEPART ->
