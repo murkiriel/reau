@@ -296,6 +296,8 @@ class BackupRunnerTest {
     @Test
     fun `an export leaves nothing for the next start to do`() {
         phone.ride(90)
+        // Nor what another one, ended in the middle a moment ago, left there.
+        File(cache, "x/backup.zip").apply { parentFile!!.mkdirs() }.writeText("trips")
         runner.export(world, target)
         assertFalse(world.post.isThere)
     }

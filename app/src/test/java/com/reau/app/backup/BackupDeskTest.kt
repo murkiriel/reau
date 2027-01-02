@@ -276,6 +276,10 @@ class BackupDeskTest {
         assertEquals(null, phone.store.parked.read())
         assertEquals(5_000L, phone.store.bikeSpots.of(phone.book.all().single().number).read()?.atMs)
         assertEquals("where it is from nothing moves", null, from.store.bikeSpots.of(bike).read())
+        val here = phone.store.bikeSpots.of(phone.book.all().single().number)
+        here.keep(spot(9_000))
+        phone.bring(from.export())
+        assertEquals("the newer place stays", 9_000L, here.read()?.atMs)
     }
 
     @Test
