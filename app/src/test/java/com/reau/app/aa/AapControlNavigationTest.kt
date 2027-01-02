@@ -174,7 +174,7 @@ class AapControlNavigationTest {
     }
 
     @Test
-    fun `a legacy turn with no side said is a straight arrow, never a made-up side`() {
+    fun `a legacy turn with no side said never gets a made-up side, and keeps its road and distance`() {
         val turns = mapOf(
             NextTurnDetail.NextEvent.SLIGHT_TURN to (NavigationType.TURN_SLIGHT_LEFT to NavigationType.TURN_SLIGHT_RIGHT),
             NextTurnDetail.NextEvent.TURN to (NavigationType.TURN_NORMAL_LEFT to NavigationType.TURN_NORMAL_RIGHT),
@@ -188,17 +188,25 @@ class AapControlNavigationTest {
         fun shown(event: NextTurnDetail.NextEvent, side: NextTurnDetail.Side?): Int {
             // Another turn first, so that an arrow left from before would be seen.
             state(NavigationType.DESTINATION)
-            val detail = NextTurnDetail.newBuilder().setNextTurn(event).setRoad("Rua X")
+            position(420, 3_200)
+            val road = "Rua $event $side"
+            val detail = NextTurnDetail.newBuilder().setNextTurn(event).setRoad(road)
             side?.let { detail.setSide(it) }
             on(NavigationStatus.MsgType.NEXTTURNDETAILS_VALUE, detail.buildPartial())
-            assertEquals("$event $side keeps its road", "Rua X", seen.last().road)
+            assertEquals("$event $side says its road", road, seen.last().road)
+            assertEquals("$event $side keeps the distance", 420, seen.last().distanceToManeuverMeters)
             return seen.last().maneuverType
         }
         turns.forEach { (event, types) ->
             assertEquals("$event left", types.first.number, shown(event, NextTurnDetail.Side.LEFT))
             assertEquals("$event right", types.second.number, shown(event, NextTurnDetail.Side.RIGHT))
-            assertEquals("$event unspecified", NavigationType.STRAIGHT.number, shown(event, NextTurnDetail.Side.UNSPECIFIED))
-            assertEquals("$event absent", NavigationType.STRAIGHT.number, shown(event, null))
+            val unsided = when (event) {
+                NextTurnDetail.NextEvent.U_TURN -> NavGuidance.U_TURN_NO_SIDE
+                NextTurnDetail.NextEvent.MERGE -> NavigationType.MERGE_SIDE_UNSPECIFIED.number
+                else -> NavigationType.STRAIGHT.number
+            }
+            assertEquals("$event unspecified", unsided, shown(event, NextTurnDetail.Side.UNSPECIFIED))
+            assertEquals("$event absent", unsided, shown(event, null))
         }
     }
 
@@ -247,6 +255,7 @@ class AapControlNavigationTest {
         assertEquals("both messages logged: $lines", 2, nav.size)
         assertTrue("no street in $nav", nav.none { "Augusta" in it || "Paulista" in it || "road=" in it })
         assertTrue("the maneuver stays: $nav", nav.any { "TURN_NORMAL_LEFT" in it })
+        assertTrue("a side that did not come is said so: $nav", nav.any { "side=absent" in it })
     }
 
     /** A ride had a route and no speed; the log now says what the position carries, so the cause can be read. */

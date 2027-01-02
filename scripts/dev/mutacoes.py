@@ -6599,6 +6599,20 @@ MUTATIONS += [
      "val sideSaid = detail.hasSide() && ", "val sideSaid = ", ["AapControlNavigationTest"]),
     ("Curva sem lado: o lado não informado vira direita", MAIN + "aa/AapNavigationStatus.kt",
      "detail.hasSide() && detail.side != NavigationStatus.NextTurnDetail.Side.UNSPECIFIED", "detail.hasSide()", ["AapControlNavigationTest"]),
+    ("Curva sem lado: o retorno vira seta reta", MAIN + "aa/AapNavigationStatus.kt",
+     "if (!sideSaid) NavGuidance.U_TURN_NO_SIDE else pick(", "pick(", ["AapControlNavigationTest"]),
+    ("Curva sem lado: a junção vira seta reta", MAIN + "aa/AapNavigationStatus.kt",
+     "if (!sideSaid) NavigationType.MERGE_SIDE_UNSPECIFIED.number else pick(", "pick(", ["AapControlNavigationTest"]),
+    ("Curva sem lado: o registro diz LEFT para o lado que não veio", MAIN + "aa/AapNavigationStatus.kt",
+     'if (detail.hasSide()) detail.side else "absent"', "detail.side", ["AapControlNavigationTest"]),
+    ("Curva sem lado: o painel não conhece o retorno", MAIN + "dash/nav/AaManeuvers.kt",
+     " || navigationType == NavGuidance.U_TURN_NO_SIDE\n", "\n", ["UTurnNoSideTest"]),
+    ("Curva sem lado: o retorno no painel ignora a mão da via", MAIN + "dash/nav/AaManeuvers.kt",
+     "codeFor(ManeuverType.UTURN, drivingSide = drivingSide)", "codeFor(ManeuverType.UTURN)", ["UTurnNoSideTest"]),
+    ("Curva sem lado: o Pod não conhece o retorno", MAIN + "pod/PodManeuverMap.kt",
+     " ||\n            type == NavGuidance.U_TURN_NO_SIDE\n", "\n", ["UTurnNoSideTest"]),
+    ("Curva sem lado: o retorno no Pod ignora a mão da via", MAIN + "pod/PodManeuverMap.kt",
+     "if (drivingSide == DrivingSide.LEFT_HAND) UTURN_RIGHT else UTURN_LEFT", "UTURN_LEFT", ["UTurnNoSideTest"]),
 ]
 
 # Leva P32Z (20/11/2026): as cinco correções da revisão do plano 32.
