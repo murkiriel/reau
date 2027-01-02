@@ -26,6 +26,11 @@ internal data class BackupCounts(val trips: Int, val bikes: Int, val pictures: I
         fun of(store: TripStore, pictures: List<BackupEntry>): BackupCounts =
             BackupCounts(store.entries().size, store.book?.all().orEmpty().count(BikeCopy::has), picturesIn(pictures))
 
+        /** Works out ahead what a backup takes longest in before its first trip ([BikeCopy.ready]). Not for the main thread; [goOn] throws when nobody waits for it. */
+        fun ready(app: Context, goOn: () -> Unit) {
+            TripWatch.store(app).book?.let { BikeCopy.ready(it, goOn) }
+        }
+
         /** Each picture has its framing in the file, whatever else it has. */
         fun picturesIn(entries: List<BackupEntry>): Int = entries.count { it.name.endsWith("/${WallpaperStore.PARAMS}") }
     }

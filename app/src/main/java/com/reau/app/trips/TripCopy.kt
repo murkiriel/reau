@@ -153,14 +153,14 @@ private fun ZipOutputStream.writePlaces(name: String, places: List<TripPlaceMark
 }
 
 /** The book of the motorcycles, as a copy has it ([BikeCopy]), in an entry [name] of this zip. */
-private fun ZipOutputStream.writeBikes(name: String, store: TripStore, trips: List<TripEntry>) {
+private fun ZipOutputStream.writeBikes(name: String, store: TripStore, trips: List<TripEntry>, goOn: () -> Unit) {
     val book = store.book ?: return
     putNextEntry(ZipEntry(name))
     // A received one is of no motorcycle in the copy, which says nothing of the same trip recorded elsewhere.
     val own = trips.filterNot { it.received }.map { it.id }
     // And the ones that a joined one was made of, after them all: a phone that has those from a copy of before waits for the copy to say of which they are too.
     val pieces = if (book.apart) own.flatMap { id -> store.seams.read(id)?.pieces.orEmpty().map { it.id } } else emptyList()
-    write(BikeCopy.write(book, (own + pieces).distinct()))
+    write(BikeCopy.write(book, (own + pieces).distinct(), goOn))
 }
 
 /** What of [bytes], from a copy, reads as places marked, of no more than [TripMarksFile.MOST_LINES] lines; [over] is told when there are more. */
@@ -199,7 +199,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             // First, so that a copy that ends in the middle has them. An REau of before passes over it: its name is no trip's.
             zip.writePlaces("$OWN${TripMarksFile.NAME}", store.marks.all())
             // And the motorcycles, before the trips that are of them. An REau of before passes over both, by their names.
-            zip.writeBikes("$OWN$BIKES", store, trips)
+            zip.writeBikes("$OWN$BIKES", store, trips, goOn)
             for ((at, trip) in trips.withIndex()) {
                 goOn()
                 // Before its trip, so that a copy that ends in the middle has no trip whose name is lacking.

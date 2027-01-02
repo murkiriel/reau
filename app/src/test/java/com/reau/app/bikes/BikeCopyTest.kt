@@ -135,4 +135,64 @@ class BikeCopyTest {
         assertNull(back(book, "anything at all".toByteArray()).local(1))
         assertNull(back(book, BikeCopy.write(filled())).local(7))
     }
+
+    /** A book whose prints are counted as they are worked out. */
+    private val worked = java.util.Collections.synchronizedList(ArrayList<String>())
+    private val counted = BikeBook(FakePrefs(), BikePrintWork { key, salt -> worked += key; BikePrints.of(key, salt) }).apply {
+        connectedDash(name, 1)
+        connectedPod(serial, address, 2)
+    }
+
+    @Test
+    fun `a print is worked out once, ahead of the copy or in it, and is the same`() {
+        BikeCopy.ready(counted)
+        assertEquals(2, worked.size)
+        val bytes = BikeCopy.write(counted)
+        assertEquals(bytes.decodeToString(), BikeCopy.write(counted).decodeToString())
+        assertEquals("none again", 2, worked.size)
+        assertEquals(BikePrints.of(name, counted.salt), BikeCopy.read(bytes).first().print?.hash)
+    }
+
+    @Test
+    fun `who asks for a print that is being worked out waits for that one`() {
+        val begun = java.util.concurrent.CountDownLatch(1)
+        val go = java.util.concurrent.CountDownLatch(1)
+        val times = java.util.concurrent.atomic.AtomicInteger()
+        val work = BikePrintWork { key, _ ->
+            times.incrementAndGet()
+            begun.countDown()
+            go.await()
+            key.reversed()
+        }
+        val said = java.util.Collections.synchronizedList(ArrayList<String>())
+        fun ask() = kotlin.concurrent.thread { said += work.of("ab", "s") }
+        val first = ask()
+        begun.await()
+        val second = ask()
+        while (second.state != Thread.State.BLOCKED && second.state != Thread.State.WAITING) Thread.sleep(1)
+        go.countDown()
+        listOf(first, second).forEach { it.join() }
+        assertEquals(listOf("ba", "ba"), said.toList())
+        assertEquals(1, times.get())
+    }
+
+    @Test
+    fun `a motorcycle that is forgotten or deleted goes from the memory too`() {
+        BikeCopy.ready(counted)
+        assertEquals(2, counted.prints.count)
+        counted.put(counted.of(1)!!.copy(nickname = "Serra"))
+        assertEquals("a nickname takes none", 2, counted.prints.count)
+        counted.put(counted.of(1)!!.copy(key = BikeKey()))
+        assertEquals(1, counted.prints.count)
+        counted.remove(2)
+        assertEquals(0, counted.prints.count)
+    }
+
+    @Test
+    fun `it can be given up between two of them`() {
+        var asked = 0
+        val gone = runCatching { BikeCopy.write(counted) { if (++asked == 2) throw java.util.concurrent.CancellationException() } }
+        assertTrue(gone.exceptionOrNull() is java.util.concurrent.CancellationException)
+        assertEquals(listOf(name), worked.toList())
+    }
 }

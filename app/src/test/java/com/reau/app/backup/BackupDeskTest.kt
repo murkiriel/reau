@@ -397,4 +397,18 @@ class BackupDeskTest {
         assertEquals(List(2) { BackupProblem.BROKEN }, List(2) { phone.bring(bytes).tripsLeft })
         assertEquals(1, phone.store.ids().size)
     }
+
+    @Test
+    fun `which motorcycles of the file are here is worked out before the first trip, and is not kept after`() {
+        from.ride(90)
+        from.book.add(Bike(0, PanelType.DASH, BikeKey("one")))
+        phone.book.add(Bike(0, PanelType.DASH, BikeKey("one")))
+        phone.take(from.export())
+        phone.desk().choose()
+        val worked = ArrayList<Int>()
+        assertEquals(1, phone.desk().finish(places = true) { worked += phone.book.prints.count }.result.added)
+        assertEquals(1, worked.first())
+        assertEquals(0, phone.book.prints.count)
+        assertEquals("and it is the same one", 1, phone.book.all().size)
+    }
 }

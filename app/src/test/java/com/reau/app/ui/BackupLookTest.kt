@@ -113,6 +113,12 @@ class BackupLookTest {
     }
 
     @Test
+    fun `none is said as many in Portuguese, and as Android says it in the others`() {
+        assertEquals(listOf(2, 1, 2, 48), listOf(0, 1, 2, 48).map { formOf(it, "pt") })
+        assertEquals(listOf(0, 0, 0), listOf("fr", "hi", "en").map { formOf(0, it) })
+    }
+
+    @Test
     fun `how far it is has to be counted by something`() {
         val here = BackupCounts(7, 1, 0)
         assertEquals(3 to 7, backupProgress(BackupUi(BackupState.Writing(3), here)))
@@ -121,6 +127,19 @@ class BackupLookTest {
         assertEquals("never more than all", 9 to 9, backupProgress(BackupUi(BackupState.Applying(10, 9))))
         assertNull("after REau ended in the middle it is not known", backupProgress(BackupUi(BackupState.Applying(3, 0), here)))
         assertNull(backupProgress(BackupUi(BackupState.Reading, here)))
+    }
+
+    @Test
+    fun `with no trip gone yet no number is said, and the bar goes by itself`() {
+        val here = BackupCounts(7, 1, 0)
+        for (state in listOf(BackupState.Writing(), BackupState.Applying(0, 9), BackupState.Applying())) {
+            assertTrue("$state", BackupUi(state, here).prepares)
+            assertNull("$state", backupProgress(BackupUi(state, here)))
+        }
+        for (state in listOf(BackupState.Writing(1), BackupState.Applying(1, 9), BackupState.Applying(2, 0), BackupState.Reading)) assertFalse("$state", BackupUi(state, here).prepares)
+        assertEquals("what waits is not being prepared", 0 to 9, backupProgress(BackupUi(BackupState.Applying(0, 9, waits = true))))
+        assertEquals(listOf(0f to 0f, 1f to 1f), listOf(0f, 1f).map(::calmBarAt))
+        assertTrue(calmBarAt(0.5f).let { (from, to) -> from > 0f && to < 1f && from < to })
     }
 
     @Test

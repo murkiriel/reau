@@ -98,7 +98,7 @@ class CalmLoopTest {
         // The heart and the festive days' drawings keep the same turns by themselves.
         assertEquals(listOf("CalmLoop.kt", "DonateSheet.kt", "HeartPulse.kt", "SeasonBar.kt"), sources.filterValues { "nextFrameMs" in it }.keys.sorted())
         assertEquals(
-            listOf("Basics.kt", "Bridge.kt", "CalmLoop.kt", "ServerBadge.kt", "TripParkedDial.kt"), sources.filterValues { "rememberCalmLoop(" in it }.keys.sorted(),
+            listOf("Basics.kt", "Bridge.kt", "CalmBar.kt", "CalmLoop.kt", "ServerBadge.kt", "TripParkedDial.kt"), sources.filterValues { "rememberCalmLoop(" in it }.keys.sorted(),
         )
     }
 

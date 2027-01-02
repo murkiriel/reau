@@ -34,6 +34,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 // "Backup": the way to it, its page, and what is over every other screen while a file is being put in place.
@@ -95,6 +96,11 @@ internal fun BackupPage(live: Live, onLeave: () -> Unit) {
     val here by produceState<BackupCounts?>(null, idle) {
         if (idle || value == null) value = withContext(Dispatchers.IO) { runCatching { BackupCounts.of(context) }.getOrNull() } ?: value
     }
+    val on = isOn(live)
+    // What a backup takes longest in before its first trip, while the rider reads the page: one asked for meanwhile goes on from there.
+    LaunchedEffect(on, idle) {
+        if (!on && idle) withContext(Dispatchers.IO) { runCatching { BackupCounts.ready(context) { ensureActive() } } }
+    }
     val save = rememberLauncherForActivityResult(NewBackup) { place -> if (place != null) work.ask(BackupAsk.SAVE, place) }
     val bring = rememberLauncherForActivityResult(OldBackup) { place -> if (place != null) work.ask(BackupAsk.BRING, place) }
     val close = {
@@ -115,7 +121,7 @@ internal fun BackupPage(live: Live, onLeave: () -> Unit) {
     }
     BackHandler(onBack = back)
     BackupScreen(
-        BackupUi(state, here, isOn(live), work.cut.takeIf { idle }),
+        BackupUi(state, here, on, work.cut.takeIf { idle }),
         BackupActions(
             onBack = back, onCancel = cancel, onClose = close, onYes = { Backups.apply(context) },
             // A phone with no page to pick a file in throws.

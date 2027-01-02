@@ -19,12 +19,28 @@ internal object BikeCopy {
     /** Whether a copy has [bike]: one with neither its key nor a print is not told from any other. */
     fun has(bike: Bike): Boolean = bike.here || bike.print != null
 
-    /** A motorcycle with its key here is printed with this book's salt, always the same, so that two copies say the same of it; one that a copy brought keeps the print it came with. [trips]: the ones of the copy. */
-    fun write(book: BikeBook, trips: List<Long> = emptyList()): ByteArray {
+    private fun keyOf(bike: Bike) = bike.key.name.ifEmpty { bike.key.address }
+
+    /** Works out, ahead of [write], the prints that it needs, which takes seconds: what is not done when [goOn] throws, between two of them, is left for it. */
+    fun ready(book: BikeBook, goOn: () -> Unit = {}) {
+        try {
+            for (key in book.all().map(::keyOf).filter { it.isNotEmpty() }) {
+                goOn()
+                book.prints.of(key, book.salt)
+            }
+        } finally {
+            // One may have been forgotten meanwhile.
+            book.tidyPrints(ownSalt = true)
+        }
+    }
+
+    /** A motorcycle with its key here is printed with this book's salt, always the same, so that two copies say the same of it; one that a copy brought keeps the print it came with. [trips]: the ones of the copy. [goOn] throws when nobody waits for it. */
+    fun write(book: BikeBook, trips: List<Long> = emptyList(), goOn: () -> Unit = {}): ByteArray {
+        ready(book, goOn)
         val salt = book.salt
         return book.all().mapNotNull { bike ->
-            val key = bike.key.name.ifEmpty { bike.key.address }
-            val print = if (key.isEmpty()) bike.print else BikePrint(salt, BikePrints.of(key, salt), bike.key.name.isEmpty())
+            val key = keyOf(bike)
+            val print = if (key.isEmpty()) bike.print else BikePrint(salt, book.prints.of(key, salt), bike.key.name.isEmpty())
             print?.let {
                 val nickname = bike.nickname.encodeToByteArray().joinToString("") { byte -> "%02x".format(byte) }
                 "${bike.number} ${bike.type.name} ${it.salt} ${it.hash} ${if (it.ofAddress) 1 else 0} $nickname\n"
@@ -96,6 +112,6 @@ internal class BikeReturn(private val book: BikeBook, theirs: List<Bike>) {
 
     private fun isIt(bike: Bike, print: BikePrint): Boolean {
         val key = if (print.ofAddress) bike.key.address else bike.key.name
-        return if (key.isEmpty()) bike.print == print else worked.getOrPut(key to print.salt) { BikePrints.of(key, print.salt) } == print.hash
+        return if (key.isEmpty()) bike.print == print else worked.getOrPut(key to print.salt) { book.prints.of(key, print.salt) } == print.hash
     }
 }
