@@ -119,7 +119,7 @@ class BikeStepsTest {
         assertFalse(book.of(pod)!!.here)
     }
 
-    /** The shelf of the switch "Parear mais de uma moto": it is told of each step, and may have a motorcycle of its own for a panel. */
+    /** The shelf where each motorcycle keeps its own pairing: it is told of each step, and may have a motorcycle of its own for a panel. */
     private inner class Linked(var inUse: Int? = null, var chosen: () -> Int? = { null }) : BikeShelf by shelf {
         override fun choose(number: Int, become: () -> Unit) {
             said += "choose $number, now ${book.current}"

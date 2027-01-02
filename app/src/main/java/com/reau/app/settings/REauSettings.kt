@@ -575,7 +575,6 @@ data class REauSettings(
             quietReaction = quietReactionInUse(debugBuild),
             // The switch of the insisting on a silent dash is a debug build's: a release always insists, whatever a file stored.
             keyInsist = keyInsistInUse(debugBuild),
-            // One pairing for each motorcycle is a debug build's too: a release reads, logs and stores it off.
             // The Google head unit identity follows the rider's choice in every build.
             // The panel's type follows the rider's choice in every build (PanelChoice).
             tripperPod = tripperPodInUse(debugBuild),

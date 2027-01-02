@@ -85,7 +85,7 @@ class BikeLinksWiredTest {
         assertTrue("a choice that waits is on the screens as soon as something is on again", "} else if (BikeLinks.of(app).open) BikeWatch.refresh(app)" in steps)
         assertTrue("in a release a stop does nothing", "due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }" in steps)
         assertTrue("if (!due()) return@launch" in watch)
-        assertTrue("one left open ends by itself", "postDelayed({ settleBikes(app) }, BikeAddition.MOST_MS)" in steps)
+        assertTrue("one left open ends by itself", "armAddEnd(app)" in steps.substringAfter("internal fun addBike(").substringBefore("\n}\n"))
     }
 
     @Test
@@ -179,11 +179,11 @@ class BikeLinksWiredTest {
         assertTrue("override val free: Boolean get() = idle && trips.restoring.get() == 0 && !erasingBike.value" in text)
         assertTrue("override val idle: Boolean get() = nothingOn(app)" in text)
         assertTrue("also a Ligar that is beginning", "nothingOn(app: Context): Boolean = projectionOff(app) && TripWatch.runs?.run == null" in text)
-        assertTrue("BikeLinks.of(app).let { !it.asked.on && !it.starting } && ProjectionService.projection.value.let { it.phase == Phase.STOPPED && !it.stopping }" in code("bikes/BikeLinkSteps.kt").between("fun projectionOff(", "private fun settleBikes("))
+        assertTrue("BikeLinks.of(app).let { !it.asked.on && !it.starting } && ProjectionService.projection.value.let { it.phase == Phase.STOPPED && !it.stopping }" in code("bikes/BikeLinkSteps.kt").between("fun projectionOff(", "internal fun settleBikes("))
         inOrder(text.substringAfter("internal fun eraseMotorcycle("), "waitForNothing(app)", "BikeWatch.change(app)", ".erase(number)", "if (book.leaving == number) R.string.moto_delete_later else R.string.moto_delete_failed")
         assertTrue("if (!book.waits && book.leaving != null && !BikeLinks.comesBack(app)) BikeErasing(book, bikeThings(app, book, steps)).finish()" in text)
         inOrder(text.substringAfter("internal fun finishErasingSoon("), "waitForNothing(app)", "BikeWatch.change(app, due = { BikeBook.open(app).leaving != null })", "finishErasing(app, BikeBook.open(app), it)")
-        inOrder(code("bikes/BikeLinkSteps.kt").between("suspend fun followStops(", "private fun settleBikes("), "if (idle) {", "settleBikes(app)", "finishErasingSoon(app)", "} else if")
+        inOrder(code("bikes/BikeLinkSteps.kt").between("suspend fun followStops(", "internal fun settleBikes("), "if (idle) {", "settleBikes(app)", "finishErasingSoon(app)", "} else if")
         inOrder(
             code("bikes/BikeWatch.kt").between("fun start(", "fun choose("), "book.heedStart(", "finishErasing(app, book, steps)", "steps.start { migrateBikes(", "BikeLinks.of(app).begin()",
         )
