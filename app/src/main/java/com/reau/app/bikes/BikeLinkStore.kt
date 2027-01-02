@@ -24,8 +24,8 @@ internal data class BikeAddition(val type: PanelType, val back: Int, val sinceMs
 }
 
 /**
- * The pairings of the rider's motorcycles, by their numbers in the book: the ones in use too, so that nothing typed over one takes it away. [prefs] is an encrypted store of its own, out of the backup, which exists only once
- * the switch "Parear mais de uma moto" was on ([com.reau.app.settings.REauSettings.severalBikes]). Beside them is what is still to be done: the motorcycle [wanted] and the one being added ([adding]).
+ * The pairings of the rider's motorcycles, by their numbers in the book: the ones in use too, so that nothing typed over one takes it away. [prefs] is an encrypted store of its own, out of the backup, which only a debug
+ * build makes ([BikeLinks]). Beside them is what is still to be done: the motorcycle [wanted] and the one being added ([adding]).
  */
 @SuppressLint("ApplySharedPref", "UseKtx") // what is written is asked whether it was: the KTX edit does not say
 internal class BikeLinkStore(private val prefs: SharedPreferences) {
@@ -69,6 +69,20 @@ internal class BikeLinkStore(private val prefs: SharedPreferences) {
         else -> !prefs.contains(ADDING) || prefs.edit().remove(ADDING).commit()
     }
 
+    /** What the first start with a pairing for each motorcycle does was done ([takeOn]). */
+    var takenOn: Boolean
+        get() = prefs.getBoolean(TAKEN_ON, false)
+        set(value) {
+            prefs.edit().putBoolean(TAKEN_ON, value).commit()
+        }
+
+    /** The time of an addition ran out, and the rider has not been told ([BikeSwap.settle]). */
+    var late: Boolean
+        get() = prefs.getBoolean(LATE, false)
+        set(value) {
+            if (value) prefs.edit().putBoolean(LATE, true).commit() else if (prefs.contains(LATE)) prefs.edit().remove(LATE).commit()
+        }
+
     /** Something is still to be done. */
     val open: Boolean get() = prefs.contains(WANTED) || prefs.contains(ADDING)
 
@@ -77,11 +91,13 @@ internal class BikeLinkStore(private val prefs: SharedPreferences) {
         private const val ONE = "link."
         private const val WANTED = "wanted"
         private const val ADDING = "adding"
+        private const val TAKEN_ON = "taken_on"
+        private const val LATE = "late"
         private val shared = Once<BikeLinkStore>()
 
         fun open(context: Context): BikeLinkStore = shared.get { BikeLinkStore(KeystoreBackedPrefs.open(context.applicationContext, FILE)) }
 
-        /** The one that is there, if the switch ever was on: it is not made to be asked. */
+        /** The one that is there: it is not made to be asked. */
         fun made(context: Context): BikeLinkStore? = if (File(context.dataDir, "shared_prefs/$FILE.xml").exists()) open(context) else null
 
         /** Test-only: the next [open] makes a new one. */

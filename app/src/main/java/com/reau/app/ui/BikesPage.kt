@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.bikes.BikeShown
 import com.reau.app.bikes.BikesShown
+import com.reau.app.settings.PanelType
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.NavRow
 import com.reau.app.ui.components.REauTopBar
@@ -61,10 +62,15 @@ internal fun BikesPage(bikes: BikesShown, loose: Int, actions: BikesActions) {
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 SettingsGroup(null, null, bikes.all.map { bike -> { BikeRow(bike, bike.number == bikes.current, actions) } }, tag = "moto_rows")
-                Text(
-                    stringResource(R.string.moto_new_hint), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                // With the button that adds one there is nothing to explain; without it, and with both panels paired, another of the same panel needs the one there is to be forgotten.
+                if (actions.add == null) {
+                    val both = bikes.paired.size == PanelType.entries.size
+                    Text(
+                        stringResource(if (both) R.string.moto_new_hint_both else R.string.moto_new_hint),
+                        Modifier.padding(horizontal = 4.dp).testTag("moto_new_hint"),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 actions.add?.let { BikeAddRow(it) }
                 actions.connect?.let { BikeConnectRow(it) }
                 if (loose > 0) {

@@ -57,6 +57,12 @@ internal object PanelWait {
         if (of != null && of != current) keep(context, null, null)
     }
 
+    /** At a Ligar, before the mode is read: also that of an addition whose time ran out unseen. */
+    fun atLigar(context: Context) {
+        runCatching { BikeLinks.of(context).endLate() }
+        apply(context)
+    }
+
     /** With the projection stopped: changes the mode that waited, if one did. */
     fun apply(context: Context) {
         val app = context.applicationContext

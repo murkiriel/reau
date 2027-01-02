@@ -75,7 +75,7 @@ class BikeScreensWiredTest {
 
     @Test
     fun `the screens of the motorcycles never touch the connection, say nothing to a log, and read no file while composing`() {
-        val screens = listOf("ui/BikeDataScreen.kt", "ui/BikesPage.kt", "ui/BikesLoosePage.kt", "ui/BikeCard.kt", "ui/BikeRename.kt", "ui/BikeWords.kt", "ui/BikeAdd.kt", "ui/BikeDelete.kt", "bikes/BikesShown.kt")
+        val screens = listOf("ui/BikeDataScreen.kt", "ui/BikesPage.kt", "ui/BikesLoosePage.kt", "ui/BikeCard.kt", "ui/BikeRename.kt", "ui/BikeWords.kt", "ui/BikeAdd.kt", "ui/BikeAddScreen.kt", "ui/BikeDelete.kt", "bikes/BikesShown.kt")
         for (name in screens) {
             val text = source(name)
             for (never in listOf("Log.", "RideDiagnostics", "ProjectionService", "DashPairing", "PodStore", "WifiManager", "Bluetooth")) {
@@ -91,7 +91,7 @@ class BikeScreensWiredTest {
         val app = source("REauApp.kt")
         assertTrue(app.indexOf("PanelWait.apply(this)") in 0 until app.indexOf("var settings = SettingsStore.open(this).load()"))
         val service = source("service/ProjectionService.kt")
-        assertTrue("if (controller.state.phase == Phase.STOPPED) runCatching { com.reau.app.bikes.PanelWait.apply(this) }\n        SidesChoice.podMode(card)" in service)
+        assertTrue("if (controller.state.phase == Phase.STOPPED) runCatching { com.reau.app.bikes.PanelWait.atLigar(this) }\n        SidesChoice.podMode(card)" in service)
         val watch = source("bikes/BikeWatch.kt")
         assertTrue("if (stopped) runCatching { PanelWait.apply(app) }" in watch)
         // While it lets go of everything a mode waits, and no motorcycle can begin to be added: what was asked for then is done once that is over.
@@ -127,7 +127,7 @@ class BikeScreensWiredTest {
         val screen = source("ui/BikeDataScreen.kt")
         val note = screen.substringAfter("private fun bikeNote(").substringBefore("\n}\n")
         val order = listOf(
-            "bikes == null -> null", "bikes.adding != null -> stringResource(R.string.moto_adding)", "waiting == shown.number || bikes.pending -> stringResource(R.string.moto_mode_later)",
+            "bikes == null -> null", "shown == null -> null", "waiting == shown.number || bikes.pending -> stringResource(R.string.moto_mode_later)",
             "paired != null && bikes.linked -> stringResource(if (shown.here) R.string.moto_connects_other else R.string.moto_pair_again, paired)",
             "paired != null -> stringResource(R.string.moto_still_paired, paired)",
         ).map { note.indexOf(it) }
@@ -138,12 +138,18 @@ class BikeScreensWiredTest {
     fun `a motorcycle is added before its panel's mode is changed, only with the projection off, and given up by choosing the one there was`() {
         val screen = source("ui/BikeDataScreen.kt")
         val one = screen.substringAfter("fun addOne(type: PanelType) {").substringBefore("\n    }\n")
-        assertTrue(one, one.indexOf("addBike(context, type)") in 0 until one.indexOf("if (type != inUse) save(PanelChoice.withType(settings, type))"))
-        assertTrue("bikeAdd(bikes, stopped, ::addOne) { bikes?.all?.firstOrNull { it.number == bikes.before }?.let(::choose) ?: stopAddingBike(context) }" in screen)
+        assertTrue(one, "startAdding(context, type) { if (type != inUse) save(PanelChoice.withType(settings, type)) }" in one)
+        assertEquals("the mode is changed by no other way", 1, Regex("""save\(""").findAll(one).count())
+        val start = source("ui/BikeAdd.kt").substringAfter("internal fun startAdding(").substringBefore("\n}\n")
+        assertTrue(start, "if (yes) began() else Toast.makeText(" in start && "if (projectionOff(app)) R.string.trip_way_failed else R.string.moto_add_running" in start)
+        val steps = source("bikes/BikeLinkSteps.kt").substringAfter("internal fun addBike(").substringBefore("\n}\n")
+        assertTrue(steps, "val began = BikeLinks.of(app).add(type)" in steps && "then(began)" in steps)
+        assertTrue("val stop: () -> Unit = { bikes?.all?.firstOrNull { it.number == bikes.before }?.let(::choose) ?: stopAddingBike(context) }" in screen)
+        assertTrue("val add = bikeAdd(bikes, stopped, ::addOne)" in screen)
         val add = source("ui/BikeAdd.kt")
-        assertTrue("without the switch there is nothing of it", "if (bikes?.linked != true) return null" in add)
-        assertTrue("if (asking && stopped && !going) {\n        DialogTheme {" in add)
-        assertTrue("BikeAdd(going, enabled = stopped || going) { if (going) onStop() else asking = true }" in add)
+        assertTrue("in a release there is nothing of it", "if (bikes?.linked != true) return null" in add)
+        assertTrue("if (asking && stopped && bikes.adding == null) {\n        DialogTheme {" in add)
+        assertTrue("return BikeAdd(enabled = stopped) { asking = true }" in add)
         assertTrue("actions.add?.let { BikeAddRow(it) }" in source("ui/BikesPage.kt"))
         assertTrue("} else if (add?.enabled == true) {" in source("ui/BikeCard.kt"))
     }
@@ -154,6 +160,100 @@ class BikeScreensWiredTest {
         assertTrue("Shortcut.BIKE_DATA -> BikeTile(bikeAddingTile() ?: podData, wifi, extras, say, modifier)" in source("ui/MainShortcutRows.kt"))
         assertTrue("return bikes?.adding?.let { PodDataTile(true, stringResource(R.string.moto_adding_short)) }" in source("ui/BikeAdd.kt"))
         assertTrue("com.reau.app.ui.FollowBikeSwaps { dashSearch.again() }" in source("MainActivity.kt"))
+    }
+
+    @Test
+    fun `while one is being added its page takes the place of the motorcycle's, with the main screen's Ligar, and only its button gives it up`() {
+        val screen = source("ui/BikeDataScreen.kt")
+        val pages = screen.substringAfter("    when {\n")
+        assertTrue("before any other page", pages.trimStart().startsWith("all?.adding != null -> BikeAddRoute(all, host, stop, ::toData)"))
+        assertTrue("BikeAddOver(all)" in screen)
+        val route = source("ui/BikeAddScreen.kt")
+        assertTrue("LaunchedEffect(Unit) { onShown() }" in route)
+        assertTrue("BikeAddActions(onStop, host.onToggle, host.onBack, onName = { byHand = it; host.dash.onName(it) })," in route)
+        assertTrue("if (minutes == 0 && stopped) endLateBikeAdd(context)" in route)
+        assertTrue("PrimaryPowerButton(ui.on, { null }, actions.onToggle, stopping = ui.stopping)" in route)
+        assertTrue("REauTopBar(stringResource(R.string.moto_add_title), actions.onBack," in route)
+        assertFalse("back does not give it up", "BackHandler" in route)
+        assertTrue("permissionRows = { permissionRows }, activity = this, toggle = { toggle(projection) }," in source("MainActivity.kt"))
+        assertTrue(
+            "com.reau.app.ui.AddDashName(live.pairing.ssid) { live.actions.onPairing(live.pairing.copy(ssid = it)) },"
+                in source("MainScreens.kt"),
+        )
+        assertTrue("internal fun endLateBikeAdd(context: Context) = settleBikes(context.applicationContext)" in source("bikes/BikeLinkSteps.kt"))
+        assertTrue("heardBikeAddOver(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).heardAddOver() }" in source("bikes/BikeLinkSteps.kt"))
+    }
+
+    @Test
+    fun `the Dash's name is typed on the page of the one being added with the field of the Wi-Fi screen, and only saving writes it`() {
+        val route = source("ui/BikeAddScreen.kt")
+        assertTrue("if (naming) DashNameDialog({ naming = false; actions.onName(it) }) { naming = false }" in route)
+        assertTrue("under = if (pod) null else ({ TypeName(onName) }))" in route)
+        assertTrue("AddSteps(ui) { naming = true }" in route)
+        assertTrue("val typed = host.dash.name.takeIf { found && (it == byHand || it == DashSighting.enteredName) }" in route)
+        assertTrue("ui.typed != null -> stringResource(R.string.pairing_known_title) to ui.typed" in route)
+        assertTrue("typed?.let(SsidMask::of))," in route)
+        assertTrue("val found = type == PanelType.DASH && DashName.isDashName(host.dash.name)\n" in route)
+        val wifi = source("ui/DashNameField.kt")
+        val typing = source("ui/WifiScreen.kt") + wifi
+        assertEquals("one field, for both places", 2, Regex("""\sDashNameField\(\s*typed,""").findAll(typing).count())
+        val dialog = wifi.substringAfter("internal fun DashNameDialog(").substringBefore("\n}\n")
+        assertTrue("if (given.isNotEmpty()) onSave(given)" in dialog)
+        assertTrue("given = typed.trim()" in dialog)
+        assertTrue("SuggestWhenLeft { given.isNotEmpty() }" in dialog)
+        assertTrue("EnterNameWhenScreenLeft { given }" in dialog)
+        assertTrue("DashNameField(typed, { typed = it }, onDone = save)" in dialog)
+        assertTrue("TextButton(onCancel, " in dialog && "onDismissRequest = onCancel," in dialog)
+        assertTrue("modifier = Modifier.countsAsTouch()," in dialog)
+        assertEquals("cancelling writes nothing", 1, Regex("""onSave\(""").findAll(dialog).count())
+    }
+
+    @Test
+    fun `a Ligar undoes an addition whose time ran out before it reads the panel's mode`() {
+        val start = source("service/ProjectionService.kt").substringAfter("private fun podModeNow(").substringBefore("}.getOrDefault(false)")
+        assertTrue(start, start.indexOf("PanelWait.atLigar(this)") in 0 until start.indexOf("SidesChoice.podMode"))
+        val wait = source("bikes/PanelWait.kt").substringAfter("fun atLigar(").substringBefore("\n    }\n")
+        assertTrue(wait, wait.indexOf("BikeLinks.of(context).endLate()") in 0 until wait.indexOf("apply(context)"))
+    }
+
+    @Test
+    fun `the end of the time is waited for from the beginning of an addition and from the app's start, again after an early look`() {
+        val steps = source("bikes/BikeLinkSteps.kt")
+        val add = steps.substringAfter("internal fun addBike(").substringBefore("\n}\n")
+        assertTrue(add, add.indexOf(".add(type)") in 0 until add.indexOf("armAddEnd(app)"))
+        val arm = steps.substringAfter("internal fun armAddEnd(").substringBefore("\n}\n")
+        assertTrue(arm, "addEndsIn(System.currentTimeMillis()) ?: return" in arm)
+        assertTrue(arm, arm.indexOf("settleBikes(app)") in 0 until arm.indexOf("BikeWatch.change(app) { armAddEnd(app) }") && "}, left)" in arm)
+        val watch = source("bikes/BikeWatch.kt")
+        assertTrue(watch.indexOf("BikeLinks.of(app).begin()") in 0 until watch.indexOf("runCatching { armAddEnd(app) }"))
+    }
+
+    @Test
+    fun `the page of the one being added says that the others stay and that REau goes to none of them meanwhile`() {
+        val route = source("ui/BikeAddScreen.kt")
+        assertTrue("stringResource(R.string.moto_add_kept) + \" \" + stringResource(R.string.moto_add_others_wait)" in route)
+        for (folder in listOf("values", "values-pt", "values-es", "values-it", "values-fr", "values-de", "values-in", "values-hi", "values-th", "values-ko")) {
+            assertTrue(folder, "name=\"moto_add_others_wait\"" in File("src/main/res/$folder/strings.xml").readText())
+        }
+    }
+
+    @Test
+    fun `the page of the one being added shows what keeps it from connecting with the cards of the main screen and the help of the Wi-Fi screen`() {
+        val troubles = source("BikeAddTroubles.kt")
+        assertTrue("for (warning in addTroubles(state)) Warning(warning, state, { live.activity.openAndroidAutoSettings() }, extras)" in troubles)
+        assertTrue("if (help == DashFindingLook.Help.ALLOW_LIST || help == DashFindingLook.Help.LOCATION_OFF) FindingHelp(help, live.actions, openWifi)" in troubles)
+        assertTrue("if (type != PanelType.DASH || found) return" in troubles)
+        assertTrue("troubles = { type, found -> BikeAddTroubles(live, type, found) }," in source("MainScreens.kt"))
+        val route = source("ui/BikeAddScreen.kt")
+        assertTrue(") { host.troubles(type, found) }" in route)
+        assertTrue("NewBikeCard(ui, actions.onStop)\n                troubles()\n" in route)
+    }
+
+    @Test
+    fun `what explains that a new one shows up leaves with the button that adds one`() {
+        val page = source("ui/BikesPage.kt")
+        assertTrue("if (actions.add == null) {\n                    val both = bikes.paired.size == PanelType.entries.size" in page)
+        assertTrue("stringResource(if (both) R.string.moto_new_hint_both else R.string.moto_new_hint)" in page)
     }
 
     @Test
@@ -174,7 +274,7 @@ class BikeScreensWiredTest {
         }
         assertTrue("REauTheme(dark = LocalREauNight.current, content = content)" in source("ui/BikeRename.kt"))
         // Every dialog of the screens of the motorcycles and of what they erase or forget is one of these, or is drawn inside a page that has the theme.
-        val themed = mapOf("ui/BikeRename.kt" to "DialogTheme {", "ui/BikesLoosePage.kt" to "DialogTheme {")
+        val themed = mapOf("ui/BikeAddScreen.kt" to "DialogTheme {", "ui/BikeRename.kt" to "DialogTheme {", "ui/BikesLoosePage.kt" to "DialogTheme {")
         val files = main.resolve("ui").listFiles().orEmpty().filter { (it.name.startsWith("Bike") || it.name == "TripMoto.kt") && "AlertDialog(" in it.readText() }
         assertEquals(themed.keys, files.mapTo(HashSet()) { "ui/${it.name}" })
         // The questions of erasing and of forgetting the Pod are asked from within pages that begin with AppTheme.

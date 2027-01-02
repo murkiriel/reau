@@ -50,7 +50,7 @@ class BikeLinksWiredTest {
     @Test
     fun `who forgets a panel holds the others before the projection stops, and lets them go if it was not forgotten`() {
         val main = code("MainActivity.kt")
-        inOrder(main.between("onForgetDash = {", "onBack = onBack"), "} else {", ".holdForForget()", "ProjectionService.stop(this)", "forgetDash(app, pairingStore)")
+        inOrder(main.between("onForgetDash = {", "onBack = onBack"), ".holdForForget()", "ProjectionService.stop(this)", "forgetDash(app, pairingStore)")
         // What is kept of it goes before the panel does: in the other order an app that ended between the two would put it back.
         inOrder(
             main.substringAfter("private fun forgetDash("), ".forgets(com.reau.app.settings.PanelType.DASH)", "val name = pairingStore.ssid", "pairingStore.forget()", "BikeWatch.forgetDash(context, name)",
@@ -83,9 +83,9 @@ class BikeLinksWiredTest {
         assertTrue("the first look is the app's start, and no stop", "projection.map { it.phase == Phase.STOPPED && !it.stopping }.distinctUntilChanged().drop(1).collect" in steps)
         assertTrue("if (idle) { Handler(Looper.getMainLooper()).post { settleBikes(app) }" in steps.replace(Regex("\\s+"), " "))
         assertTrue("a choice that waits is on the screens as soon as something is on again", "} else if (BikeLinks.of(app).open) BikeWatch.refresh(app)" in steps)
-        assertTrue("with the switch off a stop does nothing", "due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }" in steps)
+        assertTrue("in a release a stop does nothing", "due = { BikeLinks.of(app).open }) { BikeLinks.of(app).settle() }" in steps)
         assertTrue("if (!due()) return@launch" in watch)
-        assertTrue("one left open ends by itself", "postDelayed({ settleBikes(app) }, BikeAddition.MOST_MS)" in steps)
+        assertTrue("one left open ends by itself", "armAddEnd(app)" in steps.substringAfter("internal fun addBike(").substringBefore("\n}\n"))
     }
 
     @Test
@@ -99,26 +99,22 @@ class BikeLinksWiredTest {
     @Test
     fun `a Ligar is said before it reads the panel, and nothing of that can stop it`() {
         inOrder(
-            code("service/ProjectionService.kt").between("private fun podModeNow(", "private fun resumeSwitchOn("), "runCatching {", "com.reau.app.bikes.BikeLinks.ligarAsked(this)", "PanelWait.apply(this)", "SidesChoice.podMode(card)",
+            code("service/ProjectionService.kt").between("private fun podModeNow(", "private fun resumeSwitchOn("), "runCatching {", "com.reau.app.bikes.BikeLinks.ligarAsked(this)", "PanelWait.atLigar(this)", "SidesChoice.podMode(card)",
         )
         assertTrue("runCatching { of(context).asked.begin() }" in code("bikes/BikeLinks.kt"))
     }
 
     @Test
-    fun `the switch and the panel of the settings reach the pairings`() {
-        assertTrue(
-            "a build without the switch does not read it",
-            "on = { BuildConfig.DEBUG && runCatching { SettingsStore.open(app).load().severalBikesInUse() }.getOrDefault(false) }," in code("bikes/BikeLinks.kt"),
-        )
+    fun `a debug build keeps a pairing for each motorcycle, and the panel of the settings reaches the pairings`() {
+        assertTrue("always in a debug build, never in a release", "on = { BuildConfig.DEBUG }," in code("bikes/BikeLinks.kt"))
         assertTrue("nor does it look for what is kept", "made = { if (BuildConfig.DEBUG) BikeLinkStore.made(app) else null }," in code("bikes/BikeLinks.kt"))
         val chosen = code("bikes/BikeWatch.kt").between("fun panelChosen(", "fun refresh(")
         inOrder(
-            chosen, "if (after.severalBikes != before.severalBikes) bikeLinksSwitched(context)", "if (after.tripperPod == before.tripperPod) return",
+            chosen, "if (after.tripperPod == before.tripperPod) return",
             "step { on -> on && adds(type) } != true) it.panelChosen(type)",
         )
         val steps = code("bikes/BikeLinkSteps.kt")
-        assertTrue("bikeLinksSwitched(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).switched() }" in steps)
-        assertTrue("BikeWatch.change(app) { BikeLinks.of(app).add(type) }" in steps)
+        assertTrue("val began = BikeLinks.of(app).add(type)" in steps)
         assertTrue("stopAddingBike(context: Context) = BikeWatch.change(context) { BikeLinks.of(context).stopAdding() }" in steps)
     }
 
@@ -126,7 +122,9 @@ class BikeLinksWiredTest {
     fun `the running app gives the pairings its own stores, the clock that outlives the process and the real projection`() {
         val links = code("bikes/BikeLinks.kt")
         assertTrue("val slots = linkSlots(DashPairing.open(app), PodStore.open(app))" in links)
-        assertTrue("BikeSwap(book, kept, places, SwapWorld(idle, System::currentTimeMillis))" in links)
+        assertTrue("val world = SwapWorld(idle, System::currentTimeMillis)" in links && "BikeSwap(book, kept, places, world)" in links)
+        val back = links.substringAfter("world.expired = { bike ->").substringBefore("BikeSwap(")
+        assertTrue("the panel's mode comes back, on the disk first", "PanelWait.keep(app, bike.number, bike.type, atOnce = true)" in back && "if (idle()) PanelWait.apply(app)" in back)
         assertTrue("projection = { ProjectionService.projection.value }," in links)
         val shelf = code("bikes/BikeShelves.kt").between("internal fun bikeShelf(", "internal fun bikeSources(")
         inOrder(shelf, "BikeShelf = LinkedShelf(", "TripWatch.store(app).joinBikes(from, into) && DashReadingsStore.open(app).join(from, into)", "BikeLinks.of(app),")
@@ -181,11 +179,11 @@ class BikeLinksWiredTest {
         assertTrue("override val free: Boolean get() = idle && trips.restoring.get() == 0 && !erasingBike.value" in text)
         assertTrue("override val idle: Boolean get() = nothingOn(app)" in text)
         assertTrue("also a Ligar that is beginning", "nothingOn(app: Context): Boolean = projectionOff(app) && TripWatch.runs?.run == null" in text)
-        assertTrue("BikeLinks.of(app).let { !it.asked.on && !it.starting } && ProjectionService.projection.value.let { it.phase == Phase.STOPPED && !it.stopping }" in code("bikes/BikeLinkSteps.kt").between("fun projectionOff(", "private fun settleBikes("))
+        assertTrue("BikeLinks.of(app).let { !it.asked.on && !it.starting } && ProjectionService.projection.value.let { it.phase == Phase.STOPPED && !it.stopping }" in code("bikes/BikeLinkSteps.kt").between("fun projectionOff(", "internal fun settleBikes("))
         inOrder(text.substringAfter("internal fun eraseMotorcycle("), "waitForNothing(app)", "BikeWatch.change(app)", ".erase(number)", "if (book.leaving == number) R.string.moto_delete_later else R.string.moto_delete_failed")
         assertTrue("if (!book.waits && book.leaving != null && !BikeLinks.comesBack(app)) BikeErasing(book, bikeThings(app, book, steps)).finish()" in text)
         inOrder(text.substringAfter("internal fun finishErasingSoon("), "waitForNothing(app)", "BikeWatch.change(app, due = { BikeBook.open(app).leaving != null })", "finishErasing(app, BikeBook.open(app), it)")
-        inOrder(code("bikes/BikeLinkSteps.kt").between("suspend fun followStops(", "private fun settleBikes("), "if (idle) {", "settleBikes(app)", "finishErasingSoon(app)", "} else if")
+        inOrder(code("bikes/BikeLinkSteps.kt").between("suspend fun followStops(", "internal fun settleBikes("), "if (idle) {", "settleBikes(app)", "finishErasingSoon(app)", "} else if")
         inOrder(
             code("bikes/BikeWatch.kt").between("fun start(", "fun choose("), "book.heedStart(", "finishErasing(app, book, steps)", "steps.start { migrateBikes(", "BikeLinks.of(app).begin()",
         )

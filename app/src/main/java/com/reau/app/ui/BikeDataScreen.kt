@@ -25,7 +25,6 @@ import com.reau.app.bikes.BikeWatch
 import com.reau.app.bikes.BikesShown
 import com.reau.app.bikes.PanelAnswer
 import com.reau.app.bikes.PanelWait
-import com.reau.app.bikes.addBike
 import com.reau.app.bikes.panelAnswer
 import com.reau.app.bikes.stopAddingBike
 import com.reau.app.settings.PanelChoice
@@ -53,13 +52,13 @@ private enum class BikePage { DATA, LIST, LOOSE }
 
 /**
  * "Dados da moto" with the motorcycles around it: [data] draws the page itself, and over it come "Minhas motos", "Trajetos sem moto" and the nickname's question. To choose a motorcycle changes what the whole app shows,
- * and always the panel's mode too, so that the card is never of one panel and the settings of the other: now with the projection [stopped] or when it stops ([PanelWait]); the connection is never touched from here. With the switch "Parear mais de uma moto" it follows the choice by itself, and another
- * motorcycle can be added ([BikeAdd]). Without it, the first one of the other panel is connected from the list ([BikeConnect]). With [leaveList] the page opens on "Minhas motos", and back from it leaves by that.
+ * and always the panel's mode too, so that the card is never of one panel and the settings of the other: now with the projection [stopped] or when it stops ([PanelWait]); the connection is never touched from here. In a debug build it follows the choice by itself, and another
+ * motorcycle can be added ([BikeAdd]): while one is, this page is the one of its steps ([BikeAddRoute]). In a release, the first one of the other panel is connected from the list ([BikeConnect]). With [leaveList] the page opens on "Minhas motos", and back from it leaves by that.
  */
 @Composable
 internal fun BikeDataScreen(
     settings: REauSettings, save: (REauSettings) -> Unit, stopped: Boolean, pod: Boolean, onShareLogs: () -> Unit, leaveList: (() -> Unit)? = null,
-    data: @Composable (BikeOnData?) -> Unit,
+    host: BikeAddHost, data: @Composable (BikeOnData?) -> Unit,
 ) {
     val context = LocalContext.current
     val status by TripWatch.status.collectAsStateWithLifecycle()
@@ -83,13 +82,13 @@ internal fun BikeDataScreen(
         toData()
     }
     fun addOne(type: PanelType) {
-        addBike(context, type)
-        if (type != inUse) save(PanelChoice.withType(settings, type))
+        startAdding(context, type) { if (type != inUse) save(PanelChoice.withType(settings, type)) }
         toData()
     }
     val shown = bikes?.shown
     // To give up is to choose the one there was, with the mode of its panel.
-    val add = bikeAdd(bikes, stopped, ::addOne) { bikes?.all?.firstOrNull { it.number == bikes.before }?.let(::choose) ?: stopAddingBike(context) }
+    val stop: () -> Unit = { bikes?.all?.firstOrNull { it.number == bikes.before }?.let(::choose) ?: stopAddingBike(context) }
+    val add = bikeAdd(bikes, stopped, ::addOne)
     val note = bikeNote(bikes, waiting)
     val connect = bikeConnect(bikes, stopped) {
         choosePanel(context, settings, it, save)
@@ -97,6 +96,7 @@ internal fun BikeDataScreen(
     }
     val all = bikes
     when {
+        all?.adding != null -> BikeAddRoute(all, host, stop, ::toData)
         all == null || all.all.isEmpty() || page == BikePage.DATA -> data(
             all?.takeIf { it.all.isNotEmpty() }?.let { BikeOnData(it, note, { renaming = shown?.number }, { page = BikePage.LIST }, add, connect != null) },
         )
@@ -114,6 +114,7 @@ internal fun BikeDataScreen(
         else -> LooseTrips(loose, all, settings, pod, onShareLogs) { page = BikePage.LIST }
     }
     BikeDialogs(all?.all?.firstOrNull { it.number == renaming }, stopped) { renaming = null }
+    BikeAddOver(all)
 }
 
 /** The line under the card: what is open or waits ([waiting]: the motorcycle whose panel's mode does), or which motorcycle the connection goes to when it is not this one; null with nothing to say. */
@@ -123,7 +124,6 @@ private fun bikeNote(bikes: BikesShown?, waiting: Int?): String? {
     val paired = stillPaired(bikes)?.let { bikeTitle(it) }
     return when {
         bikes == null -> null
-        bikes.adding != null -> stringResource(R.string.moto_adding)
         shown == null -> null
         waiting == shown.number || bikes.pending -> stringResource(R.string.moto_mode_later)
         paired != null && bikes.linked -> stringResource(if (shown.here) R.string.moto_connects_other else R.string.moto_pair_again, paired)

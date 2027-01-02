@@ -49,6 +49,8 @@ internal data class Live(
     /** Whether REau may read the Wi-Fi list now, and whether the phone's Wi-Fi radio is off: the Wi-Fi screen's. */
     val scanAllowed: () -> Boolean,
     val wifiRadioOff: () -> Boolean,
+    /** Ligar, or Desligar with the projection on: what the main screen's button does. */
+    val toggle: () -> Unit,
     val permissionRows: () -> List<com.reau.app.settings.AppPermissions.Row>,
     val activity: MainActivity,
 )
@@ -127,7 +129,7 @@ internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Compo
  * paused, and [atResume] (what the activity read at its last return) would stay as it was.
  */
 @androidx.compose.runtime.Composable
-private fun locationOffSeen(activity: MainActivity, atResume: Boolean): Boolean {
+internal fun locationOffSeen(activity: MainActivity, atResume: Boolean): Boolean {
     val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
     return androidx.compose.runtime.remember(atResume, focused) { com.reau.app.ui.LocationSwitch.read(activity) }
 }
@@ -177,6 +179,11 @@ private fun BikeData(nav: Nav, live: Live) {
         pod = com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),
         onShareLogs = { com.reau.app.util.DiagnosticsExport.shareFrom(live.activity, withRecordings = false) },
         leaveList = { nav.page = SettingsPage.NONE }.takeIf { nav.page == SettingsPage.BIKES },
+        host = com.reau.app.ui.BikeAddHost(
+            com.reau.app.ui.AddDashName(live.pairing.ssid) { live.actions.onPairing(live.pairing.copy(ssid = it)) },
+            live.projection, live.state().podPinTriesLeft, live.toggle,
+            troubles = { type, found -> BikeAddTroubles(live, type, found) },
+        ) { nav.page = SettingsPage.NONE },
     ) { motos ->
         com.reau.app.ui.WifiScreen(
             settings, live.pairing, live.actions, live.scanAllowed(),

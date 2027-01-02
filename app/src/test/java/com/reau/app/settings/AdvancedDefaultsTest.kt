@@ -81,7 +81,7 @@ class AdvancedDefaultsTest {
         assertEquals(5 + Advanced.TRIALS.size, Advanced.shown(debugBuild = true).size)
         assertEquals(9, Advanced.TRIALS.size)
         assertEquals(Advanced.shown(debugBuild = false).take(2), Advanced.shown(debugBuild = true).take(2))
-        assertEquals(setOf("resume_after_kill", "quiet_reaction", "several_bikes") + Advanced.TRIALS, Advanced.ALL.toSet() - Advanced.RELEASE_SHOWN.toSet())
+        assertEquals(setOf("resume_after_kill", "quiet_reaction") + Advanced.TRIALS, Advanced.ALL.toSet() - Advanced.RELEASE_SHOWN.toSet())
     }
 
     @Test

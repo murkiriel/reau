@@ -17561,7 +17561,7 @@ MUTATIONS += [
     ("26/12 Saída parada: o laço volta a agir sobre o painel quando a saída para", MAIN + "stream/VideoLoop.kt",
      "        write = log,\n        stalledEnded = ", "        write = { log(it); if (\"output stalled\" in it) dash.keyframeStarting() },\n        stalledEnded = ", STALLN),
     ("26/12 Saída parada: o grupo Avançado volta a ter a chave", MAIN + "settings/Advanced.kt",
-     "QUIET_REACTION, SEVERAL_BIKES,\n", "QUIET_REACTION, SEVERAL_BIKES, \"react_stalled_output\",\n", STALLN + ["AdvancedGroupTest"]),
+     "QUIET_REACTION,\n", "QUIET_REACTION, \"react_stalled_output\",\n", STALLN + ["AdvancedGroupTest"]),
 ]
 
 
@@ -20480,10 +20480,9 @@ MUTATIONS += [
      "Headline.DASH_ASK_SPENT -> R.string.headline_dash_gave_up to R.string.notif_text_dash_gave_up", "Headline.DASH_ASK_SPENT -> R.string.headline_dash_gave_up to R.string.notif_text_dash_searching", ["ProjectionMachineFirstJoinTest"]),
     ("Pedido gasto: o link do serviço não é ouvido", MAIN + "service/LiveSides.kt",
      "        up.onAskSpent { report(ProjectionEvent.DashAskSpent(it)) }\n", "", ["AndroidAutoHoldTest"]),
-    ("Esquecer o painel: a busca não recomeça", MAIN + "MainActivity.kt",
-     "setPairing(cleared.toUi()).also { dashSearch.again() }", "setPairing(cleared.toUi())", ["DashSearchTest"]),
+    ('Esquecer o painel: a busca não recomeça', MAIN + 'MainActivity.kt', 'setPairing(cleared).also { dashSearch.again() }', 'setPairing(cleared)', ['DashSearchTest']),
     ("Esquecer o painel: com a projeção ligada a tela não é avisada", MAIN + "MainActivity.kt",
-     "if (!isDestroyed) forgotten(setPairing, cleared)", "if (!isDestroyed) setPairing(cleared.toUi())", ["DashSearchTest"]),
+     "if (!isDestroyed) forgotten(setPairing, cleared)", "if (!isDestroyed) setPairing(cleared)", ["DashSearchTest"]),
     ("Esquecer o painel: com a projeção ligada só a tela já fechada é avisada", MAIN + "MainActivity.kt",
      "if (!isDestroyed) forgotten(setPairing, cleared)", "if (isDestroyed) forgotten(setPairing, cleared)", ["DashSearchTest"]),
     ("Trocar o Pod pelo painel: a busca não recomeça", MAIN + "DashSearch.kt",
@@ -21120,9 +21119,9 @@ MUTATIONS += [
      'remember(atResume, focused)', 'remember(atResume)', ['DashFindingLookTest']),
     ('Item 24: a tela não diz como ligar a Localização', MAIN + "ui/WifiScreen.kt",
      'LOCATION_OFF -> LocationOff()', 'LOCATION_OFF -> Searching()', ['DashFindingLookTest']),
-    ('Item 24 (sugestão): nome digitado não vira sugestão ao sair da tela', MAIN + "ui/WifiScreen.kt",
+    ('Item 24 (sugestão): nome digitado não vira sugestão ao sair da tela', MAIN + "ui/DashNameField.kt",
      'DisposableEffect(Unit) { onDispose { suggest() } }', 'DisposableEffect(Unit) { onDispose { } }', ['SavePairingTest']),
-    ('Item 24 (sugestão): nome digitado não vira sugestão ao sair do app', MAIN + "ui/WifiScreen.kt",
+    ('Item 24 (sugestão): nome digitado não vira sugestão ao sair do app', MAIN + "ui/DashNameField.kt",
      'LifecycleEventEffect(Lifecycle.Event.ON_STOP) { suggest() }', 'LifecycleEventEffect(Lifecycle.Event.ON_STOP) { }', ['SavePairingTest']),
     ('Item 24 (sugestão): nome digitado nunca é contado como digitado', MAIN + "ui/WifiScreen.kt",
      'SuggestWhenLeft { typed.isNotBlank() }', 'SuggestWhenLeft { false }', ['SavePairingTest']),
@@ -25731,7 +25730,7 @@ MUTATIONS += [
     ('Motos telas: a troca que esperava nao muda os ajustes', MAIN + 'bikes/PanelWait.kt',
      'settings.save(PanelChoice.withType(before, type))', 'settings.save(before)', ['PanelWaitTest']),
     ('Motos telas: o Ligar nao leva a troca que esperava', MAIN + 'service/ProjectionService.kt',
-     'if (controller.state.phase == Phase.STOPPED) runCatching { com.reau.app.bikes.PanelWait.apply(this) }', 'Unit', ['BikeScreensWiredTest']),
+     'if (controller.state.phase == Phase.STOPPED) runCatching { com.reau.app.bikes.PanelWait.atLigar(this) }', 'Unit', ['BikeScreensWiredTest']),
     ('Motos telas: a partida do processo nao leva a troca que esperava', MAIN + 'REauApp.kt',
      'runCatching { com.reau.app.bikes.PanelWait.apply(this) }', 'Unit', ['BikeScreensWiredTest']),
     ('Motos telas: o lote avisa a cada trajeto', MAIN + 'trips/TripRecorder.kt',
@@ -25774,19 +25773,7 @@ MUTATIONS += [
     ("Motos: o Desfazer da barra some no fundo claro", MAIN + "ui/theme/Color.kt", "inversePrimary = OuroTextoNoClaro", "inversePrimary = Ouro", ["BrandContrastTest"]),
 ]
 
-# A chave "Parear mais de uma moto" (Ajustes → Avançado, só no REau Dev, nasce desligada).
-_MB = ["SeveralBikesSettingTest", "AdvancedDefaultsTest", "AdvancedGroupTest"]
-MUTATIONS += [
-    ("Varias motos, chave: nasce ligada", MAIN + "settings/REauSettings.kt", "val severalBikes: Boolean = false,", "val severalBikes: Boolean = true,", _MB),
-    ("Varias motos, chave: o app publicado obedece ao guardado", MAIN + "settings/REauSettings.kt", "debugBuild && severalBikes", "severalBikes", _MB),
-    ("Varias motos, chave: o app publicado guarda ligada", MAIN + "settings/REauSettings.kt",
-     "            severalBikes = severalBikesInUse(debugBuild),\n", "", _MB),
-    ("Varias motos, chave: a escolha nao e guardada", MAIN + "settings/SettingsStore.kt", "            putBoolean(Advanced.SEVERAL_BIKES, s.severalBikes)\n", "", _MB),
-    ("Varias motos, chave: a linha aparece no app publicado", MAIN + "settings/Advanced.kt",
-     "listOf(GOOGLE_HEAD_UNIT, VEHICLE)", "listOf(GOOGLE_HEAD_UNIT, VEHICLE, SEVERAL_BIKES)", _MB),
-]
-
-# Um pareamento para cada moto (a chave "Parear mais de uma moto"): o que se guarda, quando a conexao muda de moto e o que a busca deixa passar.
+# Um pareamento para cada moto (so no REau Dev): o que se guarda, quando a conexao muda de moto e o que a busca deixa passar.
 _MSW = ["BikeSwapTest"]
 _MT = ["BikeTurnsTest"]
 _ML = ["BikeLinkTest"]
@@ -25817,7 +25804,7 @@ MUTATIONS += [
      "return !held.proven && kept.has(owner.number) || kept.keep(owner.number, held)", "return kept.keep(owner.number, held)", _MSW),
     ("Varias motos, lugar: o guardado e refeito de menos", MAIN + "bikes/BikePlaces.kt", "if (!kept.has(bike.number) && bike.type", "if (bike.type", _MSW),
     ("Varias motos, lugar: guarda de menos com o nome ilegivel", MAIN + "bikes/BikePlaces.kt", "if (!kept.has(bike.number) && bike.type in whole)", "if (!kept.has(bike.number))", _MSW),
-    ("Varias motos, lugar: a aprovada antes da chave pede de novo ao Android", MAIN + "bikes/BikePlaces.kt", "BikeLink(id, proven = slot.joined(id))", "BikeLink(id)", _MSW),
+    ('Varias motos, lugar: a aprovada antes da chave pede de novo ao Android', MAIN + 'bikes/BikePlaces.kt', 'BikeLink(id, password, slot.joined(id))', 'BikeLink(id, password)', ['BikeSwapTest']),
     ("Varias motos, lugar: o vazio nunca e preenchido", MAIN + "bikes/BikePlaces.kt", "held == null -> bike?.takeIf { it.type == type && kept.has(it.number) }?.let(::put)", "held == null -> Unit", _MSW),
 ]
 MUTATIONS += [
@@ -25853,11 +25840,11 @@ MUTATIONS += [
     ("Varias motos, vez: com a chave desligada os pareamentos sao abertos", MAIN + "bikes/BikeTurns.kt",
      "        if (!on && phone.made()?.let { evenOff || it.open } != true) return null.also { passed = emptyMap() }\n", "", _MT),
     ("Varias motos, vez: esquecida com a chave desligada, o guardado fica", MAIN + "bikes/BikeTurns.kt", "step(evenOff = true) { on ->", "step { on ->", _MT),
-    ("Varias motos, vez: o nome achado escreve por cima da escolhida", MAIN + "bikes/BikeTurns.kt", "if (!phone.on() || pairing.ssid.isBlank()) pairing.ssid = name", "pairing.ssid = name", _MT),
+    ('Varias motos, vez: o nome achado escreve por cima da escolhida', MAIN + 'bikes/BikeTurns.kt', 'if (!phone.on() || !DashName.isDashName(pairing.ssid)) pairing.ssid = name', 'pairing.ssid = name', ['BikeTurnsTest']),
     ("Varias motos, vez: o defeito dos pareamentos impede o Ligar", MAIN + "bikes/BikeTurns.kt", "runCatching { step { on -> if (!goesOn || !holds(on)) settle(on) } }", "step { on -> if (!goesOn || !holds(on)) settle(on) }", _MT),
     ("Varias motos, vez: o Ligar que falhou prende os pareamentos", MAIN + "bikes/BikeTurns.kt", "            starting = false\n            if (begins)", "            if (begins)", _MT),
     ("Varias motos, vez: o Ligar nao faz o que esperava", MAIN + "bikes/BikeTurns.kt", "if (begins) looked(goesOn)", "starting = begins", _MT),
-    ("Varias motos, vez: a partida faz a escolha no meio da projecao que o Android retoma", MAIN + "bikes/BikeTurns.kt", "step { on -> begin(on, holds(on)) }", "step { on -> begin(on) }", _MT),
+    ("Varias motos, vez: a partida faz a escolha no meio da projecao que o Android retoma", MAIN + "bikes/BikeTurns.kt", "            begin(on, holds(on))\n", "            begin(on)\n", _MT),
     ("Varias motos, vez: o Ligar do Android faz a escolha no meio da projecao", MAIN + "bikes/BikeTurns.kt", "if (!goesOn || !holds(on)) settle(on)", "settle(on)", _MT),
     ("Varias motos, vez: o Ligar do piloto espera a projecao que nao voltou", MAIN + "bikes/BikeTurns.kt", "if (!goesOn || !holds(on)) settle(on)", "if (!holds(on)) settle(on)", _MT),
     ("Varias motos, vez: a projecao retomada com outro painel fica sem a moto dele", MAIN + "bikes/BikeTurns.kt", "if (!goesOn || !holds(on)) settle(on)", "if (!goesOn) settle(on)", _MT),
@@ -25879,7 +25866,7 @@ MUTATIONS += [
     ("Varias motos, fios: o Ligar monta os lados antes da troca", MAIN + "service/ProjectionService.kt",
      "        com.reau.app.bikes.BikeLinks.of(this).ligar(builds, goesOn = !fresh) {\n            if (builds) sidesFor?.let { card -> buildSides(card, pod) }\n",
      "        if (builds) sidesFor?.let { card -> buildSides(card, pod) }\n        com.reau.app.bikes.BikeLinks.of(this).ligar(builds, goesOn = !fresh) {\n", _MF),
-    ("Varias motos, fios: esquecer o painel nao segura as outras", MAIN + "MainActivity.kt", "BikeLinks.of(this).holdForForget(); ProjectionService.stop(this)", "ProjectionService.stop(this)", _MF),
+    ('Varias motos, fios: esquecer o painel nao segura as outras', MAIN + 'MainActivity.kt', '            BikeLinks.of(this).holdForForget()\n', '', ['BikeLinksWiredTest']),
     ("Varias motos, fios: esquecer o Pod nao segura as outras", MAIN + "service/PodForgetAction.kt", "        pairings.holdForForget()\n", "", _MF),
     ("Varias motos, fios: o Pod que nao foi esquecido prende as outras", MAIN + "service/PodForgetAction.kt", "                pairings.forgotten(null)\n", "", _MF),
     ("Varias motos, fios: a busca da tela escreve por fora", MAIN + "MainActivity.kt", "{ BikeLinks.of(this).learned(pairing, it) }", "{ pairing.ssid = it }", _MF),
@@ -25887,12 +25874,11 @@ MUTATIONS += [
     ("Varias motos, fios: a partida nao guarda nem faz o que esperava", MAIN + "bikes/BikeWatch.kt", "            runCatching { BikeLinks.of(app).begin() }\n", "", _MF),
     ("Varias motos, fios: com a chave desligada cada parada mexe no livro", MAIN + "bikes/BikeWatch.kt", "            if (!due()) return@launch\n", "", _MF),
     ("Varias motos, fios: a parada nao faz o que esperava", MAIN + "bikes/BikeWatch.kt", "        scope.launch { followStops(app) }\n", "", _MF),
-    ("Varias motos, fios: a chave nao chega aos pareamentos", MAIN + "bikes/BikeWatch.kt", "        if (after.severalBikes != before.severalBikes) bikeLinksSwitched(context)\n", "", _MF),
     ("Varias motos, fios: o painel dos ajustes encerra a adicao dele", MAIN + "bikes/BikeWatch.kt", "if (BikeLinks.of(context).step { on -> on && adds(type) } != true) it.panelChosen(type)", "it.panelChosen(type)", _MF),
     ("Varias motos, fios: a sugestao ao Android fica a da outra moto", MAIN + "bikes/BikeLinks.kt", "DashWifiSuggestions.sync(app) else", "Unit else", _MF),
-    ("Varias motos, fios: a adicao esquecida aberta nunca acaba", MAIN + "bikes/BikeLinkSteps.kt", "    Handler(Looper.getMainLooper()).postDelayed({ settleBikes(app) }, BikeAddition.MOST_MS)\n", "", _MF),
+    ('Varias motos, fios: a adicao esquecida aberta nunca acaba', MAIN + 'bikes/BikeLinkSteps.kt', '        val began = BikeLinks.of(app).add(type)\n        armAddEnd(app)\n', '        val began = BikeLinks.of(app).add(type)\n', ['BikeLinksWiredTest']),
     ("Varias motos, fios: o app publicado pergunta o que a busca deixa passar", MAIN + "bikes/BikeLinkSteps.kt", "    if (!BuildConfig.DEBUG) return\n", "", ["DashPassOverTest"]),
-    ("Varias motos, fios: o app publicado le a chave a cada Ligar", MAIN + "bikes/BikeLinks.kt", "on = { BuildConfig.DEBUG && runCatching {", "on = { runCatching {", _MF),
+    ("Varias motos, fios: o app publicado le a chave a cada Ligar", MAIN + "bikes/BikeLinks.kt", "on = { BuildConfig.DEBUG },", "on = { true },", _MF),
     ("Varias motos, vez: a busca cai quando o guardado nao abre", MAIN + "bikes/BikeTurns.kt", "if (passed == null) runCatching { step { } }", "if (passed == null) step { }", _MT),
 ]
 # 01/01/2027, the review of the pairings: what the app's own code asks of them ([LinkedShelf]), the motorcycle added with the switch off or cut as it connects, the pairing that no lesser one replaces, and the texts.
@@ -25909,11 +25895,9 @@ MUTATIONS += [
     ("Varias motos, prateleira: a esquecida prende as outras", MAIN + "bikes/LinkedShelf.kt", "override fun forgot(number: Int?) = turns.forgotten(number)", "override fun forgot(number: Int?) = Unit", _MX),
     ("Varias motos, prateleira: o painel dos ajustes nao sabe qual esta em uso", MAIN + "bikes/LinkedShelf.kt", "if (on) places.owner(type)?.number else null", "null", _MX),
     ("Varias motos, prateleira: com a chave desligada o painel dos ajustes olha os pareamentos", MAIN + "bikes/LinkedShelf.kt", "turns.step { on -> if (on) places.owner(type)?.number else null }", "turns.step(evenOff = true) { places.owner(type)?.number }", _MX),
-    ("Varias motos, pedidos: a parada nao faz nada", MAIN + "bikes/LinkedShelf.kt", "    step { on -> settle(on) }\n", "    step { }\n", _MX),
-    ("Varias motos, pedidos: ligada a chave, a escolhida antes nao entra", MAIN + "bikes/LinkedShelf.kt", "if (on) turnedOn() else settle(on = false)", "if (on) settle(on = true) else settle(on = false)", _MX),
-    ("Varias motos, pedidos: desligada a chave, nada e desfeito", MAIN + "bikes/LinkedShelf.kt", "if (on) turnedOn() else settle(on = false)", "if (on) turnedOn()", _MX),
-    ("Varias motos, pedidos: adicionar desiste", MAIN + "bikes/LinkedShelf.kt", "if (on) add(type) }", "if (on) giveUp() }", _MX),
-    ("Varias motos, pedidos: adiciona com a chave desligada", MAIN + "bikes/LinkedShelf.kt", "step { on -> if (on) add(type) }", "step(evenOff = true) { add(type) }", _MX),
+    ("Varias motos, pedidos: a parada nao faz nada", MAIN + "bikes/LinkedShelf.kt", "        if (on) takeOn()\n        settle(on)\n", "        if (on) takeOn()\n", _MX),
+    ('Varias motos, pedidos: adicionar desiste', MAIN + 'bikes/LinkedShelf.kt', 'on && add(type) }', 'on.also { giveUp() } }', ['LinkedShelfTest']),
+    ('Varias motos, pedidos: adiciona com a chave desligada', MAIN + 'bikes/LinkedShelf.kt', 'step { on -> on && add(type) }', 'step(evenOff = true) { add(type) }', ['LinkedShelfTest']),
     ("Varias motos, pedidos: parar de adicionar nao desiste", MAIN + "bikes/LinkedShelf.kt", "        giveUp()\n        settle(on)\n", "        settle(on)\n", _MX),
     ("Varias motos, pedidos: parar de adicionar nao devolve a que estava", MAIN + "bikes/LinkedShelf.kt", "        giveUp()\n        settle(on)\n", "        giveUp()\n", _MX),
     ("Varias motos, pedidos: com nada ligado a troca ainda espera a projecao", MAIN + "bikes/LinkedShelf.kt", "linkedBy(on, adding, waiting)", "linkedBy(on, adding, kept.wanted)", _MX),
@@ -25971,8 +25955,7 @@ MUTATIONS += [
      "passedOver(PanelType.POD) }\n    PodPassOver.addresses = { BikeLinks.of(app).passedOver(PanelType.DASH) }", ["DashPassOverTest"]),
     ("Varias motos, fios: a adicao conta o tempo por outro relogio", MAIN + "bikes/BikeLinks.kt", "SwapWorld(idle, System::currentTimeMillis)", "SwapWorld(idle, android.os.SystemClock::elapsedRealtime)", _MF),
     ("Varias motos, fios: a parada nao chega aos pareamentos", MAIN + "bikes/BikeLinkSteps.kt", "{ BikeLinks.of(app).settle() }", "{ }", _MF),
-    ("Varias motos, fios: a chave nao muda os pareamentos", MAIN + "bikes/BikeLinkSteps.kt", "{ BikeLinks.of(context).switched() }", "{ }", _MF),
-    ("Varias motos, fios: o Adicionar nao chega aos pareamentos", MAIN + "bikes/BikeLinkSteps.kt", "{ BikeLinks.of(app).add(type) }", "{ }", _MF),
+    ('Varias motos, fios: o Adicionar nao chega aos pareamentos', MAIN + 'bikes/BikeLinkSteps.kt', 'val began = BikeLinks.of(app).add(type)', 'val began = false', ['BikeLinksWiredTest']),
     ("Varias motos, fios: o Parar nao chega aos pareamentos", MAIN + "bikes/BikeLinkSteps.kt", "{ BikeLinks.of(context).stopAdding() }", "{ }", _MF),
     ("Varias motos, fios: as telas nao veem os pareamentos", MAIN + "bikes/BikeLinkSteps.kt", "BikeLinks.of(app).shown(this)", "this", _MF),
     ("Varias motos, fios: a projecao que volta nao avisa as telas", MAIN + "bikes/BikeLinkSteps.kt", " else if (BikeLinks.of(app).open) BikeWatch.refresh(app)", "", _MF),
@@ -25987,9 +25970,6 @@ MUTATIONS += [
     ("Varias motos, pergunta: ao adicionar, diz para escolher uma vez", MAIN + "ui/PanelTypeUi.kt", "                    if (!other) Text(\n", "                    Text(\n", PANELUI),
     ("Varias motos, pergunta: a primeira abertura fala da outra moto", MAIN + "ui/PanelTypeUi.kt", "other: Boolean = false, onDismiss", "other: Boolean = true, onDismiss", PANELUI),
     ("Varias motos, pergunta: o Adicionar nao diz que e de outra", MAIN + "ui/BikeAdd.kt", "}, other = true) { asking = false }", "}) { asking = false }", PANELUI),
-    ("Varias motos, textos: o aviso de adicionar nao diz os 30 minutos", "app/src/main/res/values-pt/strings.xml", "ligue a projeção em até 30 minutos. Até", "ligue a projeção. Até", _MB[:1]),
-    ("Varias motos, textos: a ajuda nao diz os 30 minutos", "app/src/main/res/values-pt/strings.xml", "adiciona outra (ela tem 30 minutos para se conectar), e o REau", "adiciona outra, e o REau", _MB[:1]),
-    ("Varias motos, textos: a ajuda nao diz que os outros pareamentos ficam", "app/src/main/res/values-pt/strings.xml", "o REau usa só um Dash e um Pod, e os outros pareamentos continuam guardados; isto", "o REau guarda um Dash e um Pod; isto", _MB[:1]),
 ]
 MUTATIONS += [
     ("Varias motos, busca: a ja pareada e achada com o melhor sinal", MAIN + "dash/DashScan.kt", "DashPick.strongest(DashPassOver.left(seen, passed), prefix, nowUs)", "DashPick.strongest(seen, prefix, nowUs)", ["DashPassOverTest"]),
@@ -26018,8 +25998,7 @@ MUTATIONS += [
      "it.key.name == serial })?.number\n            number?.let(book::forget)\n        } finally {\n", ["BikeStepsTest"]),
     ("Varias motos, passos: o painel dos ajustes mostra a vista por ultimo", MAIN + "bikes/BikeSteps.kt", "shelf.paired(type)?.let(::choose) ?: book.lastOf(type)", "book.lastOf(type)", ["BikeStepsTest"]),
     ("Varias motos, telas: o botao de adicionar aparece com a chave desligada", MAIN + "ui/BikeAdd.kt", "if (bikes?.linked != true) return null", "if (bikes == null) return null", _MU),
-    ("Varias motos, telas: adiciona com a projecao ligada", MAIN + "ui/BikeAdd.kt", "enabled = stopped || going", "enabled = true", _MU),
-    ("Varias motos, telas: a linha nao diz que uma esta sendo adicionada", MAIN + "ui/BikeDataScreen.kt", "        bikes.adding != null -> stringResource(R.string.moto_adding)\n", "", _MU),
+    ("Varias motos, telas: adiciona com a projecao ligada", MAIN + "ui/BikeAdd.kt", "return BikeAdd(enabled = stopped)", "return BikeAdd(enabled = true)", _MU),
     ("Varias motos, telas: a linha nao diz que a troca espera", MAIN + "ui/BikeDataScreen.kt", "waiting == shown.number || bikes.pending ->", "waiting == shown.number ->", _MU),
     ("Varias motos, telas: manda esquecer uma para usar a outra", MAIN + "ui/BikeDataScreen.kt",
      "        paired != null && bikes.linked -> stringResource(if (shown.here) R.string.moto_connects_other else R.string.moto_pair_again, paired)\n", "", _MU),
@@ -26368,6 +26347,73 @@ MUTATIONS += [
      'return {**achado, "varreduras": sumiu["varreduras"] if sumiu is not None and sumiu["voltou"] is not None else None}', 'return {**achado, "varreduras": None}', _LR3),
     ("Leitor: as varreduras escondem a saída vista pelo sistema", _LR3_PY,
      "            provas.append(f\"o painel sumiu", "            provas.clear()\n            provas.append(f\"o painel sumiu", _LR3),
+]
+
+
+# A tela "Adicionar moto" e a primeira abertura de quem vinha da chave "Parear mais de uma moto" (01/01/2027).
+_AM = ["BikeAddTest"]
+_AW = ["BikeScreensWiredTest"]
+_SW = MAIN + "bikes/BikeSwap.kt"
+_SH = MAIN + "bikes/LinkedShelf.kt"
+_BAS = MAIN + "ui/BikeAddScreen.kt"
+MUTATIONS += [
+    ("Adicionar moto: a primeira abertura nao liga os pareamentos", _SH, "    if (kept.adding?.givenUp != false) turnedOn()\n", "", _AM),
+    ("Adicionar moto: a primeira abertura desiste da que esta sendo adicionada", _SH, "if (kept.adding?.givenUp != false) turnedOn()", "turnedOn()", _AM),
+    ("Adicionar moto: a primeira abertura nao e marcada", _SH, "    kept.takenOn = true\n", "", _AM),
+    ("Adicionar moto: a primeira abertura e marcada sem poder ser feita", _SH, "if (kept.takenOn || !ready) return", "if (kept.takenOn) return", _AM),
+    ("Adicionar moto: a partida nao faz a primeira abertura", MAIN + "bikes/BikeTurns.kt", "            if (on && !kept.takenOn && !phone.comesBack()) takeOn()\n", "", _AM),
+    ("Adicionar moto: a primeira abertura corre com a projecao que volta", MAIN + "bikes/BikeTurns.kt", "if (on && !kept.takenOn && !phone.comesBack()) takeOn()", "if (on && !kept.takenOn) takeOn()", _AM),
+    ("Adicionar moto: a parada nao faz a primeira abertura que esperava", MAIN + "bikes/LinkedShelf.kt", "        if (on) takeOn()\n", "", _AM),
+    ("Adicionar moto: a marca nao e guardada", MAIN + "bikes/BikeLinkStore.kt", "prefs.edit().putBoolean(TAKEN_ON, value).commit()", "value.hashCode()", _AM),
+    ('Adicionar moto: o tempo esgotado nao e dito', MAIN + 'bikes/BikeSwap.kt', '                    kept.late = true\n', '', ['BikeAddTest']),
+    ('Adicionar moto: quem desiste ouve que o tempo acabou', MAIN + 'bikes/BikeSwap.kt', 'if (it && !addition.givenUp) {', 'if (it) {', ['BikeAddTest']),
+    ("Adicionar moto: o aviso do tempo fica para a proxima", _SW, "        kept.late = false\n", "", _AM),
+    ("Adicionar moto: o aviso do tempo nao some com o OK", MAIN + "bikes/LinkedShelf.kt", "step { kept.late = false }", "step { }", _AM),
+    ("Adicionar moto: as telas nao sabem desde quando", MAIN + "bikes/LinkedShelf.kt", "copy(addingSinceMs = since, ", "copy(", _AM),
+    ("Adicionar moto: o Dash marca a ignicao so com a projecao", _BAS, "if (type == PanelType.DASH) found else on", "on", _AM),
+    ("Adicionar moto: o Pod marca a ignicao pelo Wi-Fi do Dash", _BAS, "if (type == PanelType.DASH) found else on", "found", _AM),
+    ("Adicionar moto: o Ligar nunca e marcado", _BAS, "else on, on, false)", "else on, false, false)", _AM),
+    ("Adicionar moto: o ultimo minuto conta zero", _BAS, "((left + MINUTE_MS - 1) / MINUTE_MS)", "(left / MINUTE_MS)", _AM),
+    ("Adicionar moto: o relogio para tras da mais de 30 minutos", _BAS, "if (left <= 0 || left > BikeAddition.MOST_MS) 0", "if (left <= 0) 0", _AM),
+    ("Adicionar moto: a pagina da moto continua no lugar", MAIN + "ui/BikeDataScreen.kt", "        all?.adding != null -> BikeAddRoute(all, host, stop, ::toData)\n", "", _AW),
+    ("Adicionar moto: a que conecta nao sai para a pagina dela", _BAS, "    LaunchedEffect(Unit) { onShown() }\n", "", _AW),
+    ("Adicionar moto: o Parar da pagina nao para", _BAS, "BikeAddActions(onStop, host.onToggle,", "BikeAddActions({}, host.onToggle,", _AW),
+    ("Adicionar moto: o Ligar da pagina nao liga", MAIN + "MainActivity.kt", "toggle = { toggle(projection) },", "toggle = {},", _AW),
+    ("Adicionar moto: o tempo acaba e nada volta", _BAS, "if (minutes == 0 && stopped) endLateBikeAdd(context)", "Unit", _AW),
+    ("Adicionar moto: o aviso do tempo nao aparece", MAIN + "ui/BikeDataScreen.kt", "    BikeAddOver(all)\n", "", _AW),
+    ("Adicionar moto: a explicacao fica junto do botao", MAIN + "ui/BikesPage.kt", "if (actions.add == null) {", "if (true) {", _AW),
+    ("Adicionar moto: com os dois paineis nao manda esquecer", MAIN + "ui/BikesPage.kt", "if (both) R.string.moto_new_hint_both else R.string.moto_new_hint", "R.string.moto_new_hint", _AW),
+    ("Adicionar moto: o link do nome nao abre o campo", _BAS, "AddSteps(ui) { naming = true }", "AddSteps(ui) { }", _AW),
+    ("Adicionar moto: o Pod tambem pede nome de Wi-Fi", _BAS, "under = if (pod) null else ({ TypeName(onName) }))", "under = ({ TypeName(onName) }))", _AW),
+    ("Adicionar moto: o nome salvo nao e escrito", _BAS, "onName = { byHand = it; host.dash.onName(it) }", "onName = { byHand = it }", _AW),
+    ("Adicionar moto: cancelar o nome nao fecha", _BAS, "actions.onName(it) }) { naming = false }", "actions.onName(it) }) { }", _AW),
+    ("Adicionar moto: o nome digitado diz que a ignicao esta ligada", _BAS, "ui.typed != null -> stringResource(R.string.pairing_known_title) to ui.typed\n", "", _AW),
+    ("Adicionar moto: o nome digitado aparece inteiro", _BAS, "typed?.let(SsidMask::of)),", "typed),", _AW),
+    ("Adicionar moto: o nome vai para a tela sem ser salvo", MAIN + "ui/DashNameField.kt", "DashNameField(typed, { typed = it }, onDone = save)", "DashNameField(typed, { typed = it; onSave(it) }, onDone = save)", _AW),
+    ("Adicionar moto: o nome salvo nao e dito como digitado", MAIN + "ui/DashNameField.kt", "    EnterNameWhenScreenLeft { given }\n", "", _AW),
+    ("Adicionar moto: o nome salvo nao e sugerido ao Android", MAIN + "ui/DashNameField.kt", "    SuggestWhenLeft { given.isNotEmpty() }\n", "", _AW),
+    ("Adicionar moto: a tela principal nao grava o nome", MAIN + "MainScreens.kt", "{ live.actions.onPairing(live.pairing.copy(ssid = it)) }", "{ }", _AW),
+    ('Adicionar moto: o tempo acaba e o modo do painel fica', MAIN + 'bikes/BikeSwap.kt', '                    book.current?.let(book::of)?.let(world.expired)\n', '', ['BikeAddTest']),
+    ('Adicionar moto: o modo volta e nao e aplicado', MAIN + 'bikes/BikeLinks.kt', '                    if (idle()) PanelWait.apply(app)\n', '', ['BikeLinksWiredTest']),
+    ('Adicionar moto: o Ligar le o modo antes de desfazer o tempo esgotado', MAIN + 'bikes/PanelWait.kt', '        runCatching { BikeLinks.of(context).endLate() }\n', '', ['BikeScreensWiredTest']),
+    ('Adicionar moto: o Ligar desfaz a que ainda tem tempo', MAIN + 'bikes/LinkedShelf.kt', 'step { on -> if (adding == null && kept.adding?.givenUp == false) settle(on) }', 'step { on -> giveUp(); settle(on) }', ['BikeAddTest']),
+    ('Adicionar moto: o relogio dos 30 minutos sem folga', MAIN + 'bikes/LinkedShelf.kt', 'MOST_MS - nowMs + LATE_SLACK_MS', 'MOST_MS - nowMs', ['BikeAddTest']),
+    ('Adicionar moto: o relogio que acordou cedo nao e armado de novo', MAIN + 'bikes/BikeLinkSteps.kt', '        BikeWatch.change(app) { armAddEnd(app) }\n', '', ['BikeScreensWiredTest']),
+    ('Adicionar moto: o app reaberto nao arma o relogio', MAIN + 'bikes/BikeWatch.kt', '            runCatching { armAddEnd(app) }\n', '', ['BikeScreensWiredTest']),
+    ('Adicionar moto: a pagina nao diz que ignora as outras', MAIN + 'ui/BikeAddScreen.kt', ' + " " + stringResource(R.string.moto_add_others_wait)', '', ['BikeScreensWiredTest']),
+    ('Adicionar moto: um nome pela metade impede a busca', MAIN + 'bikes/BikeTurns.kt', '|| !DashName.isDashName(pairing.ssid)) pairing.ssid = name', '|| pairing.ssid.isBlank()) pairing.ssid = name', ['BikeAddTest']),
+    ('Adicionar moto: um nome pela metade marca a moto achada', MAIN + 'ui/BikeAddScreen.kt', 'DashName.isDashName(host.dash.name)', 'host.dash.name.isNotBlank()', ['BikeScreensWiredTest']),
+    ('Adicionar moto: a atual entra com a senha de fabrica', MAIN + 'bikes/BikePlaces.kt', 'shared.takeIf { bike.type == PanelType.DASH && bike.number == book.current }.orEmpty()', '""', ['BikeAddTest']),
+    ('Adicionar moto: a senha vai a outro painel depois de separadas', MAIN + 'bikes/BikePlaces.kt', 'val apart = kept.takenOn || ', 'val apart = ', ['BikeAddTest']),
+    ('Adicionar moto: a senha vai a outro painel com a chave de antes', MAIN + 'bikes/BikePlaces.kt', 'return if (apart) "" else password', 'return password.takeUnless { kept.takenOn }.orEmpty()', ['BikeAddTest']),
+    ('Adicionar moto: o modo muda sem a adicao ter comecado', MAIN + 'ui/BikeAdd.kt', 'if (yes) began() else ', 'began(); if (!yes) ', ['BikeScreensWiredTest']),
+    ('Adicionar moto: a que nao comeca e dada por comecada', MAIN + 'bikes/LinkedShelf.kt', 'step { on -> on && add(type) } == true', 'step { on -> on && add(type) } != null', ['BikeAddTest']),
+    ('Adicionar moto: a pagina nao avisa o que impede a conexao', MAIN + 'ui/BikeAddScreen.kt', '                troubles()\n', '', ['BikeScreensWiredTest']),
+    ('Adicionar moto: o Wi-Fi desligado nao e dito na pagina', MAIN + 'BikeAddTroubles.kt', 'MainLook.Warning.WIFI_OFF, ', '', ['BikeAddTroublesTest']),
+    ('Adicionar moto: o servidor desligado nao e dito na pagina', MAIN + 'BikeAddTroubles.kt', 'MainLook.Warning.SERVER_OFF, ', '', ['BikeAddTroublesTest']),
+    ('Adicionar moto: a pagina sem a ajuda da localizacao', MAIN + 'BikeAddTroubles.kt', 'help == DashFindingLook.Help.ALLOW_LIST || ', '', ['BikeScreensWiredTest']),
+    ('Adicionar moto: esquecer o painel volta para a linha principal', MAIN + 'MainActivity.kt', '            forgetScope.launch {\n                if (on)', '            run {\n                if (on)', ['DashSearchTest']),
+    ('Adicionar moto: a senha em uso vai tambem a quem nao e a atual', MAIN + 'bikes/BikePlaces.kt', ' && bike.number == book.current }.orEmpty()', ' }.orEmpty()', ['BikeAddTest']),
 ]
 
 

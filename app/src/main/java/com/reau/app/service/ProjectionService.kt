@@ -683,7 +683,7 @@ class ProjectionService : Service() {
     /** Whether this start is in the Tripper Pod mode: the debug build's switch is on and it is not the card mode ([SidesChoice.podMode]); a release never reads the settings for it. */
     private fun podModeNow(card: Boolean): Boolean = runCatching {
         com.reau.app.bikes.BikeLinks.ligarAsked(this) // And right after a Desligar it takes the panel of the motorcycle chosen meanwhile.
-        if (controller.state.phase == Phase.STOPPED) runCatching { com.reau.app.bikes.PanelWait.apply(this) }
+        if (controller.state.phase == Phase.STOPPED) runCatching { com.reau.app.bikes.PanelWait.atLigar(this) }
         SidesChoice.podMode(card) { SettingsStore.open(this).load() }
     }.getOrDefault(false)
 

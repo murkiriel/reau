@@ -8,16 +8,19 @@ internal class SwapWorld(
     val idle: () -> Boolean,
     /** The phone's clock: an addition may outlive the process. */
     val wallMs: () -> Long,
-)
+) {
+    /** An addition ran out of time and what was in use came back; heard with the current motorcycle, whose panel's mode comes back too. Nothing on. */
+    var expired: (Bike) -> Unit = {}
+}
 
 /**
- * Which motorcycle the connection goes to, with the switch "Parear mais de uma moto" on. The connection reads one pairing for each kind of panel, where it always was ([BikePlaces]); the one of the motorcycle that the rider
+ * Which motorcycle the connection goes to, where each one keeps its own pairing (a debug build). The connection reads one pairing for each kind of panel, where it always was ([BikePlaces]); the one of the motorcycle that the rider
  * chose takes that place, and only with nothing on. What is to be done is written before it is begun and stays written until it is done ([kept]), so that a process that ends in the middle does it at its next start.
  * It never chooses by itself: a dash's name typed or found by a search stays where it is, and so does the motorcycle chosen with another one near. Not thread safe ([BikeLinks]).
  */
 internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, val places: BikePlaces, private val world: SwapWorld) {
     /** Nothing is on, and the book is whole: what the connection reads may change. */
-    private val ready: Boolean get() = world.idle() && !book.waits && book.migrated
+    val ready: Boolean get() = world.idle() && !book.waits && book.migrated
 
     /** The app began: each motorcycle paired here has its pairing kept, and what waited is done, unless it [holds] for a projection that goes on. */
     fun begin(on: Boolean, holds: Boolean = false) {
@@ -82,7 +85,13 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, val
                 true
             }
             !undo || addition.live(world.wallMs()) -> false
-            else -> (book.of(addition.back)?.let(places::put) ?: !book.has(addition.back)) && kept.add(null)
+            else -> ((book.of(addition.back)?.let(places::put) ?: !book.has(addition.back)) && kept.add(null)).also {
+                if (it && !addition.givenUp) {
+                    kept.late = true
+                    // The panel's mode goes back too ([SwapWorld.expired]).
+                    book.current?.let(book::of)?.let(world.expired)
+                }
+            }
         }
     }
 
@@ -90,6 +99,7 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, val
     fun add(type: PanelType): Boolean {
         giveUp()
         settle(on = true)
+        kept.late = false
         val can = ready && kept.adding == null && kept.wanted == null && !places.slots.getValue(type).unreadable
         val back = if (can) places.owner(type) else null
         val begun = can && places.clear(type) && kept.add(BikeAddition(type, back?.number ?: 0, world.wallMs()))

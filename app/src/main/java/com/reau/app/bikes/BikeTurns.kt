@@ -1,12 +1,13 @@
 package com.reau.app.bikes
 
+import com.reau.app.dash.DashName
 import com.reau.app.dash.DashPairing
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
 import com.reau.app.settings.PanelType
 
 /**
- * The pairings of the motorcycles, one step at a time whoever asks ([step]): the book's thread, the service's worker at each Ligar ([ligar]), the screen's search for the dash. With the switch "Parear mais de uma moto" off
+ * The pairings of the motorcycles, one step at a time whoever asks ([step]): the book's thread, the service's worker at each Ligar ([ligar]), the screen's search for the dash. With each motorcycle's pairing off (a release)
  * no step is taken and nothing is opened, unless one was left to be undone.
  */
 internal class BikeTurns(private val phone: Phone, val asked: LigarAsked = LigarAsked()) {
@@ -49,7 +50,10 @@ internal class BikeTurns(private val phone: Phone, val asked: LigarAsked = Ligar
 
     /** The app began: what waited is done, but for what [holds]. */
     fun begin() {
-        step { on -> begin(on, holds(on)) }
+        step { on ->
+            if (on && !kept.takenOn && !phone.comesBack()) takeOn()
+            begin(on, holds(on))
+        }
     }
 
     /** A choice waits for a projection that the system cut and may bring back: that one goes on with the motorcycle that it was with. */
@@ -92,7 +96,7 @@ internal class BikeTurns(private val phone: Phone, val asked: LigarAsked = Ligar
     /** The screen's search, which began with no name known, found the dash's whole [name]: it does not go over the one of a motorcycle chosen meanwhile. */
     @Synchronized
     fun learned(pairing: DashPairing, name: String) {
-        if (!phone.on() || pairing.ssid.isBlank()) pairing.ssid = name
+        if (!phone.on() || !DashName.isDashName(pairing.ssid)) pairing.ssid = name
     }
 
     /** What a search with no name passes over: the motorcycles already paired, while one is being added. Nothing is opened for it after the first time; when that fails the search goes on without it. */

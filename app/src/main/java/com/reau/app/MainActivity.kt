@@ -315,7 +315,7 @@ class MainActivity : ComponentActivity() {
             state = { mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn)
                 .withPod(settings.tripperPodInUse(), podPinTriesLeft, podFacts) },
             scanAllowed = { scanAllowed }, wifiRadioOff = { wifiRadioOff },
-            permissionRows = { permissionRows }, activity = this,
+            permissionRows = { permissionRows }, activity = this, toggle = { toggle(projection) },
         )
         // Nothing of the app is reachable until the rider has accepted the current terms of use.
         val termsStore = remember { com.reau.app.settings.TermsStore.open(this) }
@@ -458,7 +458,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /** The screen after the dash was forgotten: no onResume follows, so the search for the next one's name starts here. */
-    private fun forgotten(setPairing: (PairingUi) -> Unit, cleared: DashPairing) = setPairing(cleared.toUi()).also { dashSearch.again() }
+    private fun forgotten(setPairing: (PairingUi) -> Unit, cleared: PairingUi) = setPairing(cleared).also { dashSearch.again() }
 
     /** What the settings and the Wi-Fi screen do; [onBack] leaves the settings, [open] a page over them (the Wi-Fi's too). */
     private fun settingsActions(
@@ -472,19 +472,17 @@ class MainActivity : ComponentActivity() {
         onPairing = { setPairing(savePairing(pairingStore, it)) },
         // With the projection on, it is switched off first: the pairing is not cleared in the middle of a reconnection.
         onForgetDash = {
-            if (ProjectionService.projection.value.phase == Phase.STOPPED) {
-                forgotten(setPairing, forgetDash(this, pairingStore))
-            } else {
-                // A motorcycle chosen meanwhile waits for the forgetting: it is this one's dash that goes.
-                BikeLinks.of(this).holdForForget(); ProjectionService.stop(this)
-                // The app's own scope, not the screen's: the rider confirmed, and turning the phone or leaving the app during the
-                // wait must not cancel the forgetting (the projection would be off and the dash still paired).
-                val app = applicationContext
-                forgetScope.launch {
-                    kotlinx.coroutines.withTimeoutOrNull(FORGET_WAIT_STOP_MS) { ProjectionService.projection.first { it.phase == Phase.STOPPED } }
-                    val cleared = forgetDash(app, pairingStore)
-                    runOnUiThread { if (!isDestroyed) forgotten(setPairing, cleared) }
-                }
+            val on = ProjectionService.projection.value.phase != Phase.STOPPED
+            // A motorcycle chosen meanwhile waits for the forgetting: it is this one's dash that goes.
+            BikeLinks.of(this).holdForForget()
+            if (on) ProjectionService.stop(this)
+            // The app's own scope, not the screen's, and off the main thread (the pairing is under a Keystore key): the rider confirmed, and turning the phone or leaving
+            // the app during the wait must not cancel the forgetting (the projection would be off and the dash still paired).
+            val app = applicationContext
+            forgetScope.launch {
+                if (on) kotlinx.coroutines.withTimeoutOrNull(FORGET_WAIT_STOP_MS) { ProjectionService.projection.first { it.phase == Phase.STOPPED } }
+                val cleared = forgetDash(app, pairingStore).toUi()
+                runOnUiThread { if (!isDestroyed) forgotten(setPairing, cleared) }
             }
         },
         // onForgetPod: the rider confirmed (Dados da moto, pod mode): the pod kept and what it said go; the dash's pairing is not touched.
@@ -760,7 +758,7 @@ class MainActivity : ComponentActivity() {
     // When the rider left for Android Auto's settings (elapsed realtime), 0 if not: only for the log.
     private var leftForAaSettingsAtMs = 0L
 
-    private fun openAndroidAutoSettings() {
+    internal fun openAndroidAutoSettings() {
         // Without Android Auto the button leads to its page in the store; whatever fails says so, never in silence.
         val installed = AndroidAuto.installedVersion(this) != null
         val opened = com.reau.app.aa.AndroidAutoStore.open(this, say = { RideDiagnostics.log("aa-server", it) })

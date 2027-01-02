@@ -5,9 +5,9 @@ import com.reau.app.dash.DashTrial
 /**
  * The group "Avançado" of the settings (the owner's decision of 18/12/2026; it replaces the debug build's section "Experimental"): which of its keys a build shows and how they start.
  *
- * The Dev build (`debugBuild`) shows these five and, after them, the trials of the dash ([DashTrial] and the arrival with no time): they start OFF in every build, the Dev one
- * too, and a release has neither their rows nor any of them on ([REauSettings.sanitized]). The five are: the Google head unit identity, the kind of vehicle announced ("Moto" or "Carro", 25/12/2026),
- * "Retomar sozinho", "Reação ao painel mudo" and "Parear mais de uma moto" ([SEVERAL_BIKES], off as it comes). A release shows only two of them ([RELEASE_SHOWN]). The identity and "Retomar sozinho" start ON in the Dev build and OFF in a
+ * The Dev build (`debugBuild`) shows these four and, after them, the trials of the dash ([DashTrial] and the arrival with no time): they start OFF in every build, the Dev one
+ * too, and a release has neither their rows nor any of them on ([REauSettings.sanitized]). The four are: the Google head unit identity, the kind of vehicle announced ("Moto" or "Carro", 25/12/2026),
+ * "Retomar sozinho" and "Reação ao painel mudo". A release shows only two of them ([RELEASE_SHOWN]). The identity and "Retomar sozinho" start ON in the Dev build and OFF in a
  * release ([onByDefault]); "Reação ao painel mudo" starts OFF in both. Resume and reaction are hidden in a release and always off ([REauSettings.resumeAfterKillInUse], [REauSettings.quietReactionInUse]),
  * whatever a file stored. Someone who already has a key stored keeps his choice: the default is only what a missing
  * key reads (the reaction's key is a new one since 30/12/2026, so everyone started off once).
@@ -19,8 +19,6 @@ object Advanced {
     const val VEHICLE = "android_auto_vehicle"
     const val RESUME_AFTER_KILL = "resume_after_kill"
     const val QUIET_REACTION = "quiet_reaction"
-    /** "Parear mais de uma moto" ([REauSettings.severalBikes]): the Dev build's, off as it comes; a release has no row and never does it. */
-    const val SEVERAL_BIKES = "several_bikes"
 
     /** The arrival with no time ([com.reau.app.dash.NoTimeTrial]): the row's tag and the name its choice is stored under. The other trials' are their [DashTrial.key]. */
     const val NO_TIME = "trial_no_time"
@@ -31,7 +29,7 @@ object Advanced {
     /** Every key of the group, as the Dev build shows them. */
     val ALL = listOf(
         GOOGLE_HEAD_UNIT, VEHICLE,
-        RESUME_AFTER_KILL, QUIET_REACTION, SEVERAL_BIKES,
+        RESUME_AFTER_KILL, QUIET_REACTION,
     ) + TRIALS
 
     /** The keys a release shows; the others are the Dev build's. */

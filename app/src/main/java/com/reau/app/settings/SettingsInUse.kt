@@ -21,8 +21,6 @@ object SettingsInUse {
         // The keys of the group "Avançado", then the video encoder (a line of its own, which keeps the lines under the limit).
         "resumeAfterKill", "quietReaction", "tripperPod", "videoEncoder",
         "googleHeadUnit", "aaVehicle",
-        // Only whether each motorcycle keeps its own pairing: nothing of one is ever in the log.
-        "severalBikes",
         // The dash's trials, so a ride's log says what was being tried.
         "dashTrials", "noTimeTrial",
         // Only that the trips are recorded, which takes battery: nothing of a trip is ever in the log.

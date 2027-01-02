@@ -13,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * What the app's own code asks of the pairings, as it asks it: a connection that the book's thread hears of, a choice, an "Esquecer", a Ligar and a Desligar, the switch and the screens. All over the stores of one phone
+ * What the app's own code asks of the pairings, as it asks it: a connection that the book's thread hears of, a choice, an "Esquecer", a Ligar and a Desligar, the screens. All over the stores of one phone
  * ([BikeGarage]), with the real [BikeRides], [BikeSteps], [LinkedShelf] and [BikeTurns].
  */
 class LinkedShelfTest {
@@ -553,4 +553,9 @@ class LinkedShelfTest {
     private companion object {
         const val MOST_WRITINGS = 12
     }
+}
+
+/** The pairing of each motorcycle turned on, or off, as it was when it was a switch of the settings: the paths with it off are still the ones of a release's code. */
+private fun BikeTurns.switched() {
+    step { on -> if (on) turnedOn() else settle(on = false) }
 }

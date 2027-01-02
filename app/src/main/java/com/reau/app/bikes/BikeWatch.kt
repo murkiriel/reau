@@ -65,6 +65,7 @@ internal object BikeWatch {
             runCatching { finishErasing(app, book, steps) }
             steps.start { migrateBikes(app, book, settings) }
             runCatching { BikeLinks.of(app).begin() }
+            runCatching { armAddEnd(app) }
             val all = BikeRides(book, bikeSources(app, steps)).also { rides = it }
             publish(app, book)
             combine(ProjectionService.projection, PodReadings.shared.state, DashReadings.sessions, ::bikeSight)
@@ -91,7 +92,6 @@ internal object BikeWatch {
 
     /** The settings changed: a panel chosen says which motorcycle the app is about ([BikeSteps.panelChosen]), unless it is the one of a motorcycle being added. */
     fun panelChosen(context: Context, before: REauSettings, after: REauSettings) {
-        if (after.severalBikes != before.severalBikes) bikeLinksSwitched(context)
         if (after.tripperPod == before.tripperPod) return
         PanelWait.keep(context.applicationContext, null, null)
         val type = PanelChoice.typeOf(after)

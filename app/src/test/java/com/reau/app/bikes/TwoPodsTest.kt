@@ -12,7 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Two Tripper Pods in the same garage, both calling: with the switch "Parear mais de uma moto" on, the real session, scan and store go to the one of the motorcycle chosen, and to no other. */
+/** Two Tripper Pods in the same garage, both calling: with each motorcycle keeping its own pairing (a debug build), the real session, scan and store go to the one of the motorcycle chosen, and to no other. */
 class TwoPodsTest {
     private val prefs = FakePrefs()
     private val book = BikeBook(FakePrefs()).also { it.migrated = true }
