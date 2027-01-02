@@ -26328,6 +26328,9 @@ MUTATIONS += [
     ('Adicionar moto: a pagina nao diz que ignora as outras', MAIN + 'ui/BikeAddScreen.kt', ' + " " + stringResource(R.string.moto_add_others_wait)', '', ['BikeScreensWiredTest']),
     ('Adicionar moto: um nome pela metade impede a busca', MAIN + 'bikes/BikeTurns.kt', '|| !DashName.isDashName(pairing.ssid)) pairing.ssid = name', '|| pairing.ssid.isBlank()) pairing.ssid = name', ['BikeAddTest']),
     ('Adicionar moto: um nome pela metade marca a moto achada', MAIN + 'ui/BikeAddScreen.kt', 'DashName.isDashName(host.dashName)', 'host.dashName.isNotBlank()', ['BikeScreensWiredTest']),
+    ('Adicionar moto: a atual entra com a senha de fabrica', MAIN + 'bikes/BikePlaces.kt', 'shared.takeIf { bike.type == PanelType.DASH }.orEmpty()', '""', ['BikeAddTest']),
+    ('Adicionar moto: a senha vai a outro painel depois de separadas', MAIN + 'bikes/BikePlaces.kt', 'val apart = kept.takenOn || ', 'val apart = ', ['BikeAddTest']),
+    ('Adicionar moto: a senha vai a outro painel com a chave de antes', MAIN + 'bikes/BikePlaces.kt', 'return if (apart) "" else password', 'return password.takeUnless { kept.takenOn }.orEmpty()', ['BikeAddTest']),
 ]
 
 

@@ -323,6 +323,59 @@ class BikeAddTest {
         assertEquals(second, phone.dash.ssid)
     }
 
+    /** As an app of before left two dashes: the second in the place, with the phone's one password, and the first current, with nothing kept. */
+    private fun twoWithOnePassword(password: String) {
+        asBefore(first, second)
+        phone.dash.password = password
+        phone.book.current = phone.book.dashNamed(first)!!.number
+    }
+
+    @Test
+    fun `the current one enters with the password in use, which was the one of any dash before each had its own`() {
+        twoWithOnePassword("mine of both ")
+        updates()
+        assertEquals(first, phone.dash.ssid)
+        assertEquals("mine of both ", phone.dash.password)
+    }
+
+    @Test
+    fun `a password never goes to another dash once they were kept apart`() {
+        // As the version with the switch left it: the first has one of its own kept, and the second is in the place with another.
+        asBefore(first)
+        updates()
+        turns.add(PanelType.DASH)
+        asBefore(second)
+        phone.swap.came(phone.book.dashNamed(second)!!)
+        val third = "RE_ZZ99_000333"
+        phone.book.connectedDash(third, phone.now)
+        phone.kept.takenOn = false
+        updates()
+        assertEquals("", phone.kept.of(phone.book.dashNamed(third)!!.number)!!.password)
+        // And after the first start, whatever is in the place.
+        val fourth = "RE_ZZ99_000444"
+        phone.dash.password = "only of the second"
+        phone.book.connectedDash(fourth, phone.now)
+        updates()
+        assertEquals("", phone.kept.of(phone.book.dashNamed(fourth)!!.number)!!.password)
+    }
+
+    @Test
+    fun `a process that ends in the middle of keeping them still gives each the password in use`() {
+        var left = 0
+        var cut = true
+        while (cut) {
+            val garage = BikeAddTest()
+            garage.twoWithOnePassword("mine")
+            garage.phone.writes.left = left
+            runCatching { garage.turns.begin() }
+            cut = garage.phone.writes.left == 0
+            garage.phone.restart()
+            garage.turns.begin()
+            assertEquals("after $left writings", first to "mine", garage.phone.dash.ssid to garage.phone.dash.password)
+            left++
+        }
+    }
+
     @Test
     fun `the first step is the new dash's Wi-Fi seen, and for the Pod the projection on`() {
         val (done, now, todo) = Triple(AddStep.DONE, AddStep.NOW, AddStep.TODO)
