@@ -24980,21 +24980,21 @@ MUTATIONS += [
     ('teto60: o teto sobe para 66 mil', _T60C, 'const val LIMIT_BYTES = 60_000', 'const val LIMIT_BYTES = 66_000', _T60T),
     ('teto60: o quadro no limite é segurado', _T60C, 'val fits = bytes <= limitBytes', 'val fits = bytes < limitBytes', _T60T),
     ('teto60: três descartados em vez de dois', _T60C, 'held >= MAX_HELD ||', 'held > MAX_HELD ||', _T60T),
-    ('teto60: o tempo sem imagem não conta', _T60C, ' || (held > 0 && nowMs - sinceMs >= MAX_WAIT_MS) ->', ' ->', _T60T),
+    ('teto60: o tempo sem imagem não conta', _T60C, ' || (held > 0 && nowMs - sinceMs >= MAX_WAIT_MS)', '', _T60T),
     ('teto60: não há descanso depois da desistência', _T60C, 'end(restUntil = nowMs + REST_AFTER_GIVE_UP_MS)', 'end(restUntil = Long.MIN_VALUE)', _T60T),
     ('teto60: a desistência desliga para sempre', _T60C, 'end(restUntil = nowMs + REST_AFTER_GIVE_UP_MS)', 'end(restUntil = Long.MAX_VALUE)', _T60T),
     ('teto60: não há descanso depois da retenção que deu certo', _T60C, 'if (held > 0) end(restUntil = nowMs + REST_AFTER_HOLD_MS)', 'if (held > 0) end(restUntil = Long.MIN_VALUE)', _T60T),
     ('teto60: todo quadro que cabe começa o descanso', _T60C, 'if (held > 0) end(restUntil = nowMs + REST_AFTER_HOLD_MS)', 'end(restUntil = nowMs + REST_AFTER_HOLD_MS)', _T60T),
     ('teto60: a retenção que deu certo não acaba', _T60C, 'if (held > 0) end(restUntil = nowMs + REST_AFTER_HOLD_MS)', 'Unit', _T60T),
-    ('teto60: o descanso não solta o quadro grande', _T60C, '            held == 0 && nowMs < restUntilMs -> Verdict.SEND\n', '', _T60T),
-    ('teto60: o quadro segurado não é pedido', _T60C, '        askDueMs.set(0L)\n', '', _T60T),
+    ('teto60: o descanso não solta o quadro grande', _T60C, '            spent && !hard && held == 0 -> Verdict.SEND\n', '', _T60T),
+    ('teto60: o quadro segurado não é pedido', _T60C, 'if (held <= MAX_HELD) askDueMs.set(0L)', 'Unit', _T60T),
     ('teto60: o laço de saída não pede a chave do segurado', _T60O, '        guard.wantKeyframe()\n', '', _T60T),
     ('teto60: a chave é pedida antes de a taxa baixar', _T60O, '        encoder?.let { onHeld?.invoke(it, bytes) }\n        guard.wantKeyframe()\n', '        guard.wantKeyframe()\n        encoder?.let { onHeld?.invoke(it, bytes) }\n', _T60T),
     ('teto60: o pedido não se repete', _T60C, 'askDueMs.compareAndSet(due, now + ASK_AGAIN_MS)', 'askDueMs.compareAndSet(due, NOT_HOLDING)', _T60T),
     ('teto60: o pedido sai a cada poll', _T60C, 'askDueMs.compareAndSet(due, now + ASK_AGAIN_MS)', 'askDueMs.compareAndSet(due, 0L)', _T60T),
     ('teto60: o pedido continua depois do fim', _T60C, '        askDueMs.set(NOT_HOLDING)\n', '', _T60T),
     ('teto60: o reset não esquece nada', _T60C, '        end(restUntil = Long.MIN_VALUE)\n', '', _T60T),
-    ('teto60: a linha da desistência promete o descanso sem ressalva', _T60C, ' unless the video is suspended or restarted or the encoder changes")', '")', _T60T),
+    ('teto60: a linha da desistência promete o descanso sem ressalva', _T60C, '"unless the video is suspended or restarted or the encoder changes")', '"")', _T60T),
     ('teto60: o quadro segurado vai ao painel', _T60O, '(KeyframeGate.isParameterSetsOnly(annexB, key) || !heldByCeiling(annexB, key))', '(KeyframeGate.isParameterSetsOnly(annexB, key) || heldByCeiling(annexB, key) || true)', _T60T),
     ('teto60: a porta fica aberta depois de segurar', _T60O, '        gate.close()\n        encoder?.let { onHeld', '        encoder?.let { onHeld', _T60T),
     ('teto60: SPS e PPS não entram na conta', _T60O, 'KeyframeCap.sentBytes(annexB, nalProcessor.parameterSetBytes) else', 'annexB.size else', _T60T),
@@ -25009,6 +25009,19 @@ MUTATIONS += [
     ('teto60: a taxa não desce até o piso', MAIN + 'dash/video/KeyframeCap.kt', '            wanted = FLOOR\n            scene = null', '            wanted = SUSTAINED_FLOOR\n            scene = null', _T60T),
     ('teto60: o quadro segurado conta como enviado no regulador', _T60E, '        if (held) return\n', '', _T60T),
     ('teto60: segurar não baixa a taxa', _T60E, 'keyframeCap.onOversizeFrame(bytes, limit, held = true)', 'keyframeCap.onOversizeFrame(bytes, limit)', _T60T),
+]
+
+# 01/01/2027: o quadro gigante que continuava saindo com o mapa parado.
+_T60K = MAIN + 'dash/video/KeyframeCap.kt'
+MUTATIONS += [
+    ('gigante: o descanso solta o que passa do segundo teto', _T60C, 'spent && !hard && held == 0 -> Verdict.SEND', 'spent && held == 0 -> Verdict.SEND', _T60T),
+    ('gigante: o segundo teto não tem válvula', _T60C, '(spent && !hard) || stoppedTooLong ->', '(spent && !hard) ->', _T60T),
+    ('gigante: na parada longa o pedido sai a cada quadro', _T60C, 'if (held <= MAX_HELD) askDueMs.set(0L)', 'askDueMs.set(0L)', _T60T),
+    ('gigante: o quadro segurado não abre o descanso da taxa', _T60K, '            rest.start()\n', '', _T60T),
+    ('gigante: o quadro grande conta como calmo', _T60K, 'if (bytes > CLEAR_BYTES) {\n            clear = 0\n', 'if (bytes > FrameCeiling.LIMIT_BYTES) {\n            clear = 0\n', _T60T),
+    ('gigante: um quadro pequeno já faz subir', _T60K, 'if (clear < KeyframeCap.CALM_KEYFRAMES) return wanted', 'if (clear < 1) return wanted', _T60T),
+    ('gigante: o reinício não esquece o descanso', _T60K, '        rest.stop()\n', '', _T60T),
+    ('gigante: acima do teto não volta ao piso', _T60K, 'return if (bytes > FrameCeiling.LIMIT_BYTES) KeyframeCap.FLOOR else wanted', 'return wanted', _T60T),
 ]
 
 # 30/12/2026: o aviso do codificador do celular em MediaTek.

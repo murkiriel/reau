@@ -500,7 +500,7 @@ class DashEncoder(
 
     /**
      * The output held back the frame of [bytes] bytes it was handed, over [limit] ([FrameCeiling]): the bitrate asked of the codec goes down to the floor at once, before the new
-     * keyframe is asked for, and climbs back with the ramp. Called from inside [onFrame].
+     * keyframe is asked for, and stays there until the scene that made it is over ([HeldFrameRest]). Called from inside [onFrame].
      */
     fun frameHeld(bytes: Int, limit: Int) {
         held = true

@@ -102,21 +102,21 @@ class RtpOutputFrameCeilingTest {
         packets.clear()
         repeat(2) {
             now += 200
-            idr(70_000)
+            idr(62_000)
             assertEquals(0, packets.size)
             assertTrue(takeWanted())
         }
         now += 200
-        idr(70_000)
+        idr(62_000)
         assertEquals(listOf(7), units())
         assertFalse(takeWanted())
         now += 200
-        idr(70_000)
+        idr(62_000)
         assertEquals("no holding in the rest", listOf(7, 7), units())
         assertEquals(2, cuts.size)
         assertEquals(1, lines.count { "given up" in it })
         now += 60_000
-        idr(70_000)
+        idr(62_000)
         assertEquals(3, cuts.size)
     }
 
@@ -128,9 +128,9 @@ class RtpOutputFrameCeilingTest {
         p(60_001)
         now = 1_500
         p()
-        p(70_000)
+        p(62_000)
         assertEquals(0, packets.size)
-        idr(70_000)
+        idr(62_000)
         assertEquals(listOf(7), units())
         p()
         assertEquals(listOf(7, 1), units())
@@ -202,7 +202,7 @@ class RtpOutputFrameCeilingTest {
             output.switchTo(encoder)
             config()
             // In the middle of a hold: nothing is asked for it any more.
-            idr(70_000)
+            idr(62_000)
             event()
             assertFalse(name, takeWanted())
             // In the rest after a hold that ended well.
@@ -210,16 +210,38 @@ class RtpOutputFrameCeilingTest {
             output.resume()
             output.switchTo(encoder)
             config()
-            idr(70_000)
+            idr(62_000)
             idr(3_000)
             val before = cuts.size
             event()
             output.resume()
             packets.clear()
-            idr(70_000, from = heard)
+            idr(62_000, from = heard)
             assertEquals("$name: held again", before + 1, cuts.size)
             assertEquals(name, 0, packets.size)
         }
+    }
+
+    /** The sizes of a ride with the map still: held twice, and then they went out one a second, for a minute. */
+    @Test
+    fun `the still map's keyframes over the second ceiling stop going out, and the small one the codec makes at last brings the picture back`() {
+        config()
+        idr(48_198)
+        packets.clear()
+        for ((i, size) in listOf(62_389, 70_755, 70_755, 69_965, 70_875).withIndex()) {
+            now = 1_000L + i * 500
+            idr(size)
+            p(28_368)
+        }
+        assertEquals("not one byte", 0, packets.size)
+        assertEquals(5, cuts.size)
+        now = 3_500
+        idr(9_024)
+        assertEquals(listOf(7), units())
+        now = 8_000
+        idr(101_332)
+        assertEquals(listOf(7), units())
+        assertEquals(listOf(48_198, 9_024), keys)
     }
 
     @Test
@@ -227,8 +249,8 @@ class RtpOutputFrameCeilingTest {
         config()
         idr(3_000)
         output.suspend()
-        idr(70_000)
-        p(70_000)
+        idr(62_000)
+        p(62_000)
         assertEquals(emptyList<Int>(), cuts)
         assertFalse(takeWanted())
     }
