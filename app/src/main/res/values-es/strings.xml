@@ -1543,7 +1543,7 @@
     <string name="help_pod_pin_title">El PIN del Pod</string>
     <string name="help_pod_pin_text">El Pod muestra un PIN en su pantalla. Escríbelo en la tarjeta “PIN del Pod” de la pantalla inicial: 3 intentos y 2 minutos.</string>
     <string name="help_pod_not_found_title">Pod no encontrado</string>
-    <string name="help_pod_not_found_text">Enciende el Pod, deja el Bluetooth del teléfono encendido y acércate a él. REau busca durante 30 minutos y luego se rinde.</string>
+    <string name="help_pod_not_found_text">Enciende el Pod, deja el Bluetooth del teléfono encendido y acércate a él. Si otro teléfono u otra app está conectado al Pod, desconéctalo. REau busca durante 30 minutos y luego se rinde.</string>
     <string name="help_pod_gave_up_title">El Pod no se conectó</string>
     <string name="help_notifications_pod_title">Notificaciones en la pantalla</string>
     <string name="help_why_each_pod_text">Toca una línea para ver el motivo. Internet solo sirve para el clima y las actualizaciones; el resto queda entre teléfono y Pod.</string>
@@ -1603,7 +1603,7 @@
     <string name="google_head_unit">De forma predeterminada, REau se presenta a Android Auto con su propio nombre. Activado, se presenta como el Desktop Head Unit, el emulador de unidad principal de Google, lo que puede hacer que Android Auto muestre las apps instaladas fuera de Play Store; con el nombre de REau solo aparecen si activas «Fuentes desconocidas» en la configuración para desarrolladores de Android Auto. La primera vez con cada nombre, Android Auto puede pedir de nuevo los permisos en el teléfono, y se aplica la próxima vez que enciendas.</string>
     <string name="map_crop_always_title">Recortar siempre el mapa</string>
     <string name="map_crop_always_sub">Mantiene el recorte de la navegación en todas las pantallas</string>
-    <string name="map_crop_always_info">Normalmente REau reconoce la pantalla de Android Auto y cambia el recorte por su cuenta. Activado, el recorte de la pestaña Navegación queda en todas las pantallas: úsalo si tu mapa aparece con bordes o fuera de lugar. En el menú, en la música y en otras apps, los bordes pueden quedar cortados.</string>
+    <string name="map_crop_always_info">Normalmente REau reconoce la pantalla de Android Auto y cambia el recorte por su cuenta. Activado, el recorte de la pestaña Navegación y el zoom del joystick quedan en todas las pantallas: úsalo si tu mapa aparece con bordes o fuera de lugar. En el menú, en la música y en otras apps, los bordes pueden quedar cortados.</string>
     <string name="map_crop_always_note">“Recortar siempre el mapa” está activado: solo vale el recorte de la pestaña Navegación.</string>
     <string name="aa_vehicle_title">Cómo se presenta REau a Android Auto</string>
     <string name="aa_vehicle_moto">Moto</string>

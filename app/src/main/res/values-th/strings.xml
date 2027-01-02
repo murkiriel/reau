@@ -1479,7 +1479,7 @@
     <string name="help_pod_pin_title">PIN ของ Pod</string>
     <string name="help_pod_pin_text">Pod จะแสดง PIN บนหน้าจอ พิมพ์ในการ์ด “PIN ของ Pod” บนหน้าแรก: ลองได้ 3 ครั้ง ภายใน 2 นาที</string>
     <string name="help_pod_not_found_title">ไม่พบ Pod</string>
-    <string name="help_pod_not_found_text">เปิด Pod เปิด Bluetooth ของโทรศัพท์ไว้ และอยู่ใกล้ Pod REau จะค้นหาเป็นเวลา 30 นาที แล้วหยุดลอง</string>
+    <string name="help_pod_not_found_text">เปิด Pod เปิด Bluetooth ของโทรศัพท์ไว้ และอยู่ใกล้ Pod หากโทรศัพท์หรือแอปอื่นเชื่อมต่อกับ Pod อยู่ ให้ตัดการเชื่อมต่อก่อน REau จะค้นหาเป็นเวลา 30 นาที แล้วหยุดลอง</string>
     <string name="help_pod_gave_up_title">Pod ไม่เชื่อมต่อ</string>
     <string name="help_notifications_pod_title">การแจ้งเตือนบนหน้าจอ</string>
     <string name="help_why_each_pod_text">แตะที่บรรทัดเพื่อดูเหตุผล อินเทอร์เน็ตใช้เฉพาะสภาพอากาศและการอัปเดต ส่วนที่เหลืออยู่ระหว่างโทรศัพท์กับ Pod เท่านั้น</string>
@@ -1537,7 +1537,7 @@
     <string name="google_head_unit">โดยค่าเริ่มต้น REau แนะนำตัวกับ Android Auto ด้วยชื่อของตัวเอง เมื่อเปิด REau จะแนะนำตัวเป็น Desktop Head Unit ตัวจำลองเฮดยูนิตของ Google ซึ่งอาจทำให้ Android Auto แสดงแอปที่ติดตั้งจากนอก Play Store ส่วนเมื่อใช้ชื่อของ REau แอปเหล่านั้นจะแสดงก็ต่อเมื่อคุณเปิด “แหล่งที่มาที่ไม่รู้จัก” ในการตั้งค่านักพัฒนาซอฟต์แวร์ของ Android Auto ครั้งแรกที่ใช้แต่ละชื่อ Android Auto อาจขอสิทธิ์บนโทรศัพท์อีกครั้ง และมีผลตั้งแต่การเปิดครั้งถัดไป</string>
     <string name="map_crop_always_title">ครอปตามแผนที่เสมอ</string>
     <string name="map_crop_always_sub">ใช้การครอปของการนำทางกับทุกหน้าจอ</string>
-    <string name="map_crop_always_info">ปกติ REau จะรู้ว่า Android Auto แสดงหน้าจอใดแล้วสลับการครอปเอง เมื่อเปิด การครอปของแท็บการนำทางจะใช้กับทุกหน้าจอ: ใช้เมื่อแผนที่ของคุณมีขอบหรืออยู่ผิดตำแหน่ง ในเมนู เพลง และแอปอื่น ขอบภาพอาจถูกตัด</string>
+    <string name="map_crop_always_info">ปกติ REau จะรู้ว่า Android Auto แสดงหน้าจอใดแล้วสลับการครอปเอง เมื่อเปิด การครอปของแท็บการนำทางและการซูมของจอยสติ๊กจะใช้กับทุกหน้าจอ: ใช้เมื่อแผนที่ของคุณมีขอบหรืออยู่ผิดตำแหน่ง ในเมนู เพลง และแอปอื่น ขอบภาพอาจถูกตัด</string>
     <string name="map_crop_always_note">“ครอปตามแผนที่เสมอ” เปิดอยู่: ใช้เฉพาะการครอปของแท็บการนำทาง</string>
     <string name="aa_vehicle_title">REau แนะนำตัวกับ Android Auto ว่าเป็น</string>
     <string name="aa_vehicle_moto">มอเตอร์ไซค์</string>

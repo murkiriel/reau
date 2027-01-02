@@ -47,11 +47,11 @@ class BarMapNativeTest {
     fun `the crop's readers take the crop, and the joystick's, the music's and the focus clearer's the screen`() {
         val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
         val watch = "com.reau.app.aa.AaScreens.watch"
-        for (crop in listOf("settings.mappingFor($watch.crop.value)", "ShownFit(liveZoom, { $watch.crop.value }", "$watch.crop.drop(1)")) {
+        for (crop in listOf("settings.mappingFor($watch.crop.value)", "AaScreen = $watch.crop.value.let { tuned?.cropScreen(it) ?: it }", "ShownFit(liveZoom, { cropNow() })", "$watch.crop.drop(1)")) {
             assertTrue(crop, crop in sides)
         }
         assertEquals(2, sides.split("session.ringFollowsScreen($watch.crop.value)").size - 1)
-        assertTrue("val screen = $watch.crop.value\n        if (com.reau.app.video.LiveZoom" in sides)
+        assertTrue("val screen = cropNow()\n        if (com.reau.app.video.LiveZoom" in sides)
         for (net in listOf("screen = { $watch.screen.value }", "$watch.screen.value == com.reau.app.aa.AaScreen.NAV", "LightScreen.wanted($watch.screen.value)")) {
             assertTrue(net, net in sides)
         }

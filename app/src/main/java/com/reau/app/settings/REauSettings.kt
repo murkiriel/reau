@@ -502,7 +502,7 @@ data class REauSettings(
 
     /** Whether a running projection must be given a new [mapping] after these settings became [other]: the fit
      *  and everything that places the picture (to adjust it while looking at the dash). */
-    fun refitNeeded(other: REauSettings): Boolean = com.reau.app.aa.AaScreen.entries.any { mappingFor(it) != other.mappingFor(it) }
+    fun refitNeeded(other: REauSettings): Boolean = mapCropAlways != other.mapCropAlways || com.reau.app.aa.AaScreen.entries.any { mappingFor(it) != other.mappingFor(it) }
 
     /**
      * What changed from these settings to [other], one "name: old -> new" per field (the log says which

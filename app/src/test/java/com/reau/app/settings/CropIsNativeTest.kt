@@ -68,6 +68,11 @@ class CropIsNativeTest {
             assertEquals("$screen", screen, own.cropScreen(screen))
         }
         assertEquals(listOf(com.reau.app.service.LiveTuning.Step.REFIT), com.reau.app.service.LiveTuning.steps(own, always).toList())
+        // The same crop on both tabs: the picture is still placed again, since the joystick's zoom reaches every screen or leaves them.
+        val equal = own.copy(navFit = FitParams(own.fit, own.cropPercent, own.cropX, own.cropY, own.moveX, own.moveY))
+        for (screen in AaScreen.entries) assertEquals("$screen", equal.navMapping, equal.mappingFor(screen))
+        assertTrue(equal.refitNeeded(equal.copy(mapCropAlways = true)))
+        assertTrue(equal.copy(mapCropAlways = true).refitNeeded(equal))
         val prefs = com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs()
         SettingsStore(prefs).save(always)
         assertEquals(true, prefs.map["map_crop_always"])

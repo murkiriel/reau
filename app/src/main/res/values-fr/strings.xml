@@ -1519,7 +1519,7 @@
     <string name="help_pod_pin_title">Le PIN du Pod</string>
     <string name="help_pod_pin_text">Le Pod affiche un PIN sur son écran. Saisissez-le dans la carte « PIN du Pod » de l\'écran d\'accueil : 3 essais, 2 minutes.</string>
     <string name="help_pod_not_found_title">Pod introuvable</string>
-    <string name="help_pod_not_found_text">Allumez le Pod, gardez le Bluetooth du téléphone activé et restez près de lui. REau cherche pendant 30 minutes puis abandonne.</string>
+    <string name="help_pod_not_found_text">Allumez le Pod, gardez le Bluetooth du téléphone activé et restez près de lui. Si un autre téléphone ou une autre appli est connecté au Pod, déconnectez-le. REau cherche pendant 30 minutes puis abandonne.</string>
     <string name="help_pod_gave_up_title">Le Pod ne s\'est pas connecté</string>
     <string name="help_notifications_pod_title">Notifications sur l\'écran</string>
     <string name="help_why_each_pod_text">Touchez une ligne pour voir la raison. Internet ne sert que pour la météo et les mises à jour ; le reste se passe entre le téléphone et le Pod.</string>
@@ -1577,7 +1577,7 @@
     <string name="google_head_unit">Par défaut, REau se présente à Android Auto sous son propre nom. Activé, il se présente comme le Desktop Head Unit, l\'émulateur d\'unité principale de Google, ce qui peut faire afficher à Android Auto les applis installées hors du Play Store ; sous le nom de REau, elles n\'apparaissent que si vous activez « Sources inconnues » dans les paramètres développeur d\'Android Auto. La première fois avec chaque nom, Android Auto peut redemander les autorisations sur le téléphone, et cela s\'applique dès la prochaine activation.</string>
     <string name="map_crop_always_title">Toujours recadrer la carte</string>
     <string name="map_crop_always_sub">Garde le recadrage de la navigation sur tous les écrans</string>
-    <string name="map_crop_always_info">Normalement, REau reconnaît l\'écran d\'Android Auto et change de recadrage tout seul. Activé, le recadrage de l\'onglet Navigation reste sur tous les écrans : utilisez-le si votre carte apparaît avec des bordures ou mal placée. Dans le menu, la musique et les autres applis, les bords peuvent être coupés.</string>
+    <string name="map_crop_always_info">Normalement, REau reconnaît l\'écran d\'Android Auto et change de recadrage tout seul. Activé, le recadrage de l\'onglet Navigation et le zoom du joystick restent sur tous les écrans : utilisez-le si votre carte apparaît avec des bordures ou mal placée. Dans le menu, la musique et les autres applis, les bords peuvent être coupés.</string>
     <string name="map_crop_always_note">« Toujours recadrer la carte » est activé : seul le recadrage de l\'onglet Navigation compte.</string>
     <string name="aa_vehicle_title">Comment REau se présente à Android Auto</string>
     <string name="aa_vehicle_moto">Moto</string>

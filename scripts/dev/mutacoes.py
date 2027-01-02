@@ -19721,6 +19721,10 @@ _RNSTORE = MAIN + "settings/SettingsStore.kt"
 MUTATIONS += [
     ("Recorte fixo: a chave ligada não fixa o recorte do mapa", MAIN + "settings/REauSettings.kt",
      "if (mapCropAlways) com.reau.app.aa.AaScreen.NAV else shown", "shown", ["CropIsNativeTest"]),
+    ("Recorte fixo: o zoom do joystick não vale em todas as telas", _RNSIDES, "crop.value.let { tuned?.cropScreen(it) ?: it }", "crop.value", ["BarMapNativeTest"]),
+    ("Recorte fixo: o passo do zoom olha a tela lida", _RNSIDES, "        val screen = cropNow()\n", "        val screen = com.reau.app.aa.AaScreens.watch.crop.value\n", ["BarMapNativeTest"]),
+    ("Recorte fixo: com os recortes iguais, a troca da chave não refaz a imagem", MAIN + "settings/REauSettings.kt",
+     "mapCropAlways != other.mapCropAlways || ", "", ["CropIsNativeTest"]),
     ("Recorte fixo: nasce ligado", MAIN + "settings/REauSettings.kt", "val mapCropAlways: Boolean = false", "val mapCropAlways: Boolean = true", ["CropIsNativeTest"]),
     ("Recorte fixo: a escolha não é guardada", MAIN + "settings/SettingsStore.kt", "            putBoolean(Advanced.MAP_CROP, s.mapCropAlways)\n", "", ["CropIsNativeTest"]),
     ("Recorte fixo: a escolha guardada não é lida", MAIN + "settings/SettingsStore.kt",

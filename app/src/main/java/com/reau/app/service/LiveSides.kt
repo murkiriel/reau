@@ -711,7 +711,10 @@ internal class LiveSides(
     // The map's zoom from the joystick, over the fit last asked for (every remap goes through it); each change is kept and the next
     // projection starts from it.
     private val liveZoom = com.reau.app.video.LiveZoom(setup.zoomMemory)
-    private val shown = ShownFit(liveZoom, { com.reau.app.aa.AaScreens.watch.crop.value }) {
+
+    /** The screen the crop and the joystick's zoom go by now: the one read, or the map's for every one with "Sempre recortar o mapa" ([REauSettings.cropScreen]). */
+    private fun cropNow(): com.reau.app.aa.AaScreen = com.reau.app.aa.AaScreens.watch.crop.value.let { tuned?.cropScreen(it) ?: it }
+    private val shown = ShownFit(liveZoom, { cropNow() }) {
         if (!compositor.setMapping(it)) RideDiagnostics.warn("projection", "the new fit was refused, the picture stays as it was: $it")
     }
 
@@ -1264,7 +1267,7 @@ internal class LiveSides(
 
     /** The joystick's zoom is for the navigation apps: on the menu or another app a step is not taken (the log says so). */
     private fun zoomHere(what: String): Boolean {
-        val screen = com.reau.app.aa.AaScreens.watch.crop.value
+        val screen = cropNow()
         if (com.reau.app.video.LiveZoom.appliesTo(screen)) return true
         RideDiagnostics.log("projection", "joystick zoom $what ignored: the screen is $screen, the zoom is for the navigation apps")
         return false
